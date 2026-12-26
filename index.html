@@ -553,6 +553,166 @@
     .ai-mcq-item { padding:12px 14px; border-radius:14px; border:1px solid var(--border-subtle); background:var(--bg-elevated); display:flex; flex-direction:column; gap:8px; }
     .ai-mcq-item.checked { border-color:var(--accent-teal-border); }
 
+
+    /* ================= IN-APP FILE PREVIEW MODAL ================= */
+    .preview-modal {
+      position:fixed; inset:0; z-index:115;
+      background:rgba(3,9,18,.94);
+      display:flex; flex-direction:column;
+      animation:fadeUp .16s ease;
+    }
+    [data-theme="light"] .preview-modal { background:rgba(241,246,251,.98); }
+    .preview-topbar {
+      display:flex; align-items:center; justify-content:space-between; gap:8px;
+      padding:max(10px, env(safe-area-inset-top)) 12px 10px;
+      background:var(--bg-surface-solid); border-bottom:1px solid var(--border-subtle);
+      flex-shrink:0;
+    }
+    .preview-title {
+      font-size:.9rem; font-weight:900; min-width:0;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .preview-toolbar {
+      display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap;
+      padding:8px 12px; background:var(--bg-elevated);
+      border-bottom:1px solid var(--border-subtle); flex-shrink:0;
+    }
+    .preview-stage {
+      flex:1; overflow:auto; padding:14px;
+      display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:12px;
+    }
+    .preview-pdf-canvas {
+      max-width:100%; height:auto; border-radius:10px;
+      background:#ffffff; box-shadow:0 12px 34px rgba(0,0,0,.45);
+    }
+    .preview-doc-paper {
+      width:min(100%, 820px); background:#ffffff; color:#0f172a;
+      padding:20px 18px; border-radius:14px; line-height:1.8; font-size:.94rem;
+      box-shadow:0 10px 30px rgba(0,0,0,.35); overflow-x:auto;
+    }
+    .preview-doc-paper table { width:100%; border-collapse:collapse; color:#0f172a; }
+    .preview-doc-paper th, .preview-doc-paper td { border:1px solid #cbd5e1; padding:6px 8px; white-space:normal; }
+    .preview-media {
+      max-width:100%; max-height:76vh; border-radius:14px;
+      box-shadow:0 12px 32px rgba(0,0,0,.45); background:#000;
+    }
+
+    /* ================= PERSISTENT PDF BOOK BAR IN APPLIX AI ================= */
+    .ai-book-bar {
+      display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
+      padding:7px 10px; border-radius:12px;
+      background:rgba(26,140,255,.12); border:1px solid rgba(26,140,255,.35);
+      font-size:.76rem; font-weight:700;
+    }
+    .ai-book-bar input {
+      width:58px; min-height:28px; padding:0 6px; border-radius:8px;
+      border:1px solid var(--accent-teal-border); background:var(--bg-input);
+      color:var(--text-primary); font:inherit; text-align:center;
+    }
+
+    /* ================= APPLIX AI PODCAST & VIDEO STUDIO CARDS ================= */
+    .ai-studio-card {
+      width:100%; border-radius:16px; padding:14px;
+      background:linear-gradient(155deg, rgba(12,34,58,.96), rgba(7,20,38,.98));
+      border:1px solid var(--accent-teal-border);
+      display:flex; flex-direction:column; gap:11px;
+    }
+    [data-theme="light"] .ai-studio-card {
+      background:linear-gradient(155deg, #ffffff, #eff7fc);
+    }
+    .studio-head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+    .studio-badge {
+      display:inline-flex; align-items:center; gap:6px;
+      padding:4px 10px; border-radius:999px; font-size:.74rem; font-weight:800;
+      background:linear-gradient(135deg, rgba(24,210,189,.2), rgba(26,140,255,.2));
+      border:1px solid var(--accent-teal-border); color:var(--accent-teal);
+    }
+    .podcast-eq { display:inline-flex; align-items:flex-end; gap:3px; height:18px; }
+    .podcast-eq span {
+      width:3px; height:6px; border-radius:3px; background:var(--accent-teal);
+      transition:height .15s;
+    }
+    .podcast-eq.playing span { animation:eqWave .7s ease-in-out infinite alternate; }
+    .podcast-eq.playing span:nth-child(2) { animation-delay:.18s; }
+    .podcast-eq.playing span:nth-child(3) { animation-delay:.36s; }
+    .podcast-eq.playing span:nth-child(4) { animation-delay:.52s; }
+    @keyframes eqWave { 0% { height:4px; } 100% { height:18px; } }
+    .podcast-transcript {
+      max-height:240px; overflow-y:auto; display:flex; flex-direction:column; gap:7px;
+      padding:8px; border-radius:12px; background:rgba(4,12,24,.52);
+      border:1px solid var(--border-subtle);
+    }
+    [data-theme="light"] .podcast-transcript { background:#f8fbff; }
+    .podcast-turn {
+      padding:8px 10px; border-radius:10px; font-size:.83rem; line-height:1.65;
+      border:1px solid transparent; cursor:pointer; transition:.15s;
+    }
+    .podcast-turn.host { background:rgba(26,140,255,.09); }
+    .podcast-turn.expert { background:rgba(24,210,189,.08); }
+    .podcast-turn.active {
+      border-color:var(--accent-teal);
+      background:rgba(24,210,189,.2);
+      box-shadow:0 0 12px rgba(24,210,189,.18);
+    }
+    .video-canvas-wrap {
+      position:relative; width:100%; border-radius:12px; overflow:hidden;
+      border:1px solid var(--border-strong); background:#04101f;
+      aspect-ratio:16 / 9;
+    }
+    .video-canvas-wrap canvas { width:100%; height:100%; display:block; }
+    .video-scene-dots { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
+    .video-dot {
+      min-width:26px; height:24px; padding:0 7px; border-radius:8px;
+      border:1px solid var(--border-subtle); background:var(--bg-elevated);
+      color:var(--text-secondary); font:inherit; font-size:.72rem; font-weight:800; cursor:pointer;
+    }
+    .video-dot.active { background:var(--accent-teal); color:#041521; border-color:var(--accent-teal); }
+
+    /* ================= STEP-BY-STEP INTERACTIVE EXAM RUNNER ================= */
+    .exam-q-nav {
+      display:flex; align-items:center; gap:6px; overflow-x:auto;
+      padding:4px 2px 8px; scrollbar-width:none; margin-bottom:10px;
+    }
+    .exam-q-nav::-webkit-scrollbar { display:none; }
+    .exam-q-pill {
+      min-width:36px; height:36px; border-radius:10px; flex-shrink:0;
+      border:1.5px solid var(--border-subtle); background:var(--bg-surface);
+      color:var(--text-secondary); font:inherit; font-size:.82rem; font-weight:800;
+      cursor:pointer; transition:.15s;
+    }
+    .exam-q-pill.answered {
+      background:rgba(16,185,129,.18); border-color:rgba(16,185,129,.55); color:var(--status-ok);
+    }
+    .exam-q-pill.current {
+      background:linear-gradient(135deg, var(--accent-teal), #1a8cff);
+      border-color:var(--accent-teal); color:#041521; transform:scale(1.06);
+    }
+    .exam-step-card {
+      min-height:280px; display:flex; flex-direction:column; gap:14px;
+      animation:fadeUp .18s ease;
+    }
+    .exam-step-footer {
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      margin-top:14px; flex-wrap:wrap;
+    }
+    .ai-mode-pill.studio {
+      border-color:rgba(245,158,11,.45);
+      background:rgba(245,158,11,.1);
+      color:#fbbf24;
+    }
+    .ai-mode-pill.studio.active {
+      background:linear-gradient(135deg, rgba(245,158,11,.28), rgba(24,210,189,.24));
+      border-color:#fbbf24; color:#fef08a;
+    }
+    [data-theme="light"] .ai-mode-pill.studio { color:#b45309; }
+    [data-theme="light"] .ai-mode-pill.studio.active { color:#78350f; }
+    .stu-av-mini {
+      width:32px; height:32px; border-radius:50%; object-fit:cover;
+      border:1.5px solid var(--accent-teal-border); flex-shrink:0;
+      display:inline-grid; place-items:center;
+      background:var(--accent-teal-dim); color:var(--accent-teal); font-weight:900; font-size:.78rem;
+    }
+
   </style>
 </head>
 <body>
@@ -603,6 +763,7 @@
 
   <main class="container" id="mainView"></main>
   <nav class="bottom-nav" id="bottomNav" hidden aria-label="التنقل السريع"></nav>
+  <div id="filePreviewModal" class="preview-modal" hidden role="dialog" aria-modal="true"></div>
   <div id="pwaUpdateBar" class="pwa-update-bar" hidden>
     <div style="font-size:.82rem;font-weight:800;">تحديث جديد متاح لمنصة APPLIX</div>
     <button type="button" class="btn btn-teal btn-sm" id="pwaReloadNowBtn">تحديث الآن</button>
@@ -704,6 +865,14 @@
       back: svgIco('<polyline points="9 18 15 12 9 6"/>', 18),
       menu: svgIco('<path d="M4 7h16M4 12h16M4 17h16"/>', 18),
       clipboard: svgIco('<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/>', 18),
+      eye: svgIco('<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>', 16),
+      mic: svgIco('<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>', 16),
+      video: svgIco('<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/>', 16),
+      play: svgIco('<polygon points="5 3 19 12 5 21 5 3"/>', 16),
+      pause: svgIco('<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>', 16),
+      stop: svgIco('<rect x="5" y="5" width="14" height="14" rx="2"/>', 16),
+      zoomIn: svgIco('<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/>', 16),
+      zoomOut: svgIco('<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/>', 16),
     };
 
     const FILE_CATEGORIES = ["كتب دراسية", "مذكرات وشرح", "امتحانات سابقة", "مراجعات نهائية", "عروض تقديمية وفيديوهات"];
@@ -1000,6 +1169,196 @@
       }
     }
 
+    // =========================================================================
+    // معاينة الملفات داخل المنصة (PDF تفاعلي / صور / فيديو / Word / Excel)
+    // =========================================================================
+    let _previewAbortCtrl = null;
+    function closeFilePreviewModal() {
+      if (_previewAbortCtrl) { try { _previewAbortCtrl.abort(); } catch (_) {} _previewAbortCtrl = null; }
+      const modal = $("filePreviewModal");
+      if (modal) { modal.hidden = true; modal.innerHTML = ""; }
+      document.body.style.overflow = "";
+    }
+
+    async function openFilePreviewModal({ filePath, fileName, mimeType = "", subjectName = "عام" }) {
+      if (!filePath) return;
+      const modal = $("filePreviewModal");
+      if (!modal) return;
+      if (_previewAbortCtrl) { try { _previewAbortCtrl.abort(); } catch (_) {} }
+      _previewAbortCtrl = new AbortController();
+      const signal = _previewAbortCtrl.signal;
+
+      const safeName = fileName || "ملف";
+      const kind = fileTypeKey(safeName, mimeType);
+      const canAi = canOpenWithAi(safeName, mimeType);
+
+      document.body.style.overflow = "hidden";
+      modal.hidden = false;
+      modal.innerHTML = `
+        <div class="preview-topbar">
+          <div class="row" style="min-width:0;gap:8px;">
+            <button type="button" class="ai-icon-act" id="pvCloseBtn" title="إغلاق">×</button>
+            <div class="preview-title">${esc(safeName)}</div>
+          </div>
+          <div class="row" style="gap:6px;flex-shrink:0;">
+            ${canAi ? `<button type="button" class="btn btn-ai-inline btn-sm" id="pvAskAiBtn">${ICO.spark} APPLIX AI</button>` : ""}
+            <button type="button" class="btn btn-primary btn-sm" id="pvDlBtn">${ICO.download} تحميل</button>
+          </div>
+        </div>
+        <div class="preview-toolbar" id="pvToolbar" hidden></div>
+        <div class="preview-stage" id="pvStage">
+          <div class="card stack" style="width:min(100%,460px);margin:auto;text-align:center;">
+            <strong id="pvLoadLbl">جارٍ تجهيز المعاينة داخل المنصة...</strong>
+            <div class="progress-track"><div class="progress-fill" id="pvProgFill" style="width:15%;"></div></div>
+          </div>
+        </div>`;
+
+      $("pvCloseBtn").addEventListener("click", closeFilePreviewModal);
+      if ($("pvAskAiBtn")) {
+        $("pvAskAiBtn").addEventListener("click", () => {
+          closeFilePreviewModal();
+          askAiAboutFile({ filePath, fileName: safeName, mimeType, subjectName });
+        });
+      }
+      $("pvDlBtn").addEventListener("click", () => triggerFastDownload({ filePath, fileName: safeName, kind: "other", btnEl: $("pvDlBtn") }));
+
+      const stage = $("pvStage"), toolbar = $("pvToolbar");
+      try {
+        const url = await getSignedUrlCached(filePath);
+        if (signal.aborted) return;
+        if (!url) throw new Error("تعذر إنشاء رابط المعاينة.");
+
+        // 1) Images
+        if (kind === "image") {
+          stage.innerHTML = `<img src="${esc(url)}" class="preview-media" alt="${esc(safeName)}" />`;
+          return;
+        }
+
+        // 2) Videos
+        if (kind === "video") {
+          stage.innerHTML = `<video src="${esc(url)}" class="preview-media" controls playsinline autoplay style="width:min(100%,900px);"></video>`;
+          return;
+        }
+
+        // 3) Interactive PDF Canvas Viewer (works smoothly on Android/iOS & Desktop)
+        if (kind === "pdf") {
+          const blob = await downloadStorageBlobWithProgress(filePath, signal, (pct, lbl) => {
+            if ($("pvLoadLbl")) $("pvLoadLbl").textContent = lbl;
+            if ($("pvProgFill")) $("pvProgFill").style.width = `${pct}%`;
+          });
+          if (signal.aborted) return;
+          if ($("pvLoadLbl")) $("pvLoadLbl").textContent = "جارٍ تشغيل عارض الـ PDF...";
+          if (!window.pdfjsLib) await loadLib("pdfjs");
+          const pdfDoc = await window.pdfjsLib.getDocument({ data: await blob.arrayBuffer() }).promise;
+          if (signal.aborted) return;
+
+          let curPage = 1, zoom = 1.25, rendering = false;
+          toolbar.hidden = false;
+          toolbar.innerHTML = `
+            <button type="button" class="btn btn-outline btn-sm" id="pvPrevP">السابق</button>
+            <div class="row" style="gap:4px;">
+              <input type="number" id="pvPageIn" class="input mono" min="1" max="${pdfDoc.numPages}" value="1" style="width:68px;min-height:34px;text-align:center;padding:0 6px;" />
+              <span class="text-xs muted mono">/ ${pdfDoc.numPages}</span>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="pvNextP">التالي</button>
+            <button type="button" class="ai-icon-act" id="pvZoomOut" title="تصغير">${ICO.zoomOut}</button>
+            <button type="button" class="ai-icon-act" id="pvZoomIn" title="تكبير">${ICO.zoomIn}</button>
+            <button type="button" class="btn btn-teal btn-sm" id="pvAiThisPage">${ICO.spark} اشرح هذه الصفحة</button>`;
+
+          stage.innerHTML = `<canvas id="pvPdfCanvas" class="preview-pdf-canvas"></canvas>`;
+
+          const renderPage = async (num) => {
+            if (rendering) return;
+            rendering = true;
+            curPage = Math.max(1, Math.min(pdfDoc.numPages, Number(num) || 1));
+            if ($("pvPageIn")) $("pvPageIn").value = curPage;
+            $("pvPrevP").disabled = curPage <= 1;
+            $("pvNextP").disabled = curPage >= pdfDoc.numPages;
+            try {
+              const page = await pdfDoc.getPage(curPage);
+              const vp0 = page.getViewport({ scale: 1 });
+              const fitW = Math.min(window.innerWidth - 28, 900);
+              const baseScale = fitW / Math.max(vp0.width, 1);
+              const dpr = Math.min(window.devicePixelRatio || 1, 2);
+              const vp = page.getViewport({ scale: baseScale * zoom * dpr });
+              const canvas = $("pvPdfCanvas");
+              if (!canvas) return;
+              canvas.width = Math.round(vp.width);
+              canvas.height = Math.round(vp.height);
+              canvas.style.width = `${Math.round(vp.width / dpr)}px`;
+              canvas.style.height = `${Math.round(vp.height / dpr)}px`;
+              const ctx = canvas.getContext("2d");
+              ctx.fillStyle = "#ffffff";
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              await page.render({ canvasContext: ctx, viewport: vp }).promise;
+            } finally { rendering = false; }
+          };
+
+          $("pvPrevP").addEventListener("click", () => renderPage(curPage - 1));
+          $("pvNextP").addEventListener("click", () => renderPage(curPage + 1));
+          $("pvPageIn").addEventListener("change", () => renderPage($("pvPageIn").value));
+          $("pvZoomIn").addEventListener("click", () => { zoom = Math.min(2.4, zoom + 0.25); renderPage(curPage); });
+          $("pvZoomOut").addEventListener("click", () => { zoom = Math.max(0.75, zoom - 0.25); renderPage(curPage); });
+          $("pvAiThisPage").addEventListener("click", async () => {
+            const btn = $("pvAiThisPage"); btn.disabled = true; btn.textContent = "جارٍ النقل...";
+            try {
+              STATE.aiLoadedPdf = { doc: pdfDoc, name: safeName, size: blob.size, numPages: pdfDoc.numPages, currentPage: curPage };
+              STATE.aiPendingFile = await renderPdfPageAsAttachment(pdfDoc, curPage, safeName, blob.size);
+              if (subjectName) STATE.aiSubject = subjectName;
+              closeFilePreviewModal();
+              STATE.route = "ai_assistant";
+              render();
+              showToast(`تم نقل صفحة ${curPage} إلى APPLIX AI — اسأل عنها الآن.`);
+            } catch (e) {
+              showToast(e.message || "تعذر نقل الصفحة.", true);
+              btn.disabled = false; btn.innerHTML = `${ICO.spark} اشرح هذه الصفحة`;
+            }
+          });
+
+          await renderPage(1);
+          return;
+        }
+
+        // 4) Word (.docx)
+        const ext = safeName.split(".").pop().toLowerCase();
+        if (ext === "docx") {
+          const blob = await downloadStorageBlobWithProgress(filePath, signal, (pct, lbl) => {
+            if ($("pvLoadLbl")) $("pvLoadLbl").textContent = lbl;
+            if ($("pvProgFill")) $("pvProgFill").style.width = `${pct}%`;
+          });
+          if (signal.aborted) return;
+          if (!window.mammoth) await loadLib("mammoth");
+          const res = await window.mammoth.convertToHtml({ arrayBuffer: await blob.arrayBuffer() });
+          stage.innerHTML = `<div class="preview-doc-paper" dir="auto">${res.value || "<p>الملف فارغ.</p>"}</div>`;
+          return;
+        }
+
+        // 5) Excel (.xlsx / .xls / .csv)
+        if (kind === "excel" || ext === "csv") {
+          const blob = await downloadStorageBlobWithProgress(filePath, signal, (pct, lbl) => {
+            if ($("pvLoadLbl")) $("pvLoadLbl").textContent = lbl;
+            if ($("pvProgFill")) $("pvProgFill").style.width = `${pct}%`;
+          });
+          if (signal.aborted) return;
+          if (!window.XLSX) await loadLib("xlsx");
+          const wb = XLSX.read(await blob.arrayBuffer(), { type: "array" });
+          const htmlTbl = XLSX.utils.sheet_to_html(wb.Sheets[wb.SheetNames[0]]);
+          stage.innerHTML = `<div class="preview-doc-paper" dir="auto">${htmlTbl}</div>`;
+          return;
+        }
+
+        // 6) PowerPoint / Other office docs via Office/Google Viewer fallback
+        const viewerUrl = `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(url)}`;
+        stage.innerHTML = `
+          <iframe src="${esc(viewerUrl)}" style="width:min(100%,960px);height:78vh;border:1px solid var(--border-subtle);border-radius:12px;background:#fff;" title="${esc(safeName)}"></iframe>
+          <div class="text-xs muted">إذا لم تظهر المعاينة تلقائيًا لهذا النوع من الملفات، يمكنك الضغط على «تحميل» بالأعلى.</div>`;
+      } catch (err) {
+        if (err?.name === "AbortError") return;
+        stage.innerHTML = `<div class="card stack" style="max-width:460px;margin:auto;text-align:center;"><div class="notice notice-danger">${esc(err.message || "تعذر عرض معاينة الملف.")}</div><button type="button" class="btn btn-primary btn-sm" id="pvErrDl">تحميل الملف مباشرة</button></div>`;
+        if ($("pvErrDl")) $("pvErrDl").addEventListener("click", () => triggerFastDownload({ filePath, fileName: safeName, kind: "other", btnEl: $("pvErrDl") }));
+      }
+    }
+
     function bindDownloadButtons() {
       document.querySelectorAll("[data-dl-path]").forEach((btn) => btn.addEventListener("click", () => triggerFastDownload({
         id: btn.getAttribute("data-dl-id"), kind: btn.getAttribute("data-dl-kind") || "lesson",
@@ -1011,6 +1370,12 @@
         mimeType: btn.getAttribute("data-ask-ai-mime") || "",
         subjectName: btn.getAttribute("data-ask-ai-subject") || "عام",
         btnEl: btn,
+      })));
+      document.querySelectorAll("[data-preview-path]").forEach((btn) => btn.addEventListener("click", () => openFilePreviewModal({
+        filePath: btn.getAttribute("data-preview-path"),
+        fileName: btn.getAttribute("data-preview-name"),
+        mimeType: btn.getAttribute("data-preview-mime") || "",
+        subjectName: btn.getAttribute("data-preview-subject") || "عام",
       })));
     }
 
@@ -1894,9 +2259,15 @@
           if (line) chunks.push(`[صفحة ${p}]\n${line}`);
         }
         const txt = chunks.join("\n\n").trim();
+        // Ignore scanner watermarks (CamScanner, Adobe Scan, page numbers, URLs) so scanned books use AI Vision!
+        const meaningfulTxt = txt
+          .replace(/\[صفحة\s*\d+\]/g, "")
+          .replace(/scanned\s*(by|with)?\s*camscanner/gi, "")
+          .replace(/camscanner|adobe\s*scan|tapscanner|vflat|cs\s*camscanner/gi, "")
+          .replace(/https?:\/\/\S+/gi, "")
+          .replace(/[\d\s\-_•.,:;()\[\]\/\\]+/g, "");
 
-        // If scanned/image-only textbook (very little extractable text), render Page 1 as a crisp JPEG + allow switching pages!
-        if (txt.length < 40) {
+        if (meaningfulTxt.length < 120) {
           if (onProgress) onProgress(97, "الكتاب مصوّر (Scan) — جارٍ تجهيز الصفحة الأولى بالرؤية الذكية...");
           return await renderPdfPageAsAttachment(pdf, 1, name, file.size);
         }
@@ -1935,8 +2306,454 @@
       throw new Error("الصيغ المدعومة: الصور (JPG/PNG/WEBP)، ملفات PDF، مستندات Word (.docx)، والملفات النصية.");
     }
 
+    // =========================================================================
+    // محرك البودكاست الصوتي (2 متحدثين) ومحرك الفيديو الشارح التفاعلي (Canvas + WebM)
+    // =========================================================================
+    let _activeSpeechStop = null;
+    function stopAllStudioMedia() {
+      if (typeof _activeSpeechStop === "function") { try { _activeSpeechStop(); } catch (_) {} _activeSpeechStop = null; }
+      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {}
+    }
+
+    function pickArabicVoice(preferAlt = false) {
+      try {
+        const voices = window.speechSynthesis?.getVoices?.() || [];
+        const arVoices = voices.filter((v) => /^ar\b/i.test(v.lang || ""));
+        if (!arVoices.length) return null;
+        return preferAlt && arVoices.length > 1 ? arVoices[1] : arVoices[0];
+      } catch (_) { return null; }
+    }
+
+    function speakArabicSegment(text, { rate = 1, pitch = 1, altVoice = false, onEnd }) {
+      const synth = window.speechSynthesis;
+      const fallbackMs = Math.max(2800, Math.min(11000, text.length * 68 / rate));
+      if (!synth || typeof SpeechSynthesisUtterance === "undefined") {
+        const tid = setTimeout(() => onEnd && onEnd(), fallbackMs);
+        return () => clearTimeout(tid);
+      }
+      try { synth.cancel(); } catch (_) {}
+      let finished = false, safetyTimer = null;
+      const done = () => {
+        if (finished) return;
+        finished = true;
+        if (safetyTimer) clearTimeout(safetyTimer);
+        if (onEnd) onEnd();
+      };
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "ar-EG";
+      u.rate = rate;
+      u.pitch = pitch;
+      const v = pickArabicVoice(altVoice);
+      if (v) u.voice = v;
+      u.onend = done;
+      u.onerror = done;
+      safetyTimer = setTimeout(done, fallbackMs + 6000);
+      try { synth.speak(u); } catch (_) { done(); }
+      return () => {
+        finished = true;
+        if (safetyTimer) clearTimeout(safetyTimer);
+        try { synth.cancel(); } catch (_) {}
+      };
+    }
+
+    function wrapCanvasLines(ctx, text, maxWidth) {
+      const words = String(text || "").split(/\s+/).filter(Boolean);
+      const lines = [];
+      let line = "";
+      for (const w of words) {
+        const test = line ? `${line} ${w}` : w;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line);
+          line = w;
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    function drawVideoSceneOnCanvas(canvas, videoData, sceneIdx, animT = 1) {
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width, H = canvas.height;
+      const sc = videoData.scenes[sceneIdx] || videoData.scenes[0];
+      if (!sc) return;
+      const ease = 1 - Math.pow(1 - Math.min(1, Math.max(0, animT)), 3);
+
+      // Background dark tech gradient
+      const bg = ctx.createLinearGradient(0, 0, W, H);
+      bg.addColorStop(0, "#05101f");
+      bg.addColorStop(0.55, "#0a223b");
+      bg.addColorStop(1, "#061528");
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle grid lines
+      ctx.strokeStyle = "rgba(24,210,189,0.06)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x < W; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 0; y < H; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+      // Glow orbs
+      const g1 = ctx.createRadialGradient(W * 0.85, H * 0.18, 10, W * 0.85, H * 0.18, 260);
+      g1.addColorStop(0, "rgba(24,210,189,0.22)");
+      g1.addColorStop(1, "rgba(24,210,189,0)");
+      ctx.fillStyle = g1;
+      ctx.fillRect(0, 0, W, H);
+
+      // Header bar
+      ctx.fillStyle = "rgba(6,17,33,0.75)";
+      ctx.fillRect(0, 0, W, 62);
+      ctx.fillStyle = "#18d2bd";
+      ctx.fillRect(0, 61, W * ((sceneIdx + ease) / Math.max(1, videoData.scenes.length)), 3);
+
+      ctx.direction = "rtl";
+      ctx.textBaseline = "middle";
+
+      // Brand badge left + Scene counter right
+      ctx.font = "800 18px Cairo, sans-serif";
+      ctx.fillStyle = "#18d2bd";
+      ctx.textAlign = "left";
+      ctx.fillText("APPLIX AI STUDIO", 26, 32);
+
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#e2f1ff";
+      ctx.font = "700 17px Cairo, sans-serif";
+      ctx.fillText(`${videoData.subject || "درس تفاعلي"}  •  مشهد ${sceneIdx + 1} / ${videoData.scenes.length}`, W - 26, 32);
+
+      // Scene Title
+      ctx.save();
+      ctx.globalAlpha = ease;
+      const yShift = (1 - ease) * 18;
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 32px Cairo, sans-serif";
+      ctx.fillText(sc.title.slice(0, 56), W - 40, 112 + yShift);
+
+      if (sc.subtitle) {
+        ctx.fillStyle = "#18d2bd";
+        ctx.font = "700 20px Cairo, sans-serif";
+        ctx.fillText(sc.subtitle.slice(0, 74), W - 40, 150 + yShift);
+      }
+
+      // Visual Nodes Diagram (Right / Top-Center band)
+      const nodes = Array.isArray(sc.visual_nodes) && sc.visual_nodes.length ? sc.visual_nodes : [];
+      const hasNodes = nodes.length > 0;
+      const bulletsTop = hasNodes ? 305 : 205;
+
+      if (hasNodes) {
+        const count = Math.min(4, nodes.length);
+        const gap = 18;
+        const totalW = W - 80;
+        const boxW = (totalW - gap * (count - 1)) / count;
+        const boxH = 88;
+        const boxY = 188 + yShift;
+
+        for (let i = 0; i < count; i++) {
+          const bx = W - 40 - boxW - i * (boxW + gap);
+          ctx.fillStyle = i % 2 === 0 ? "rgba(24,210,189,0.16)" : "rgba(26,140,255,0.18)";
+          ctx.strokeStyle = i % 2 === 0 ? "#18d2bd" : "#38bdf8";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(bx, boxY, boxW, boxH, 14);
+          ctx.fill();
+          ctx.stroke();
+
+          // Step circle badge
+          ctx.fillStyle = i % 2 === 0 ? "#18d2bd" : "#38bdf8";
+          ctx.beginPath();
+          ctx.arc(bx + boxW - 22, boxY + 24, 13, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#041521";
+          ctx.font = "900 14px Cairo, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(String(i + 1), bx + boxW - 22, boxY + 25);
+
+          // Node text
+          ctx.fillStyle = "#f1f7fc";
+          ctx.font = "800 16px Cairo, sans-serif";
+          ctx.textAlign = "center";
+          const nLines = wrapCanvasLines(ctx, nodes[i], boxW - 24).slice(0, 2);
+          nLines.forEach((ln, li) => ctx.fillText(ln, bx + boxW / 2, boxY + 52 + li * 21));
+
+          // Connector arrow to next box (right-to-left)
+          if (i < count - 1) {
+            ctx.strokeStyle = "rgba(24,210,189,0.7)";
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(bx - 3, boxY + boxH / 2);
+            ctx.lineTo(bx - gap + 4, boxY + boxH / 2);
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Bullets section
+      const bullets = Array.isArray(sc.bullets) ? sc.bullets.slice(0, 3) : [];
+      let curY = bulletsTop + yShift;
+      ctx.textAlign = "right";
+      bullets.forEach((b) => {
+        ctx.fillStyle = "#18d2bd";
+        ctx.beginPath();
+        ctx.arc(W - 48, curY, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#e8f3fc";
+        ctx.font = "700 21px Cairo, sans-serif";
+        const bLines = wrapCanvasLines(ctx, b, W - 110).slice(0, 2);
+        bLines.forEach((ln, li) => ctx.fillText(ln, W - 66, curY + li * 28));
+        curY += bLines.length * 30 + 18;
+      });
+
+      // Bottom Subtitle / Narration bar
+      if (sc.narration) {
+        ctx.fillStyle = "rgba(4,12,24,0.84)";
+        ctx.fillRect(0, H - 78, W, 78);
+        ctx.strokeStyle = "rgba(24,210,189,0.28)";
+        ctx.beginPath(); ctx.moveTo(0, H - 78); ctx.lineTo(W, H - 78); ctx.stroke();
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "600 17px Cairo, sans-serif";
+        ctx.textAlign = "center";
+        const capLines = wrapCanvasLines(ctx, sc.narration, W - 70).slice(0, 2);
+        capLines.forEach((ln, li) => ctx.fillText(ln, W / 2, H - 48 + li * 24));
+      }
+      ctx.restore();
+    }
+
+    function renderPodcastCardHtml(podcast, msgIdx) {
+      const turns = podcast.turns || [];
+      return `<div class="ai-studio-card" data-podcast-idx="${msgIdx}">
+        <div class="studio-head">
+          <span class="studio-badge">${ICO.mic} بودكاست APPLIX التعليمي</span>
+          <div class="podcast-eq" id="podEq_${msgIdx}"><span></span><span></span><span></span><span></span></div>
+        </div>
+        <div>
+          <strong style="font-size:1rem;">${esc(podcast.title || "حلقة بودكاست تعليمي")}</strong>
+          ${podcast.summary ? `<div class="text-xs muted" style="margin-top:3px;">${esc(podcast.summary)}</div>` : ""}
+        </div>
+        <div class="row" style="gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-teal btn-sm" data-pod-play="${msgIdx}">${ICO.play} تشغيل الحلقة</button>
+          <button type="button" class="btn btn-outline btn-sm" data-pod-stop="${msgIdx}">${ICO.stop} إيقاف</button>
+          <button type="button" class="btn btn-outline btn-sm mono" data-pod-speed="${msgIdx}">1x</button>
+          <span class="chip chip-teal mono" id="podProg_${msgIdx}" style="margin-inline-start:auto;">0 / ${turns.length}</span>
+        </div>
+        <div class="podcast-transcript" id="podList_${msgIdx}">
+          ${turns.map((t, ti) => `<div class="podcast-turn ${t.speaker === "host" ? "host" : "expert"}" data-pod-turn="${msgIdx}:${ti}">
+            <strong style="color:${t.speaker === "host" ? "#60b2ff" : "var(--accent-teal)"};">${esc(t.speaker_name || (t.speaker === "host" ? "المقدّم" : "المعلم الخبير"))}:</strong>
+            <span>${esc(t.text)}</span>
+          </div>`).join("")}
+        </div>
+      </div>`;
+    }
+
+    function renderVideoCardHtml(video, msgIdx) {
+      const scenes = video.scenes || [];
+      return `<div class="ai-studio-card" data-video-idx="${msgIdx}">
+        <div class="studio-head">
+          <span class="studio-badge">${ICO.video} استوديو الفيديو الشارح — APPLIX</span>
+          <span class="chip chip-teal mono" id="vidCounter_${msgIdx}">1 / ${scenes.length}</span>
+        </div>
+        <strong style="font-size:1rem;">${esc(video.title || "فيديو شرح تفاعلي")}</strong>
+        <div class="video-canvas-wrap">
+          <canvas id="vidCanvas_${msgIdx}" width="960" height="540"></canvas>
+        </div>
+        <div class="row" style="gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-teal btn-sm" data-vid-play="${msgIdx}">${ICO.play} تشغيل مع الصوت</button>
+          <button type="button" class="btn btn-outline btn-sm" data-vid-stop="${msgIdx}">${ICO.stop} إيقاف</button>
+          <button type="button" class="btn btn-gold btn-sm" data-vid-dl="${msgIdx}">${ICO.download} تحميل كفيديو</button>
+        </div>
+        <div class="video-scene-dots" id="vidDots_${msgIdx}">
+          ${scenes.map((sc, si) => `<button type="button" class="video-dot ${si === 0 ? "active" : ""}" data-vid-goto="${msgIdx}:${si}" title="${esc(sc.title)}">${si + 1}</button>`).join("")}
+        </div>
+      </div>`;
+    }
+
+    function bindAiStudioWidgets() {
+      // 1) Podcast Players
+      document.querySelectorAll("[data-podcast-idx]").forEach((card) => {
+        const idx = Number(card.getAttribute("data-podcast-idx"));
+        const msg = STATE.aiMessages[idx];
+        const pod = msg?.podcast;
+        if (!pod || !pod.turns?.length) return;
+        let curTurn = 0, playing = false, speed = 1;
+        const speeds = [1, 1.25, 1.5];
+        const playBtn = card.querySelector(`[data-pod-play="${idx}"]`);
+        const stopBtn = card.querySelector(`[data-pod-stop="${idx}"]`);
+        const spdBtn = card.querySelector(`[data-pod-speed="${idx}"]`);
+        const eqEl = $(`podEq_${idx}`);
+        const progEl = $(`podProg_${idx}`);
+
+        const highlightTurn = (ti) => {
+          card.querySelectorAll(".podcast-turn").forEach((el, k) => {
+            el.classList.toggle("active", k === ti && playing);
+            if (k === ti && playing) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          });
+          if (progEl) progEl.textContent = `${playing ? ti + 1 : curTurn} / ${pod.turns.length}`;
+        };
+
+        const stopPod = () => {
+          playing = false;
+          if (eqEl) eqEl.classList.remove("playing");
+          if (playBtn) playBtn.innerHTML = `${ICO.play} تشغيل الحلقة`;
+          highlightTurn(-1);
+        };
+
+        const playFrom = (startIdx) => {
+          stopAllStudioMedia();
+          playing = true;
+          curTurn = startIdx;
+          if (eqEl) eqEl.classList.add("playing");
+          if (playBtn) playBtn.innerHTML = `${ICO.pause} إيقاف مؤقت`;
+
+          const step = () => {
+            if (!playing || curTurn >= pod.turns.length) { stopPod(); curTurn = 0; return; }
+            highlightTurn(curTurn);
+            const t = pod.turns[curTurn];
+            const cancelFn = speakArabicSegment(t.text, {
+              rate: speed,
+              pitch: t.speaker === "host" ? 1.08 : 0.92,
+              altVoice: t.speaker === "host",
+              onEnd: () => { if (playing) { curTurn += 1; step(); } },
+            });
+            _activeSpeechStop = () => { cancelFn(); stopPod(); };
+          };
+          step();
+        };
+
+        playBtn.addEventListener("click", () => {
+          if (playing) { stopAllStudioMedia(); return; }
+          playFrom(curTurn >= pod.turns.length ? 0 : curTurn);
+        });
+        stopBtn.addEventListener("click", () => { curTurn = 0; stopAllStudioMedia(); });
+        spdBtn.addEventListener("click", () => {
+          speed = speeds[(speeds.indexOf(speed) + 1) % speeds.length];
+          spdBtn.textContent = `${speed}x`;
+          if (playing) playFrom(curTurn);
+        });
+        card.querySelectorAll("[data-pod-turn]").forEach((el) => el.addEventListener("click", () => {
+          const ti = Number(el.getAttribute("data-pod-turn").split(":")[1]) || 0;
+          playFrom(ti);
+        }));
+      });
+
+      // 2) Video Lesson Canvas Players + WebM Exporter
+      document.querySelectorAll("[data-video-idx]").forEach((card) => {
+        const idx = Number(card.getAttribute("data-video-idx"));
+        const msg = STATE.aiMessages[idx];
+        const vid = msg?.video;
+        const canvas = $(`vidCanvas_${idx}`);
+        if (!vid || !vid.scenes?.length || !canvas) return;
+        let curScene = 0, playing = false, rafId = 0;
+        const playBtn = card.querySelector(`[data-vid-play="${idx}"]`);
+        const stopBtn = card.querySelector(`[data-vid-stop="${idx}"]`);
+        const dlBtn = card.querySelector(`[data-vid-dl="${idx}"]`);
+        const cntEl = $(`vidCounter_${idx}`);
+
+        const showScene = (si, animate = true) => {
+          curScene = Math.max(0, Math.min(vid.scenes.length - 1, si));
+          if (cntEl) cntEl.textContent = `${curScene + 1} / ${vid.scenes.length}`;
+          card.querySelectorAll(".video-dot").forEach((d, k) => d.classList.toggle("active", k === curScene));
+          if (rafId) cancelAnimationFrame(rafId);
+          if (!animate) { drawVideoSceneOnCanvas(canvas, vid, curScene, 1); return; }
+          const t0 = performance.now();
+          const anim = (now) => {
+            const p = Math.min(1, (now - t0) / 550);
+            drawVideoSceneOnCanvas(canvas, vid, curScene, p);
+            if (p < 1) rafId = requestAnimationFrame(anim);
+          };
+          rafId = requestAnimationFrame(anim);
+        };
+
+        showScene(0, false);
+
+        const stopVid = () => {
+          playing = false;
+          if (playBtn) playBtn.innerHTML = `${ICO.play} تشغيل مع الصوت`;
+        };
+
+        const playFromScene = (si) => {
+          stopAllStudioMedia();
+          playing = true;
+          curScene = si;
+          if (playBtn) playBtn.innerHTML = `${ICO.pause} إيقاف مؤقت`;
+
+          const step = () => {
+            if (!playing || curScene >= vid.scenes.length) { stopVid(); curScene = 0; showScene(0, false); return; }
+            showScene(curScene, true);
+            const sc = vid.scenes[curScene];
+            const cancelFn = speakArabicSegment(sc.narration || sc.title, {
+              rate: 1.0,
+              pitch: 0.96,
+              onEnd: () => { if (playing) { curScene += 1; step(); } },
+            });
+            _activeSpeechStop = () => { cancelFn(); stopVid(); };
+          };
+          step();
+        };
+
+        playBtn.addEventListener("click", () => {
+          if (playing) { stopAllStudioMedia(); return; }
+          playFromScene(curScene >= vid.scenes.length ? 0 : curScene);
+        });
+        stopBtn.addEventListener("click", () => { stopAllStudioMedia(); showScene(0, false); });
+        card.querySelectorAll("[data-vid-goto]").forEach((d) => d.addEventListener("click", () => {
+          const si = Number(d.getAttribute("data-vid-goto").split(":")[1]) || 0;
+          if (playing) playFromScene(si); else showScene(si, true);
+        }));
+
+        dlBtn.addEventListener("click", async () => {
+          if (typeof MediaRecorder === "undefined" || !canvas.captureStream) {
+            return showToast("متصفحك لا يدعم تسجيل الفيديو المباشر، يمكنك تشغيله داخل المنصة.", true);
+          }
+          stopAllStudioMedia();
+          const origHtml = dlBtn.innerHTML;
+          dlBtn.disabled = true; dlBtn.textContent = "جارٍ تجهيز ملف الفيديو...";
+          try {
+            const stream = canvas.captureStream(24);
+            const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+              ? "video/webm;codecs=vp9"
+              : MediaRecorder.isTypeSupported("video/webm") ? "video/webm" : "";
+            const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+            const chunks = [];
+            recorder.ondataavailable = (ev) => { if (ev.data?.size) chunks.push(ev.data); };
+            const donePromise = new Promise((resolve) => { recorder.onstop = resolve; });
+            recorder.start();
+
+            for (let si = 0; si < vid.scenes.length; si++) {
+              dlBtn.textContent = `تسجيل مشهد ${si + 1}/${vid.scenes.length}...`;
+              const secDur = Math.min(4.5, Math.max(2.8, (vid.scenes[si].duration_sec || 8) * 0.42)) * 1000;
+              const startT = performance.now();
+              await new Promise((resolve) => {
+                const drawFrame = (now) => {
+                  const elapsed = now - startT;
+                  drawVideoSceneOnCanvas(canvas, vid, si, Math.min(1, elapsed / 650));
+                  if (elapsed < secDur) requestAnimationFrame(drawFrame);
+                  else resolve();
+                };
+                requestAnimationFrame(drawFrame);
+              });
+            }
+            recorder.stop();
+            await donePromise;
+            const blob = new Blob(chunks, { type: mimeType || "video/webm" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = `APPLIX-Lesson-${Date.now()}.webm`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+            showToast("تم تحميل الفيديو الشارح بنجاح لمراجعته أوفلاين.");
+          } catch (err) {
+            showToast("تعذر تصدير الفيديو: " + (err.message || err), true);
+          } finally {
+            dlBtn.disabled = false; dlBtn.innerHTML = origHtml;
+            showScene(0, false);
+          }
+        });
+      });
+    }
+
     async function renderAiAssistantView() {
       if (!STATE.session || !STATE.userRecord) { STATE.route = "login"; return render(); }
+      stopAllStudioMedia();
       const uid = STATE.session.user.id;
       const isStudent = !STATE.userRecord.is_super_admin && !STATE.memberships.some((m) => ["school_admin", "assistant_admin", "teacher"].includes(m.role));
       const school = getActiveSchool();
@@ -1960,12 +2777,20 @@
             .order("created_at", { ascending: true })
             .limit(30);
           if (!hErr && Array.isArray(hist)) {
-            STATE.aiMessages = hist.map((m) => ({
-              role: m.role_msg,
-              text: m.content,
-              subject: m.subject_name || "عام",
-              createdAt: m.created_at,
-            }));
+            STATE.aiMessages = hist.map((m) => {
+              let parsedStudio = null;
+              if (m.role_msg === "assistant" && typeof m.content === "string" && m.content.startsWith("__APPLIX_STUDIO__:")) {
+                try { parsedStudio = JSON.parse(m.content.slice("__APPLIX_STUDIO__:".length)); } catch (_) {}
+              }
+              return {
+                role: m.role_msg,
+                text: parsedStudio ? (parsedStudio.reply || "") : m.content,
+                podcast: parsedStudio?.podcast || null,
+                video: parsedStudio?.video || null,
+                subject: m.subject_name || "عام",
+                createdAt: m.created_at,
+              };
+            });
           }
         } catch (_) {}
       }
@@ -1976,12 +2801,16 @@
             { id: "summarize", label: "تلخيص سريع" },
             { id: "quiz", label: "تدريب 3 أسئلة" },
             { id: "solve_hint", label: "توجيه للحل" },
+            { id: "podcast", label: "بودكاست حواري", studio: true },
+            { id: "video_lesson", label: "فيديو شرح", studio: true },
           ]
         : [
             { id: "lesson_plan", label: "خطة درس" },
             { id: "activities", label: "أنشطة عملية" },
             { id: "simplify", label: "تبسيط مفهوم" },
             { id: "announcement", label: "صياغة إعلان" },
+            { id: "podcast", label: "بودكاست حواري", studio: true },
+            { id: "video_lesson", label: "فيديو شرح", studio: true },
           ];
 
       if (!modeList.some((m) => m.id === STATE.aiMode)) STATE.aiMode = modeList[0].id;
@@ -1992,13 +2821,13 @@
             "اشرح لي الفرق بين التيار المتردد والمستمر بمثال عملي",
             "لخّص أهم قواعد السلامة والصحة المهنية في الورش",
             "اختبرني في 3 أسئلة سريعة عن أساسيات البرمجة",
-            "كيف أذاكر بذكاء قبل الامتحانات العملية والنظرية؟",
+            "اعمل لي بودكاست ممتع عن الطاقة النووية السلمية",
           ]
         : [
             "اعدّ خطة درس تفاعلي 45 دقيقة مع أهداف وتقييم ختامي",
             "اقترح 3 أفكار مشروعات تطبيقية بسيطة للطلاب",
             "اكتب إعلانًا رسميًا للطلاب عن موعد الاختبارات العملية",
-            "كيف أبسّط مفهوم دوائر التحكم المنطقي PLC للطلاب؟",
+            "حوّل درس دوائر التحكم المنطقي PLC إلى فيديو شرح للطلاب",
           ];
 
       const renderFeedHtml = () => {
@@ -2006,7 +2835,7 @@
           return `<div class="ai-empty">
             <div class="ai-empty-orb">${ICO.spark}</div>
             <h2>${isStudent ? "المعلم الذكي — APPLIX AI" : "مساعد المدرس والإدارة — APPLIX AI"}</h2>
-            <p>${isStudent ? "اسأل في أي مادة، أو ارفع صورة مسألة أو ملف PDF أو Word وسأشرحه لك خطوة بخطوة." : "ارفع مذكرة PDF أو Word أو صورة لتحليلها، أو اطلب تحضير درس وأنشطة عملية فورًا."}</p>
+            <p>${isStudent ? "اسأل في أي مادة، أرفق PDF أو صورة، أو حوّل أي درس إلى بودكاست حواري أو فيديو شرح تفاعلي فورًا." : "ارفع مذكرة PDF أو صورة لتحليلها، أو أنشئ بودكاست وفيديو شرح وخطة درس لطلابك بضغطة زر."}</p>
             <div class="ai-suggest-grid">
               ${quickPrompts.map((p, i) => `<button type="button" class="ai-suggest-card" data-aiquick="${i}">${ICO.spark}<span>${esc(p)}</span></button>`).join("")}
             </div>
@@ -2014,6 +2843,24 @@
         }
         return STATE.aiMessages.map((m, idx) => {
           const isUser = m.role === "user";
+          if (!isUser && m.podcast) {
+            return `<div class="ai-row assistant">
+              <div class="ai-bot-av">${ICO.mic}</div>
+              <div class="ai-msg-col" style="max-width:94%;width:100%;">
+                ${renderPodcastCardHtml(m.podcast, idx)}
+                <div class="ai-msg-meta"><span>APPLIX AI Studio</span>${m.subject ? `<span>· ${esc(m.subject)}</span>` : ""}</div>
+              </div>
+            </div>`;
+          }
+          if (!isUser && m.video) {
+            return `<div class="ai-row assistant">
+              <div class="ai-bot-av">${ICO.video}</div>
+              <div class="ai-msg-col" style="max-width:96%;width:100%;">
+                ${renderVideoCardHtml(m.video, idx)}
+                <div class="ai-msg-meta"><span>APPLIX AI Studio</span>${m.subject ? `<span>· ${esc(m.subject)}</span>` : ""}</div>
+              </div>
+            </div>`;
+          }
           const attHtml = m.attPreview
             ? `<img class="ai-att-thumb" src="${esc(m.attPreview)}" alt="صورة مرفقة" />`
             : m.attName
@@ -2053,26 +2900,46 @@
             <div class="progress-track" style="height:6px;"><div class="progress-fill" style="width:${lf.pct || 5}%;"></div></div>
           </div>`;
         }
+
+        const parts = [];
         const pf = STATE.aiPendingFile;
-        if (!pf) return "";
-        const hasPager = Boolean(STATE.aiLoadedPdf && pf.pdfTotalPages > 1);
-        return `<div class="ai-pending-file">
-          <div class="ai-pending-row">
-            <div class="row" style="min-width:0;gap:9px;">
-              ${pf.previewUrl ? `<img src="${esc(pf.previewUrl)}" alt="معاينة" />` : `<div class="ai-bot-av" style="width:36px;height:36px;">${ICO.file}</div>`}
-              <div style="min-width:0;">
-                <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:58vw;">${esc(pf.name)}</div>
-                <div class="text-xs muted">${esc(formatBytes(pf.size))} · ${pf.kind === "pdf_page" ? "صورة صفحة جاهزة للرؤية الذكية" : "جاهز للسؤال عنه"}</div>
-              </div>
+        const book = STATE.aiLoadedPdf;
+
+        // Persistent Book Bar: stays available even after sending a message so student can jump between pages!
+        if (book && book.numPages > 1 && !pf) {
+          parts.push(`<div class="ai-book-bar">
+            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45vw;">${ICO.book} ${esc(book.name)} (${book.numPages} ص)</span>
+            <div class="row" style="gap:5px;">
+              <input type="number" id="aiBookPageNum" min="1" max="${book.numPages}" value="${book.currentPage || 1}" />
+              <button type="button" class="btn btn-teal btn-sm" id="aiBookLoadBtn" style="min-height:28px;padding:0 9px;font-size:.73rem;">إرفاق صفحة</button>
+              <button type="button" class="ai-icon-act" id="aiBookCloseBtn" style="width:28px;height:28px;" title="إغلاق الكتاب">×</button>
             </div>
-            <button type="button" class="ai-icon-act" id="aiRemoveFileBtn" aria-label="إزالة الملف">×</button>
-          </div>
-          ${hasPager ? `<div class="ai-pdf-pager">
-            <span>اختر صفحة من الكتاب (1 – ${pf.pdfTotalPages}):</span>
-            <input type="number" id="aiPdfPageNum" min="1" max="${pf.pdfTotalPages}" value="${pf.pdfPage || 1}" />
-            <button type="button" class="btn btn-teal btn-sm" id="aiLoadPdfPageBtn" style="min-height:30px;padding:0 10px;font-size:.74rem;">قراءة هذه الصفحة</button>
-          </div>` : ""}
-        </div>`;
+          </div>`);
+        }
+
+        if (pf) {
+          const hasPager = Boolean(book && pf.pdfTotalPages > 1);
+          parts.push(`<div class="ai-pending-file">
+            <div class="ai-pending-row">
+              <div class="row" style="min-width:0;gap:9px;">
+                ${pf.previewUrl ? `<img src="${esc(pf.previewUrl)}" alt="معاينة" />` : `<div class="ai-bot-av" style="width:36px;height:36px;">${ICO.file}</div>`}
+                <div style="min-width:0;">
+                  <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:58vw;">${esc(pf.name)}</div>
+                  <div class="text-xs muted">${esc(formatBytes(pf.size))} · ${pf.kind === "pdf_page" ? "صورة صفحة واضحة بالرؤية الذكية" : "جاهز للسؤال عنه"}</div>
+                </div>
+              </div>
+              <button type="button" class="ai-icon-act" id="aiRemoveFileBtn" aria-label="إزالة الملف">×</button>
+            </div>
+            ${hasPager ? `<div class="ai-pdf-pager">
+              <span>تغيير الصفحة (1 – ${pf.pdfTotalPages}):</span>
+              <button type="button" class="btn btn-outline btn-sm" id="aiPdfPrevBtn" style="min-height:28px;padding:0 8px;">السابق</button>
+              <input type="number" id="aiPdfPageNum" min="1" max="${pf.pdfTotalPages}" value="${pf.pdfPage || 1}" />
+              <button type="button" class="btn btn-outline btn-sm" id="aiPdfNextBtn" style="min-height:28px;padding:0 8px;">التالي</button>
+              <button type="button" class="btn btn-teal btn-sm" id="aiLoadPdfPageBtn" style="min-height:28px;padding:0 10px;font-size:.74rem;">قراءة</button>
+            </div>` : ""}
+          </div>`);
+        }
+        return parts.join("");
       };
 
       const quotaText = STATE.aiQuota.remaining !== null
@@ -2116,13 +2983,13 @@
           <div class="ai-composer-wrap">
             <div class="ai-composer-inner">
               <div class="ai-quick-modes">
-                ${modeList.map((m) => `<button type="button" class="ai-mode-pill ${STATE.aiMode === m.id ? "active" : ""}" data-aimode="${m.id}">${esc(m.label)}</button>`).join("")}
+                ${modeList.map((m) => `<button type="button" class="ai-mode-pill ${m.studio ? "studio" : ""} ${STATE.aiMode === m.id ? "active" : ""}" data-aimode="${m.id}">${m.id === "podcast" ? ICO.mic + " " : m.id === "video_lesson" ? ICO.video + " " : ""}${esc(m.label)}</button>`).join("")}
               </div>
               <div id="aiPendingWrap">${renderPendingFileHtml()}</div>
               <form id="aiForm" class="ai-pill-bar">
                 <input type="file" id="aiFileInput" accept="image/*,.pdf,.docx,.txt,.csv,.md,.json,.py,.js,.html,.css" hidden />
                 <button type="button" class="ai-attach-btn" id="aiAttachBtn" title="إرفاق صورة أو PDF أو Word">${ICO.paperclip}</button>
-                <textarea id="aiInput" class="ai-pill-input" rows="1" placeholder="اسأل في الدرس أو أرفق ملفًا..."></textarea>
+                <textarea id="aiInput" class="ai-pill-input" rows="1" placeholder="${STATE.aiMode === "podcast" ? "اكتب اسم الدرس لعمل بودكاست حواري..." : STATE.aiMode === "video_lesson" ? "اكتب اسم الدرس لعمل فيديو شرح تفاعلي..." : "اسأل في الدرس أو أرفق ملفًا..."}"></textarea>
                 <button type="submit" class="ai-send-circle" id="aiSendBtn" aria-label="إرسال">${ICO.send}</button>
               </form>
             </div>
@@ -2136,6 +3003,13 @@
 
       const updateCtxLabel = () => {
         if ($("aiCtxLabel")) $("aiCtxLabel").textContent = `${STATE.aiSubject} · ${getModeLabel()} ▾`;
+        if (inp) {
+          inp.placeholder = STATE.aiMode === "podcast"
+            ? "اكتب اسم الدرس لعمل بودكاست حواري..."
+            : STATE.aiMode === "video_lesson"
+            ? "اكتب اسم الدرس لعمل فيديو شرح تفاعلي..."
+            : "اسأل في الدرس أو أرفق ملفًا...";
+        }
       };
 
       const bindFeedEvents = () => {
@@ -2146,13 +3020,34 @@
           catch { showToast("تعذر النسخ التلقائي.", true); }
         }));
         document.querySelectorAll("[data-aiquick]").forEach((b) => b.addEventListener("click", () => {
-          inp.value = quickPrompts[Number(b.getAttribute("data-aiquick"))];
+          const idx = Number(b.getAttribute("data-aiquick"));
+          inp.value = quickPrompts[idx];
+          if (idx === 3) {
+            STATE.aiMode = isStudent ? "podcast" : "video_lesson";
+            document.querySelectorAll("[data-aimode]").forEach((x) => x.classList.toggle("active", x.getAttribute("data-aimode") === STATE.aiMode));
+            updateCtxLabel();
+          }
           inp.style.height = "auto";
           inp.style.height = Math.min(128, inp.scrollHeight) + "px";
           inp.focus();
         }));
+        bindAiStudioWidgets();
       };
       bindFeedEvents();
+
+      const loadBookPage = async (pNum) => {
+        const pdfMeta = STATE.aiLoadedPdf;
+        if (!pdfMeta) return;
+        const safeP = Math.max(1, Math.min(pdfMeta.numPages, Number(pNum) || 1));
+        pdfMeta.currentPage = safeP;
+        try {
+          STATE.aiPendingFile = await renderPdfPageAsAttachment(pdfMeta.doc, safeP, pdfMeta.name, pdfMeta.size);
+          syncPendingWrap();
+          showToast(`تم تجهيز صفحة ${safeP} من الكتاب بالرؤية الذكية.`);
+        } catch (err) {
+          showToast(err.message || "تعذر قراءة الصفحة.", true);
+        }
+      };
 
       const syncPendingWrap = () => {
         const wrap = $("aiPendingWrap");
@@ -2166,23 +3061,16 @@
         });
         if ($("aiRemoveFileBtn")) $("aiRemoveFileBtn").addEventListener("click", () => {
           STATE.aiPendingFile = null;
+          syncPendingWrap();
+        });
+        if ($("aiBookCloseBtn")) $("aiBookCloseBtn").addEventListener("click", () => {
           STATE.aiLoadedPdf = null;
           syncPendingWrap();
         });
-        if ($("aiLoadPdfPageBtn")) $("aiLoadPdfPageBtn").addEventListener("click", async () => {
-          const pdfMeta = STATE.aiLoadedPdf;
-          if (!pdfMeta) return;
-          const pNum = Number($("aiPdfPageNum")?.value) || 1;
-          const b = $("aiLoadPdfPageBtn"); b.disabled = true; b.textContent = "جارٍ...";
-          try {
-            STATE.aiPendingFile = await renderPdfPageAsAttachment(pdfMeta.doc, pNum, pdfMeta.name, pdfMeta.size);
-            syncPendingWrap();
-            showToast(`تم تجهيز صفحة ${STATE.aiPendingFile.pdfPage} من الكتاب.`);
-          } catch (err) {
-            showToast(err.message || "تعذر قراءة الصفحة.", true);
-            b.disabled = false; b.textContent = "قراءة هذه الصفحة";
-          }
-        });
+        if ($("aiBookLoadBtn")) $("aiBookLoadBtn").addEventListener("click", () => loadBookPage($("aiBookPageNum")?.value));
+        if ($("aiLoadPdfPageBtn")) $("aiLoadPdfPageBtn").addEventListener("click", () => loadBookPage($("aiPdfPageNum")?.value));
+        if ($("aiPdfPrevBtn")) $("aiPdfPrevBtn").addEventListener("click", () => loadBookPage((STATE.aiPendingFile?.pdfPage || 1) - 1));
+        if ($("aiPdfNextBtn")) $("aiPdfNextBtn").addEventListener("click", () => loadBookPage((STATE.aiPendingFile?.pdfPage || 1) + 1));
       };
       _aiPendingRefreshHook = syncPendingWrap;
       syncPendingWrap();
@@ -2196,9 +3084,10 @@
       $("aiCtxToggle").addEventListener("click", toggleSettings);
       $("aiMenuBtn").addEventListener("click", openDrawer);
 
-      $("aiBackBtn").addEventListener("click", () => { _aiPendingRefreshHook = null; STATE.route = routeByRole(); render(); });
+      $("aiBackBtn").addEventListener("click", () => { stopAllStudioMedia(); _aiPendingRefreshHook = null; STATE.route = routeByRole(); render(); });
       if ($("aiGoExamsBtn")) $("aiGoExamsBtn").addEventListener("click", () => {
-        if (STATE.userRecord.is_super_admin) { STATE.route = "super_admin"; STATE.section = "schools"; showToast("اختر المدرسة ← إدارة المدرسة ← الاختبارات لاستخدام مولّد MCQ."); }
+        stopAllStudioMedia();
+        if (STATE.userRecord.is_super_admin) { STATE.route = "super_admin"; STATE.section = "schools"; showToast("اختر المدرسة ← إدارة المدرسة ← الاختبارات لتحويل امتحانات PDF."); }
         else if (STATE.memberships.some((m) => m.role === "school_admin")) { STATE.route = "school_admin"; STATE.schoolTab = "exams"; }
         else if (STATE.memberships.some((m) => m.role === "teacher")) { STATE.route = "teacher_portal"; STATE.teacherTab = "exams"; }
         render();
@@ -2249,10 +3138,12 @@
       });
 
       $("aiClearBtn").addEventListener("click", async () => {
-        if (!STATE.aiMessages.length && !STATE.aiPendingFile) return;
+        if (!STATE.aiMessages.length && !STATE.aiPendingFile && !STATE.aiLoadedPdf) return;
         if (!confirm("بدء محادثة جديدة ومسح السجل الحالي؟")) return;
+        stopAllStudioMedia();
         STATE.aiMessages = [];
         STATE.aiPendingFile = null;
+        STATE.aiLoadedPdf = null;
         try { await sb.from("ai_chat_history").delete().eq("user_id", uid); } catch (_) {}
         syncPendingWrap();
         chatBox.innerHTML = renderFeedHtml();
@@ -2277,7 +3168,13 @@
         STATE.aiPendingFile = null;
         syncPendingWrap();
 
-        const displayText = text || "اشرح لي هذا الملف المرفق.";
+        const isPodcastReq = STATE.aiMode === "podcast";
+        const isVideoReq = STATE.aiMode === "video_lesson";
+        const displayText = text || (
+          isPodcastReq ? "حوّل هذا الملف إلى بودكاست حواري ممتع."
+          : isVideoReq ? "حوّل هذا الملف إلى فيديو شرح تفاعلي."
+          : "اشرح لي هذا الملف المرفق."
+        );
         const userMsg = {
           role: "user",
           text: displayText,
@@ -2287,13 +3184,18 @@
           createdAt: new Date().toISOString(),
         };
         STATE.aiMessages.push(userMsg);
-        chatBox.innerHTML = renderFeedHtml() + `<div class="ai-row assistant"><div class="ai-bot-av">${ICO.spark}</div><div class="ai-msg-col"><div class="ai-bubble"><div class="ai-typing"><span></span><span></span><span></span></div></div></div></div>`;
+        const loadingHint = isPodcastReq
+          ? "جارٍ كتابة وإنتاج حلقة البودكاست الحواري..."
+          : isVideoReq
+          ? "جارٍ تصميم مشاهد الفيديو الشارح التفاعلي..."
+          : "";
+        chatBox.innerHTML = renderFeedHtml() + `<div class="ai-row assistant"><div class="ai-bot-av">${ICO.spark}</div><div class="ai-msg-col"><div class="ai-bubble">${loadingHint ? `<div class="text-xs muted" style="margin-bottom:6px;">${loadingHint}</div>` : ""}<div class="ai-typing"><span></span><span></span><span></span></div></div></div></div>`;
         chatBox.scrollTop = chatBox.scrollHeight;
 
         try {
           const histPayload = STATE.aiMessages.slice(-9, -1).map((m) => ({ role: m.role, text: m.text }));
           const reqPayload = {
-            mode: isStudent ? "student_tutor" : "teacher_assistant",
+            mode: isPodcastReq ? "generate_podcast" : isVideoReq ? "generate_video_lesson" : (isStudent ? "student_tutor" : "teacher_assistant"),
             sub_mode: STATE.aiMode,
             subject_name: STATE.aiSubject,
             school_name: school?.name_ar || "منصة APPLIX",
@@ -2310,7 +3212,14 @@
           }
 
           const data = await callApplixAI(reqPayload);
-          const aiMsg = { role: "assistant", text: data.reply || "", subject: STATE.aiSubject, createdAt: new Date().toISOString() };
+          const aiMsg = {
+            role: "assistant",
+            text: data.reply || "",
+            podcast: data.podcast || null,
+            video: data.video || null,
+            subject: STATE.aiSubject,
+            createdAt: new Date().toISOString(),
+          };
           STATE.aiMessages.push(aiMsg);
           chatBox.innerHTML = renderFeedHtml();
           bindFeedEvents();
@@ -2321,10 +3230,13 @@
           }
 
           const storedUserText = att ? `[مرفق: ${att.name}]\n${displayText}` : displayText;
+          const storedAiText = (aiMsg.podcast || aiMsg.video)
+            ? `__APPLIX_STUDIO__:${JSON.stringify({ reply: aiMsg.text, podcast: aiMsg.podcast, video: aiMsg.video })}`
+            : aiMsg.text;
           try {
             await sb.from("ai_chat_history").insert([
               { user_id: uid, school_id: sid, role_msg: "user", mode: STATE.aiMode, subject_name: STATE.aiSubject, content: storedUserText },
-              { user_id: uid, school_id: sid, role_msg: "assistant", mode: STATE.aiMode, subject_name: STATE.aiSubject, content: aiMsg.text },
+              { user_id: uid, school_id: sid, role_msg: "assistant", mode: STATE.aiMode, subject_name: STATE.aiSubject, content: storedAiText },
             ]);
           } catch (_) {}
         } catch (err) {
@@ -2684,8 +3596,63 @@
     // =========================================================================
     // 4. نظام الاختبارات (المرحلة 5)
     // =========================================================================
+    async function prepareExamFileAttachments(file, onStatus) {
+      const name = file.name || "exam.pdf";
+      const ext = name.split(".").pop().toLowerCase();
+      const mime = guessMimeType(name, file.type);
+
+      // 1) Image
+      if (mime.startsWith("image/") || ["png", "jpg", "jpeg", "webp"].includes(ext)) {
+        const { dataUrl } = await compressImageToBlob(file, 1400);
+        return [{ name, mime_type: "image/jpeg", base64: dataUrl.split(",")[1] || "" }];
+      }
+
+      // 2) PDF <= 3.5MB -> send natively to Gemini Vision PDF
+      if (ext === "pdf" || mime === "application/pdf") {
+        if (file.size <= 3.5 * 1024 * 1024) {
+          const { base64 } = await readFileAsBase64(file);
+          return [{ name, mime_type: "application/pdf", base64 }];
+        }
+        // Larger PDF: try text extraction; if scanned (CamScanner), render up to 4 pages as crisp JPEGs!
+        if (onStatus) onStatus("ملف الامتحان كبير — جارٍ قراءة الصفحات...");
+        if (!window.pdfjsLib) await loadLib("pdfjs");
+        const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+        const chunks = [];
+        const maxP = Math.min(pdf.numPages, 15);
+        for (let p = 1; p <= maxP; p++) {
+          const page = await pdf.getPage(p);
+          const content = await page.getTextContent();
+          chunks.push(content.items.map((it) => it.str).join(" "));
+        }
+        const txt = chunks.join("\n").trim();
+        const meaningful = txt.replace(/scanned\s*(by|with)?\s*camscanner/gi, "").replace(/camscanner/gi, "").replace(/[\d\s\-_•.,:;()\[\]\/\\]+/g, "");
+        if (meaningful.length >= 120) {
+          return [{ name, mime_type: "text/plain", extracted_text: txt.slice(0, 18000) }];
+        }
+        const imgs = [];
+        const pagesToScan = Math.min(pdf.numPages, 4);
+        for (let p = 1; p <= pagesToScan; p++) {
+          if (onStatus) onStatus(`جارٍ تحويل صفحة ${p} من ${pagesToScan} بالرؤية الذكية...`);
+          const att = await renderPdfPageAsAttachment(pdf, p, name, file.size);
+          imgs.push({ name: att.name, mime_type: "image/jpeg", base64: att.base64 });
+        }
+        return imgs;
+      }
+
+      // 3) Word (.docx)
+      if (ext === "docx") {
+        if (!window.mammoth) await loadLib("mammoth");
+        const res = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+        const txt = String(res.value || "").trim();
+        if (!txt) throw new Error("لم يتم العثور على نص داخل ملف Word.");
+        return [{ name, mime_type: "text/plain", extracted_text: txt.slice(0, 18000) }];
+      }
+
+      throw new Error("الصيغ المدعومة لتحويل الامتحان: PDF، صور الامتحان (JPG/PNG)، أو Word (.docx).");
+    }
+
     async function renderExamQuestionBuilder(schoolId, school, examId, opts) {
-      $("mainView").innerHTML = `<div class="notice">جارٍ تحميل أسئلة الاختبار...</div>`;
+      $("mainView").innerHTML = skeletonHtml(3, false);
       const [exRes, qRes] = await Promise.all([
         sb.from("exams").select("*").eq("id", examId).single(),
         sb.from("exam_questions").select("*, exam_options(*)").eq("exam_id", examId).eq("is_active", true).order("sort_order").order("id"),
@@ -2700,15 +3667,36 @@
         </div>
         <section class="card stack" style="margin-bottom:16px;border-color:var(--accent-teal-border);">
           <div class="row-between">
-            <div><span class="chip ${isOfficial ? "chip-warn" : "chip-blue"}">${isOfficial ? "اختبار رسمي (MCQ)" : "اختبار تدريبي"}</span><h1 style="margin:6px 0 2px;font-size:1.3rem;">${esc(exam.title)}</h1><div class="text-xs muted">${exam.duration_minutes} د · ${exam.max_attempts} محاولة · ${questions.length} سؤال · ${totalMarks} درجة</div></div>
+            <div><span class="chip ${isOfficial ? "chip-warn" : "chip-blue"}">${isOfficial ? "اختبار رسمي (اختياري / صح وخطأ)" : "اختبار تدريبي"}</span><h1 style="margin:6px 0 2px;font-size:1.3rem;">${esc(exam.title)}</h1><div class="text-xs muted">${exam.duration_minutes} د · ${exam.max_attempts} محاولة · ${questions.length} سؤال · ${totalMarks} درجة</div></div>
             <div class="row" style="gap:6px;flex-wrap:wrap;">
               ${exam.status !== "published" ? `<button type="button" class="btn btn-teal btn-sm" id="pubExBtn" ${questions.length ? "" : "disabled"}>${isOfficial ? "اعتماد ونشر" : "نشر"}</button>` : `<button type="button" class="btn btn-danger btn-sm" id="canExBtn">إلغاء النشر</button>`}
               <button type="button" class="btn btn-outline btn-sm" id="vResB">النتائج</button>
             </div>
           </div>
         </section>
+
+        <section class="card card-gold stack" style="margin-bottom:16px;">
+          <div class="row-between">
+            <strong style="color:#fbbf24;display:flex;align-items:center;gap:8px;">${ICO.spark} تحويل امتحان PDF / صورة / Word إلى اختبار تفاعلي تلقائيًا</strong>
+            <span class="chip chip-teal">اختياري + صح وخطأ + حل تلقائي</span>
+          </div>
+          <div class="text-xs muted">ارفع ملف الامتحان وسيتولى APPLIX AI استخراج الأسئلة وحلّها تلقائيًا لتراجعها وتعدّلها وتعتمدها بضغطة زر — وتظهر للطالب سؤالًا بسؤال.</div>
+          <form id="aiPdfExamForm" class="stack">
+            <input id="aiPdfExamFile" type="file" accept=".pdf,.docx,image/*" hidden />
+            <div class="upload-zone" id="aiPdfExamDrop">
+              <div class="text-xs muted" id="aiPdfExamDropTxt">اضغط لاختيار ملف الامتحان (PDF / صورة ورقة الامتحان / Word)</div>
+              <span class="upload-zone-btn">${ICO.upload} اختيار ملف الامتحان</span>
+            </div>
+            <input id="aiPdfExamNotes" class="input" placeholder="ملاحظة اختيارية للمحرك (مثال: استخرج أول 15 سؤال فقط أو اجعل كل سؤال بدرجتين)" />
+            <div id="aiPdfExamFeedback" hidden></div>
+            <button type="submit" class="btn btn-gold" id="aiPdfExamBtn">${ICO.spark} تحويل الامتحان إلى نموذج تفاعلي الآن</button>
+          </form>
+        </section>
+
+        <div id="aiMcqPreviewBox" class="card stack" style="margin-bottom:16px;border-color:var(--accent-teal);" hidden></div>
+
         <details class="card stack" style="margin-bottom:16px;border-color:var(--accent-teal-border);" id="aiMcqPanel">
-          <summary style="font-weight:900;cursor:pointer;color:var(--accent-teal);display:flex;align-items:center;gap:8px;">${ICO.spark} توليد أسئلة بالذكاء الاصطناعي (APPLIX AI) وإضافتها فورًا</summary>
+          <summary style="font-weight:900;cursor:pointer;color:var(--accent-teal);display:flex;align-items:center;gap:8px;">${ICO.spark} أو توليد أسئلة جديدة من موضوع درس (APPLIX AI)</summary>
           <form id="aiMcqForm" class="stack" style="margin-top:12px;">
             <textarea id="aiMcqTopic" class="input" required placeholder="اكتب عنوان الدرس أو الصق فقرة من المذكرة لتوليد أسئلة اختيار من متعدد منها..."></textarea>
             <div class="grid-3">
@@ -2719,76 +3707,170 @@
             <div id="aiMcqFeedback" hidden></div>
             <button type="submit" class="btn btn-teal" id="aiMcqGenBtn">${ICO.spark} توليد الأسئلة بالذكاء الاصطناعي</button>
           </form>
-          <div id="aiMcqPreviewBox" class="stack" style="margin-top:12px;" hidden></div>
         </details>
-        <section class="card stack" style="margin-bottom:16px;">
-          <strong>إضافة سؤال MCQ يدويًا</strong>
-          <form id="addQF" class="stack">
-            <div class="grid-3"><input id="qText" class="input" style="grid-column:span 2;" required placeholder="نص السؤال *" /><input id="qMarks" class="input mono" type="number" min="1" step="0.5" value="1" required /></div>
-            <div class="grid-2"><input id="opt0" class="input" required placeholder="أ *" /><input id="opt1" class="input" required placeholder="ب *" /><input id="opt2" class="input" placeholder="ج (اختياري)" /><input id="opt3" class="input" placeholder="د (اختياري)" /></div>
+
+        <details class="card stack" style="margin-bottom:16px;">
+          <summary style="font-weight:800;cursor:pointer;">إضافة سؤال يدويًا (اختياري أو صح وخطأ)</summary>
+          <form id="addQF" class="stack" style="margin-top:12px;">
+            <div class="grid-3">
+              <select id="qTypeSel" class="input"><option value="mcq">اختيار من متعدد (MCQ)</option><option value="tf">صح وخطأ (True/False)</option></select>
+              <input id="qText" class="input" required placeholder="نص السؤال *" />
+              <input id="qMarks" class="input mono" type="number" min="0.5" step="0.5" value="1" required />
+            </div>
+            <div class="grid-2" id="qOptsGrid">
+              <input id="opt0" class="input" required placeholder="أ *" />
+              <input id="opt1" class="input" required placeholder="ب *" />
+              <input id="opt2" class="input" placeholder="ج (اختياري)" />
+              <input id="opt3" class="input" placeholder="د (اختياري)" />
+            </div>
             <select id="qCor" class="input"><option value="0">الإجابة الصحيحة: أ</option><option value="1">الإجابة الصحيحة: ب</option><option value="2">الإجابة الصحيحة: ج</option><option value="3">الإجابة الصحيحة: د</option></select>
             <div id="qMsg" hidden></div>
             <button type="submit" class="btn btn-primary" id="addQB">حفظ السؤال</button>
           </form>
-        </section>
+        </details>
+
         <section class="card stack">
-          <strong>الأسئلة (${questions.length})</strong>
-          ${questions.map((q, i) => `<div class="notice stack" style="background:var(--bg-elevated);border-color:var(--border-subtle);"><div class="row-between"><strong>س${i + 1}: ${esc(q.question_text)} <span class="chip chip-teal">${q.marks} د</span></strong><button type="button" class="btn btn-danger btn-sm" data-dq="${esc(q.id)}">حذف</button></div><div class="grid-2" style="gap:6px;">${(q.exam_options || []).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0)).map((o) => `<div class="chip ${o.is_correct ? "chip-ok" : ""}" style="justify-content:flex-start;border-radius:9px;">${o.is_correct ? "✓ " : "• "}${esc(o.option_text)}</div>`).join("")}</div></div>`).join("") || `<div class="text-xs muted">لا توجد أسئلة بعد.</div>`}
+          <strong>الأسئلة المعتمدة في الاختبار (${questions.length})</strong>
+          ${questions.map((q, i) => `<div class="notice stack" style="background:var(--bg-elevated);border-color:var(--border-subtle);"><div class="row-between"><strong>س${i + 1}: ${esc(q.question_text)} <span class="chip chip-teal">${q.marks} د</span></strong><button type="button" class="btn btn-danger btn-sm" data-dq="${esc(q.id)}">حذف</button></div><div class="grid-2" style="gap:6px;">${(q.exam_options || []).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0)).map((o) => `<div class="chip ${o.is_correct ? "chip-ok" : ""}" style="justify-content:flex-start;border-radius:9px;">${o.is_correct ? "✓ " : "• "}${esc(o.option_text)}</div>`).join("")}</div></div>`).join("") || `<div class="text-xs muted">لا توجد أسئلة بعد — ارفع ملف امتحان PDF بالأعلى أو أضف أسئلة يدويًا.</div>`}
         </section>`;
 
       $("backExL").addEventListener("click", () => { STATE.activeExamBuilderId = null; STATE.aiGeneratedMcqs = []; render(); });
 
-      // APPLIX AI MCQ Generator Binding
+      // Toggle Manual MCQ vs True/False
+      $("qTypeSel").addEventListener("change", () => {
+        const isTf = $("qTypeSel").value === "tf";
+        if (isTf) {
+          $("opt0").value = "صح"; $("opt1").value = "خطأ"; $("opt2").value = ""; $("opt3").value = "";
+          $("opt2").hidden = true; $("opt3").hidden = true;
+          $("qCor").innerHTML = `<option value="0">الإجابة الصحيحة: صح</option><option value="1">الإجابة الصحيحة: خطأ</option>`;
+        } else {
+          $("opt0").value = ""; $("opt1").value = ""; $("opt2").hidden = false; $("opt3").hidden = false;
+          $("qCor").innerHTML = `<option value="0">الإجابة الصحيحة: أ</option><option value="1">الإجابة الصحيحة: ب</option><option value="2">الإجابة الصحيحة: ج</option><option value="3">الإجابة الصحيحة: د</option>`;
+        }
+      });
+
+      // Editable Preview & Import Box (shared for both PDF Exam Parser and Topic MCQ Generator)
       const renderAiMcqPreview = () => {
         const box = $("aiMcqPreviewBox");
         if (!STATE.aiGeneratedMcqs.length) { box.hidden = true; box.innerHTML = ""; return; }
         box.hidden = false;
         box.innerHTML = `
           <div class="row-between">
-            <strong>معاينة الأسئلة المولّدة (${STATE.aiGeneratedMcqs.length}) — راجعها واختر ما تريد إضافته:</strong>
-            <button type="button" class="btn btn-primary btn-sm" id="aiMcqImportBtn">${ICO.check} إضافة المختار للاختبار فورًا</button>
+            <div>
+              <strong>مراجعة وتعديل الأسئلة المستخرجة (${STATE.aiGeneratedMcqs.length} سؤال)</strong>
+              <div class="text-xs muted">يمكنك تعديل نص أي سؤال أو تغيير الإجابة الصحيحة قبل الاعتماد والنشر</div>
+            </div>
+            <div class="row" style="gap:6px;">
+              <button type="button" class="btn btn-outline btn-sm" id="aiMcqClearBtn">إلغاء</button>
+              <button type="button" class="btn btn-primary btn-sm" id="aiMcqImportBtn">${ICO.check} اعتماد وإضافة المختار للاختبار</button>
+            </div>
           </div>
           ${STATE.aiGeneratedMcqs.map((q, i) => `
-            <div class="ai-mcq-item checked">
-              <label class="checkbox-row" style="padding:0;">
-                <input type="checkbox" class="ai-mcq-chk" value="${i}" checked />
-                <span><strong>س${i + 1}:</strong> ${esc(q.question_text)} <span class="chip chip-teal">${q.marks || 1} د</span></span>
-              </label>
-              <div class="grid-2" style="gap:6px;">
-                ${(q.options || []).map((opt, oi) => `<div class="chip ${oi === q.correct_index ? "chip-ok" : ""}" style="justify-content:flex-start;border-radius:9px;">${oi === q.correct_index ? "✓ " : "• "}${esc(opt)}</div>`).join("")}
+            <div class="ai-mcq-item checked" data-ai-qcard="${i}">
+              <div class="row-between">
+                <label class="checkbox-row" style="padding:0;">
+                  <input type="checkbox" class="ai-mcq-chk" value="${i}" checked />
+                  <span class="chip ${q.question_type === "tf" ? "chip-warn" : "chip-blue"}">${q.question_type === "tf" ? "صح وخطأ" : "اختيار من متعدد"}</span>
+                  <strong>سؤال ${i + 1}</strong>
+                </label>
+                <div class="row" style="gap:6px;">
+                  <span class="text-xs muted">الدرجة:</span>
+                  <input type="number" class="input mono ai-ed-marks" data-qi="${i}" min="0.5" step="0.5" value="${q.marks || 1}" style="width:72px;min-height:32px;padding:0 8px;" />
+                </div>
               </div>
-              ${q.explanation ? `<div class="text-xs muted">التفسير: ${esc(q.explanation)}</div>` : ""}
+              <input type="text" class="input ai-ed-qtext" data-qi="${i}" value="${esc(q.question_text)}" />
+              <div class="grid-2" style="gap:8px;">
+                ${(q.options || []).map((opt, oi) => `
+                  <div class="row" style="gap:6px;">
+                    <input type="radio" name="ai_cor_${i}" class="ai-ed-cor" data-qi="${i}" value="${oi}" ${oi === q.correct_index ? "checked" : ""} title="تحديد كإجابة صحيحة" style="width:18px;height:18px;accent-color:var(--status-ok);flex-shrink:0;" />
+                    <input type="text" class="input ai-ed-opt" data-qi="${i}" data-oi="${oi}" value="${esc(opt)}" style="min-height:36px;${oi === q.correct_index ? "border-color:var(--status-ok);" : ""}" />
+                  </div>`).join("")}
+              </div>
+              ${q.explanation ? `<div class="text-xs muted">سبب الحل التلقائي: ${esc(q.explanation)}</div>` : ""}
             </div>`).join("")}`;
+
+        $("aiMcqClearBtn").addEventListener("click", () => { STATE.aiGeneratedMcqs = []; renderAiMcqPreview(); });
+        box.querySelectorAll(".ai-ed-qtext").forEach((el) => el.addEventListener("input", () => { STATE.aiGeneratedMcqs[Number(el.getAttribute("data-qi"))].question_text = el.value; }));
+        box.querySelectorAll(".ai-ed-marks").forEach((el) => el.addEventListener("input", () => { STATE.aiGeneratedMcqs[Number(el.getAttribute("data-qi"))].marks = Math.max(0.5, Number(el.value) || 1); }));
+        box.querySelectorAll(".ai-ed-opt").forEach((el) => el.addEventListener("input", () => { STATE.aiGeneratedMcqs[Number(el.getAttribute("data-qi"))].options[Number(el.getAttribute("data-oi"))] = el.value; }));
+        box.querySelectorAll(".ai-ed-cor").forEach((el) => el.addEventListener("change", () => {
+          const qi = Number(el.getAttribute("data-qi")), oi = Number(el.value);
+          STATE.aiGeneratedMcqs[qi].correct_index = oi;
+          box.querySelectorAll(`.ai-ed-opt[data-qi="${qi}"]`).forEach((oEl) => {
+            oEl.style.borderColor = Number(oEl.getAttribute("data-oi")) === oi ? "var(--status-ok)" : "";
+          });
+        }));
 
         $("aiMcqImportBtn").addEventListener("click", async () => {
           const idxs = Array.from(document.querySelectorAll(".ai-mcq-chk:checked")).map((x) => Number(x.value));
           if (!idxs.length) return showToast("اختر سؤالًا واحدًا على الأقل.", true);
-          const btn = $("aiMcqImportBtn"); btn.disabled = true; btn.textContent = "جارٍ إضافة الأسئلة...";
+          const btn = $("aiMcqImportBtn"); btn.disabled = true; btn.textContent = "جارٍ حفظ الأسئلة...";
           try {
             let orderBase = questions.length;
             for (const idx of idxs) {
               const q = STATE.aiGeneratedMcqs[idx];
+              const qTxt = String(q.question_text || "").trim();
+              const cleanOpts = (q.options || []).map((t) => String(t || "").trim()).filter(Boolean);
+              if (!qTxt || cleanOpts.length < 2) continue;
               orderBase += 1;
               const { data: qc, error: qE } = await sb.from("exam_questions").insert({
-                exam_id: examId, question_text: q.question_text, marks: Number(q.marks) || 1, sort_order: orderBase, is_active: true,
+                exam_id: examId, question_text: qTxt, marks: Number(q.marks) || 1, sort_order: orderBase, is_active: true,
               }).select("id").single();
               if (qE) throw qE;
-              const optRows = (q.options || []).map((t, oi) => ({
-                question_id: qc.id, option_text: t, is_correct: oi === q.correct_index, sort_order: oi + 1,
+              const safeCor = Math.min(cleanOpts.length - 1, Math.max(0, Number(q.correct_index) || 0));
+              const optRows = cleanOpts.map((t, oi) => ({
+                question_id: qc.id, option_text: t, is_correct: oi === safeCor, sort_order: oi + 1,
               }));
               const { error: oE } = await sb.from("exam_options").insert(optRows);
               if (oE) throw oE;
             }
             STATE.aiGeneratedMcqs = [];
-            showToast(`تمت إضافة ${idxs.length} أسئلة بنجاح إلى الاختبار.`);
+            showToast(`تم اعتماد وإضافة ${idxs.length} سؤال للاختبار بنجاح.`);
             renderExamQuestionBuilder(schoolId, school, examId, opts);
           } catch (err) {
             showToast("تعذر حفظ الأسئلة: " + (err.message || err), true);
-            btn.disabled = false; btn.textContent = "إضافة المختار للاختبار فورًا";
+            btn.disabled = false; btn.innerHTML = `${ICO.check} اعتماد وإضافة المختار للاختبار`;
           }
         });
       };
       renderAiMcqPreview();
+
+      // PDF Exam File Upload & AI Parse
+      $("aiPdfExamDrop").addEventListener("click", () => $("aiPdfExamFile").click());
+      $("aiPdfExamFile").addEventListener("change", () => {
+        const f = $("aiPdfExamFile").files?.[0];
+        if (f) {
+          $("aiPdfExamDrop").classList.add("has-file");
+          $("aiPdfExamDropTxt").textContent = `${f.name} (${formatBytes(f.size)})`;
+        }
+      });
+
+      $("aiPdfExamForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const file = $("aiPdfExamFile").files?.[0];
+        const fb = $("aiPdfExamFeedback"), btn = $("aiPdfExamBtn"), origHtml = btn.innerHTML;
+        if (!file) { fb.className = "notice notice-danger"; fb.textContent = "اختر ملف الامتحان (PDF أو صورة أو Word) أولًا."; fb.hidden = false; return; }
+        btn.disabled = true; fb.hidden = true;
+        btn.textContent = "جارٍ قراءة ملف الامتحان...";
+        try {
+          const attachments = await prepareExamFileAttachments(file, (st) => { btn.textContent = st; });
+          btn.textContent = "جارٍ استخراج الأسئلة وحلّها بالذكاء الاصطناعي...";
+          const data = await callApplixAI({
+            mode: "parse_exam_file",
+            subject_name: exam.title || "مادة دراسية",
+            notes: $("aiPdfExamNotes").value.trim(),
+            attachments,
+          });
+          STATE.aiGeneratedMcqs = data.questions || [];
+          renderAiMcqPreview();
+          $("aiMcqPreviewBox").scrollIntoView({ behavior: "smooth", block: "start" });
+          showToast(`تم استخراج وحل ${STATE.aiGeneratedMcqs.length} سؤال من ملف الامتحان — راجعها ثم اضغط اعتماد.`);
+        } catch (err) {
+          fb.className = "notice notice-danger"; fb.textContent = err.message || String(err); fb.hidden = false;
+        } finally {
+          btn.disabled = false; btn.innerHTML = origHtml;
+        }
+      });
 
       $("aiMcqForm").addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -2805,6 +3887,7 @@
           });
           STATE.aiGeneratedMcqs = data.questions || [];
           renderAiMcqPreview();
+          $("aiMcqPreviewBox").scrollIntoView({ behavior: "smooth", block: "start" });
           showToast(`تم توليد ${STATE.aiGeneratedMcqs.length} أسئلة جاهزة للمراجعة.`);
         } catch (err) {
           fb.className = "notice notice-danger"; fb.textContent = err.message || String(err); fb.hidden = false;
@@ -2812,11 +3895,14 @@
           btn.disabled = false; btn.innerHTML = origHtml;
         }
       });
+
       $("vResB").addEventListener("click", () => { STATE.activeExamBuilderId = null; STATE.activeExamResultsId = examId; render(); });
       $("addQF").addEventListener("submit", async (e) => {
         e.preventDefault(); const btn = $("addQB"), msg = $("qMsg"); btn.disabled = true; msg.hidden = true;
         try {
-          const texts = [0, 1, 2, 3].map((i) => $(`opt${i}`).value.trim()), cIdx = Number($("qCor").value);
+          const isTf = $("qTypeSel").value === "tf";
+          const texts = isTf ? [$("opt0").value.trim(), $("opt1").value.trim()] : [0, 1, 2, 3].map((i) => $(`opt${i}`).value.trim());
+          const cIdx = Number($("qCor").value);
           if (!texts[cIdx]) throw new Error("الاختيار الصحيح فارغ.");
           const { data: qc, error: qE } = await sb.from("exam_questions").insert({ exam_id: examId, question_text: $("qText").value.trim(), marks: Number($("qMarks").value) || 1, sort_order: questions.length + 1, is_active: true }).select("id").single();
           if (qE) throw qE;
@@ -2931,39 +4017,122 @@
     }
 
     function renderActiveStudentExamRunner() {
-      const { exam, attempt, questions, optionsByQ, answers } = STATE.activeStudentAttempt;
+      const st = STATE.activeStudentAttempt;
+      const { exam, attempt, questions, optionsByQ, answers } = st;
+      if (typeof st.currentIdx !== "number") st.currentIdx = 0;
       clearExamTimer();
+
+      const total = questions.length;
       const cnt = () => Object.keys(answers).length;
-      $("mainView").innerHTML = `
-        <div class="exam-timer-bar"><div><strong>${esc(exam.title)}</strong><div class="text-xs muted" id="exSavedH">أجبت ${cnt()} من ${questions.length} · حفظ تلقائي</div></div><div class="exam-timer-val mono" id="exCnt">--:--</div></div>
-        <div class="stack" style="margin-bottom:20px;">${questions.map((q, i) => `<section class="card stack"><div class="row-between"><strong>سؤال ${i + 1}/${questions.length}</strong><span class="chip chip-teal">${q.marks} درجة</span></div><div style="font-weight:700;">${esc(q.question_text)}</div><div class="stack" style="gap:8px;">${(optionsByQ[q.id] || []).map((o) => `<label class="mcq-option ${answers[q.id] === o.id ? "selected" : ""}" data-qw="${esc(q.id)}"><input type="radio" name="q_${esc(q.id)}" value="${esc(o.id)}" data-qid="${esc(q.id)}" ${answers[q.id] === o.id ? "checked" : ""} /><span>${esc(o.option_text)}</span></label>`).join("")}</div></section>`).join("")}</div>
-        <div id="exSubFb" hidden style="margin-bottom:10px;"></div>
-        <button type="button" class="btn btn-primary btn-block" id="subExNow">تسليم الاختبار وتصحيحه تلقائيًا</button>`;
-
-      document.querySelectorAll("input[data-qid]").forEach((r) => r.addEventListener("change", async () => {
-        const qid = r.getAttribute("data-qid"), oid = r.value; answers[qid] = oid;
-        document.querySelectorAll(`[data-qw="${qid}"]`).forEach((l) => l.classList.toggle("selected", l.querySelector("input").value === oid));
-        const { error } = await sb.from("exam_answers").upsert({ attempt_id: attempt.id, question_id: qid, selected_option_id: oid, saved_at: new Date().toISOString() }, { onConflict: "attempt_id,question_id" });
-        $("exSavedH").textContent = error ? "تعذر الحفظ" : `تم الحفظ ✓ (${cnt()}/${questions.length})`;
-      }));
-
       let busy = false;
+
       const submit = async (auto = false) => {
         if (busy) return;
-        if (!auto && cnt() < questions.length && !confirm(`تبقّى ${questions.length - cnt()} سؤال بدون إجابة. تسليم الآن؟`)) return;
-        busy = true; clearExamTimer(); const btn = $("subExNow"); btn.disabled = true; btn.textContent = "جارٍ التصحيح الآمن...";
+        const left = total - cnt();
+        if (!auto && left > 0 && !confirm(`تبقّى ${left} سؤال بدون إجابة. هل تريد تسليم الاختبار الآن؟`)) return;
+        if (!auto && left === 0 && !confirm("تأكيد تسليم الاختبار الآن وتصحيحه تلقائيًا؟")) return;
+        busy = true; clearExamTimer();
+        const subBtn = $("subExNow") || $("stepFinishBtn");
+        if (subBtn) { subBtn.disabled = true; subBtn.textContent = "جارٍ التصحيح الآمن..."; }
         try {
           const { data, error } = await sb.rpc("submit_and_grade_exam_attempt", { p_attempt_id: attempt.id });
           if (error) throw error;
           STATE.activeStudentAttempt = null; STATE.studentExamSubTab = "results";
           $("mainView").innerHTML = `<section class="card stack" style="max-width:520px;margin:24px auto;text-align:center;border-color:var(--accent-teal-border);"><span class="chip chip-ok" style="margin-inline:auto;">تم التسليم والتصحيح ✓ (+نقاط تلقائية)</span><h1 style="margin:0;font-size:1.35rem;">${esc(exam.title)}</h1>${data?.is_released ? `<div style="font-size:2rem;font-weight:900;color:var(--accent-teal);" class="mono">${data.raw_score}/${data.max_score} (${data.percentage}%)</div>` : `<div class="notice notice-warn">تم استلام إجاباتك وستظهر النتيجة في الموعد المحدد.</div>`}<button type="button" class="btn btn-primary" id="doneExB">العودة للنتائج</button></section>`;
           $("doneExB").addEventListener("click", () => render()); syncChrome();
-        } catch (err) { busy = false; $("exSubFb").className = "notice notice-danger"; $("exSubFb").textContent = err.message; $("exSubFb").hidden = false; btn.disabled = false; btn.textContent = "إعادة محاولة التسليم"; }
+        } catch (err) {
+          busy = false;
+          if ($("exSubFb")) { $("exSubFb").className = "notice notice-danger"; $("exSubFb").textContent = err.message; $("exSubFb").hidden = false; }
+          if (subBtn) { subBtn.disabled = false; subBtn.textContent = "إعادة محاولة التسليم"; }
+        }
       };
-      $("subExNow").addEventListener("click", () => submit(false));
+
+      const drawStep = () => {
+        const idx = Math.max(0, Math.min(total - 1, st.currentIdx));
+        st.currentIdx = idx;
+        const q = questions[idx];
+        const pct = Math.round(((idx + 1) / Math.max(1, total)) * 100);
+        const isLast = idx === total - 1;
+
+        $("mainView").innerHTML = `
+          <div class="exam-timer-bar">
+            <div style="min-width:0;">
+              <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw;">${esc(exam.title)}</strong>
+              <div class="text-xs muted" id="exSavedH">أجبت ${cnt()} من ${total} · حفظ تلقائي</div>
+            </div>
+            <div class="exam-timer-val mono" id="exCnt">--:--</div>
+          </div>
+
+          <div class="progress-track" style="height:7px;margin-bottom:10px;"><div class="progress-fill" style="width:${pct}%;"></div></div>
+
+          <div class="exam-q-nav" id="examQNav">
+            ${questions.map((qq, qi) => `<button type="button" class="exam-q-pill ${qi === idx ? "current" : answers[qq.id] ? "answered" : ""}" data-qjump="${qi}">${qi + 1}</button>`).join("")}
+          </div>
+
+          <section class="card exam-step-card">
+            <div class="row-between">
+              <span class="chip chip-blue">سؤال ${idx + 1} من ${total}</span>
+              <span class="chip chip-teal">${q.marks} درجة</span>
+            </div>
+            <div style="font-size:1.08rem;font-weight:800;line-height:1.7;">${esc(q.question_text)}</div>
+            <div class="stack" style="gap:10px;margin-top:4px;">
+              ${(optionsByQ[q.id] || []).map((o) => `
+                <label class="mcq-option ${answers[q.id] === o.id ? "selected" : ""}" data-qw="${esc(q.id)}">
+                  <input type="radio" name="q_${esc(q.id)}" value="${esc(o.id)}" data-qid="${esc(q.id)}" ${answers[q.id] === o.id ? "checked" : ""} />
+                  <span>${esc(o.option_text)}</span>
+                </label>`).join("")}
+            </div>
+          </section>
+
+          <div id="exSubFb" hidden style="margin-top:10px;"></div>
+
+          <div class="exam-step-footer">
+            <button type="button" class="btn btn-outline" id="stepPrevBtn" ${idx === 0 ? "disabled" : ""}>← السابق</button>
+            <button type="button" class="btn btn-outline btn-sm" id="subExNow">إنهاء وتسليم (${cnt()}/${total})</button>
+            ${isLast
+              ? `<button type="button" class="btn btn-teal" id="stepFinishBtn">تسليم وتصحيح الآن ✓</button>`
+              : `<button type="button" class="btn btn-primary" id="stepNextBtn">التالي ←</button>`}
+          </div>`;
+
+        // Auto-scroll current question pill into view
+        const curPill = $("examQNav")?.querySelector(".current");
+        if (curPill) curPill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+
+        document.querySelectorAll("[data-qjump]").forEach((b) => b.addEventListener("click", () => {
+          st.currentIdx = Number(b.getAttribute("data-qjump"));
+          drawStep();
+        }));
+        if ($("stepPrevBtn")) $("stepPrevBtn").addEventListener("click", () => { st.currentIdx = Math.max(0, idx - 1); drawStep(); });
+        if ($("stepNextBtn")) $("stepNextBtn").addEventListener("click", () => { st.currentIdx = Math.min(total - 1, idx + 1); drawStep(); });
+        if ($("stepFinishBtn")) $("stepFinishBtn").addEventListener("click", () => submit(false));
+        if ($("subExNow")) $("subExNow").addEventListener("click", () => submit(false));
+
+        document.querySelectorAll("input[data-qid]").forEach((r) => r.addEventListener("change", async () => {
+          const qid = r.getAttribute("data-qid"), oid = r.value;
+          answers[qid] = oid;
+          document.querySelectorAll(`[data-qw="${qid}"]`).forEach((l) => l.classList.toggle("selected", l.querySelector("input").value === oid));
+          if ($("subExNow")) $("subExNow").textContent = `إنهاء وتسليم (${cnt()}/${total})`;
+          const { error } = await sb.from("exam_answers").upsert(
+            { attempt_id: attempt.id, question_id: qid, selected_option_id: oid, saved_at: new Date().toISOString() },
+            { onConflict: "attempt_id,question_id" }
+          );
+          if ($("exSavedH")) $("exSavedH").textContent = error ? "تعذر الحفظ — تحقق من الشبكة" : `تم الحفظ تلقائيًا ✓ (${cnt()}/${total})`;
+        }));
+      };
+
+      drawStep();
       const expMs = new Date(attempt.expires_at).getTime();
-      const tick = () => { const s = Math.max(0, Math.floor((expMs - Date.now()) / 1000)); const el = $("exCnt"); if (el) { el.textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; el.classList.toggle("low", s <= 60); } if (s <= 0) submit(true); };
-      tick(); ACTIVE_EXAM_TIMER = setInterval(tick, 1000);
+      const tick = () => {
+        const s = Math.max(0, Math.floor((expMs - Date.now()) / 1000));
+        const el = $("exCnt");
+        if (el) {
+          el.textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+          el.classList.toggle("low", s <= 60);
+        }
+        if (s <= 0) submit(true);
+      };
+      tick();
+      ACTIVE_EXAM_TIMER = setInterval(tick, 1000);
     }
 
     async function renderStudentExamsPortal(schoolId, school) {
@@ -3223,7 +4392,7 @@
       const revs = revR.data || [];
       $("mainView").innerHTML = `<h1 style="margin:4px 0 12px;font-size:1.3rem;">الواجبات والمشروعات (+10 نقاط لكل تسليم)</h1><div class="stack">${ass.map((a) => {
         const ms = subs.find((s) => s.assignment_id === a.id), rv = ms ? revs.find((r) => r.submission_id === ms.id) : null;
-        return `<section class="card stack"><div class="row-between"><div><span class="chip ${a.assignment_kind === "project" ? "chip-warn" : "chip-blue"}">${a.assignment_kind === "project" ? "مشروع" : "واجب"}</span> <strong>${esc(a.title)}</strong><div class="text-xs muted">${esc(cur.subjects.find((x) => x.id === a.subject_id)?.name_ar || "")} · آخر موعد: ${new Date(a.due_at).toLocaleString("ar-EG")}</div></div><span class="chip ${rv ? "chip-ok" : ms ? "chip-teal" : "chip-warn"}">${rv ? esc(rv.evaluation_label) : ms ? "تم التسليم ✓" : "لم يُسلّم"}</span></div>${a.description ? `<div class="text-xs">${esc(a.description)}</div>` : ""}${a.file_metadata?.object_key ? `<div><button type="button" class="btn btn-outline btn-sm" data-dl-kind="other" data-dl-path="${esc(a.file_metadata.object_key)}" data-dl-name="${esc(a.file_metadata.original_filename)}">⬇ مرفق الواجب</button></div>` : ""}${rv ? `<div class="notice notice-ok"><strong>تقييم المدرس: ${esc(rv.evaluation_label)}</strong>${rv.feedback ? `<div>${esc(rv.feedback)}</div>` : ""}</div>` : ""}${!ms ? `<form class="stack sSubF" data-sa="${esc(a.id)}"><textarea class="input sNt" placeholder="ملاحظاتك مع الحل..."></textarea><input type="file" class="input sFl" accept="${ACCEPTED_EXT}" /><button type="submit" class="btn btn-primary btn-sm sBt">تسليم الحل</button></form>` : ""}</section>`;
+        return `<section class="card stack"><div class="row-between"><div><span class="chip ${a.assignment_kind === "project" ? "chip-warn" : "chip-blue"}">${a.assignment_kind === "project" ? "مشروع" : "واجب"}</span> <strong>${esc(a.title)}</strong><div class="text-xs muted">${esc(cur.subjects.find((x) => x.id === a.subject_id)?.name_ar || "")} · آخر موعد: ${new Date(a.due_at).toLocaleString("ar-EG")}</div></div><span class="chip ${rv ? "chip-ok" : ms ? "chip-teal" : "chip-warn"}">${rv ? esc(rv.evaluation_label) : ms ? "تم التسليم ✓" : "لم يُسلّم"}</span></div>${a.description ? `<div class="text-xs">${esc(a.description)}</div>` : ""}${a.file_metadata?.object_key ? `<div class="row" style="gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-outline btn-sm" data-preview-path="${esc(a.file_metadata.object_key)}" data-preview-name="${esc(a.file_metadata.original_filename)}">${ICO.eye} معاينة المرفق</button><button type="button" class="btn btn-primary btn-sm" data-dl-kind="other" data-dl-path="${esc(a.file_metadata.object_key)}" data-dl-name="${esc(a.file_metadata.original_filename)}">⬇ تحميل المرفق</button></div>` : ""}${rv ? `<div class="notice notice-ok"><strong>تقييم المدرس: ${esc(rv.evaluation_label)}</strong>${rv.feedback ? `<div>${esc(rv.feedback)}</div>` : ""}</div>` : ""}${!ms ? `<form class="stack sSubF" data-sa="${esc(a.id)}"><textarea class="input sNt" placeholder="ملاحظاتك مع الحل..."></textarea><input type="file" class="input sFl" accept="${ACCEPTED_EXT}" /><button type="submit" class="btn btn-primary btn-sm sBt">تسليم الحل</button></form>` : ""}</section>`;
       }).join("") || `<div class="notice">لا توجد واجبات حاليًا.</div>`}</div>`;
       bindDownloadButtons();
       document.querySelectorAll(".sSubF").forEach((f) => f.addEventListener("submit", async (e) => {
@@ -3246,7 +4415,7 @@
       const draw = () => {
         const q = STATE.libSearch.trim().toLowerCase();
         const flt = lib.items.filter((it) => { const fm = it.file_metadata || {}; return (STATE.libGradeFilter === "all" || it.grade_id === STATE.libGradeFilter) && (STATE.libTypeFilter === "all" || fileTypeKey(fm.original_filename, fm.mime_type) === STATE.libTypeFilter) && (!q || `${it.title || ""} ${fm.original_filename || ""}`.toLowerCase().includes(q)); });
-        return flt.map((it) => { const fm = it.file_metadata || {}; const subName = cur.subjects.find((s) => s.id === it.subject_id)?.name_ar || "عام"; const aiBtnHtml = fm.object_key && canOpenWithAi(fm.original_filename || it.title, fm.mime_type) ? `<button type="button" class="btn btn-ai-inline btn-sm" data-ask-ai-path="${esc(fm.object_key)}" data-ask-ai-name="${esc(fm.original_filename || it.title)}" data-ask-ai-mime="${esc(fm.mime_type || "")}" data-ask-ai-subject="${esc(subName)}">${ICO.spark} APPLIX AI</button>` : ""; return `<div class="file-card"><div class="file-card-body"><div class="row-between"><span class="chip chip-blue">${esc(fileTypeLabel(fm.original_filename, fm.mime_type))}</span><span class="text-xs muted mono">${esc(formatBytes(fm.size_bytes))}</span></div><strong>${esc(it.title)}</strong><div class="row-between" style="margin-top:auto;padding-top:8px;border-top:1px solid var(--border-subtle);flex-wrap:wrap;gap:6px;"><div class="row" style="gap:6px;flex-wrap:wrap;">${fm.object_key ? `<button type="button" class="btn btn-primary btn-sm" data-dl-kind="library" data-dl-id="${esc(it.id)}" data-dl-path="${esc(fm.object_key)}" data-dl-name="${esc(fm.original_filename || it.title)}">⬇ تحميل</button>` : ""}${aiBtnHtml}</div>${canDelete ? `<button type="button" class="btn btn-danger btn-sm" data-dlib="${esc(it.id)}" data-dk="${esc(fm.object_key || "")}">حذف</button>` : ""}</div></div></div>`; }).join("") || `<div class="notice" style="grid-column:1 / -1;">لا توجد ملفات مطابقة.</div>`;
+        return flt.map((it) => { const fm = it.file_metadata || {}; const subName = cur.subjects.find((s) => s.id === it.subject_id)?.name_ar || "عام"; const aiBtnHtml = fm.object_key && canOpenWithAi(fm.original_filename || it.title, fm.mime_type) ? `<button type="button" class="btn btn-ai-inline btn-sm" data-ask-ai-path="${esc(fm.object_key)}" data-ask-ai-name="${esc(fm.original_filename || it.title)}" data-ask-ai-mime="${esc(fm.mime_type || "")}" data-ask-ai-subject="${esc(subName)}">${ICO.spark} APPLIX AI</button>` : ""; return `<div class="file-card"><div class="file-card-body"><div class="row-between"><span class="chip chip-blue">${esc(fileTypeLabel(fm.original_filename, fm.mime_type))}</span><span class="text-xs muted mono">${esc(formatBytes(fm.size_bytes))}</span></div><strong>${esc(it.title)}</strong><div class="row-between" style="margin-top:auto;padding-top:8px;border-top:1px solid var(--border-subtle);flex-wrap:wrap;gap:6px;"><div class="row" style="gap:6px;flex-wrap:wrap;">${fm.object_key ? `<button type="button" class="btn btn-outline btn-sm" data-preview-path="${esc(fm.object_key)}" data-preview-name="${esc(fm.original_filename || it.title)}" data-preview-mime="${esc(fm.mime_type || "")}" data-preview-subject="${esc(subName)}">${ICO.eye} معاينة</button><button type="button" class="btn btn-primary btn-sm" data-dl-kind="library" data-dl-id="${esc(it.id)}" data-dl-path="${esc(fm.object_key)}" data-dl-name="${esc(fm.original_filename || it.title)}">⬇ تحميل</button>` : ""}${aiBtnHtml}</div>${canDelete ? `<button type="button" class="btn btn-danger btn-sm" data-dlib="${esc(it.id)}" data-dk="${esc(fm.object_key || "")}">حذف</button>` : ""}</div></div></div>`; }).join("") || `<div class="notice" style="grid-column:1 / -1;">لا توجد ملفات مطابقة.</div>`;
       };
       $("mainView").innerHTML = `${isSuperManaging ? `<div style="margin-bottom:10px;"><button type="button" class="btn btn-outline btn-sm" id="backSuperBtn">← السوبر أدمن</button></div>` : ""}<h1 style="margin:4px 0 12px;font-size:1.3rem;">المكتبة الرقمية (${lib.items.length})</h1>${canUpload ? `<details class="card" style="margin-bottom:14px;"><summary style="font-weight:800;cursor:pointer;color:var(--accent-teal);">إضافة ملف للمكتبة</summary><form id="aLibF" class="stack" style="margin-top:10px;"><input id="lTi" class="input" required placeholder="عنوان الملف *" /><select id="lGr" class="input"><option value="">كل الصفوف</option>${cur.grades.map((g) => `<option value="${esc(g.id)}">${esc(g.name_ar)}</option>`).join("")}</select><input id="lFl" type="file" class="input" accept="${ACCEPTED_EXT}" required /><div id="lPr" class="progress-box" hidden><div class="row-between text-xs"><span id="lPs">جارٍ الرفع...</span><strong class="mono" id="lPp">0%</strong></div><div class="progress-track"><div class="progress-fill" id="lPf"></div></div></div><button type="submit" class="btn btn-primary" id="lBt">رفع وحفظ</button></form></details>` : ""}<section class="card stack" style="margin-bottom:14px;"><div class="grid-2"><input id="lQ" class="input" type="search" value="${esc(STATE.libSearch)}" placeholder="ابحث في المكتبة..." /><select id="lFG" class="input"><option value="all">كل الصفوف</option>${cur.grades.map((g) => `<option value="${esc(g.id)}" ${STATE.libGradeFilter === g.id ? "selected" : ""}>${esc(g.name_ar)}</option>`).join("")}</select></div></section><div class="grid-2" id="lGrid">${draw()}</div>`;
       const bindL = () => { bindDownloadButtons(); if (canDelete) document.querySelectorAll("[data-dlib]").forEach((b) => b.addEventListener("click", async () => { await sb.from("digital_library").delete().eq("id", b.getAttribute("data-dlib")); const k = b.getAttribute("data-dk"); if (k) await sb.storage.from("applix-files").remove([k]); invalidateSchoolCaches(); renderDigitalLibrary(schoolId, school, opts); })); };
@@ -3289,7 +4458,7 @@
             <form id="auF" class="stack"><select id="auSu" class="input" required>${subjects.map((s) => `<option value="${esc(s.id)}">${esc(s.name_ar)}</option>`).join("")}</select><input id="auT" class="input" required placeholder="اسم الوحدة" /><button type="submit" class="btn btn-teal btn-sm" ${subjects.length ? "" : "disabled"}>إضافة وحدة</button></form>
           </div>
         </details>` : ""}
-        <section class="card stack"><strong>الملفات المنشورة (${lessons.length})</strong><div class="grid-2">${lessons.map((l) => `<div class="file-card">${l.cover_path ? `<img class="file-cover" data-cover-path="${esc(l.cover_path)}" hidden alt="غلاف" />` : ""}<div class="file-card-body"><div class="row-between"><span class="chip chip-blue">${esc(l.category || "كتب دراسية")}</span>${l.is_featured ? `<span class="chip chip-warn">مميز</span>` : ""}</div><strong>${esc(l.title)}</strong><div class="row-between" style="margin-top:auto;padding-top:8px;border-top:1px solid var(--border-subtle);">${l.file_path ? `<button type="button" class="btn btn-primary btn-sm" data-dl-kind="lesson" data-dl-id="${esc(l.id)}" data-dl-path="${esc(l.file_path)}" data-dl-name="${esc(l.file_name || "file")}">⬇ تحميل</button>` : ""}${canDelete ? `<button type="button" class="btn btn-danger btn-sm" data-dles="${esc(l.id)}" data-dp="${esc(l.file_path || "")}">حذف</button>` : ""}</div></div></div>`).join("") || `<div class="text-xs muted">لا توجد ملفات بعد.</div>`}</div></section>`;
+        <section class="card stack"><strong>الملفات المنشورة (${lessons.length})</strong><div class="grid-2">${lessons.map((l) => `<div class="file-card">${l.cover_path ? `<img class="file-cover" data-cover-path="${esc(l.cover_path)}" hidden alt="غلاف" />` : ""}<div class="file-card-body"><div class="row-between"><span class="chip chip-blue">${esc(l.category || "كتب دراسية")}</span>${l.is_featured ? `<span class="chip chip-warn">مميز</span>` : ""}</div><strong>${esc(l.title)}</strong><div class="row-between" style="margin-top:auto;padding-top:8px;border-top:1px solid var(--border-subtle);">${l.file_path ? `<div class="row" style="gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-outline btn-sm" data-preview-path="${esc(l.file_path)}" data-preview-name="${esc(l.file_name || l.title)}" data-preview-mime="${esc(l.file_type || "")}">${ICO.eye} معاينة</button><button type="button" class="btn btn-primary btn-sm" data-dl-kind="lesson" data-dl-id="${esc(l.id)}" data-dl-path="${esc(l.file_path)}" data-dl-name="${esc(l.file_name || "file")}">⬇ تحميل</button></div>` : ""}${canDelete ? `<button type="button" class="btn btn-danger btn-sm" data-dles="${esc(l.id)}" data-dp="${esc(l.file_path || "")}">حذف</button>` : ""}</div></div></div>`).join("") || `<div class="text-xs muted">لا توجد ملفات بعد.</div>`}</div></section>`;
 
       if ($("backSuperBtn")) $("backSuperBtn").addEventListener("click", () => { STATE.superManagedSchool = null; STATE.route = "super_admin"; STATE.section = "schools"; render(); });
       if ($("qLib")) $("qLib").addEventListener("click", () => { STATE.schoolTab = "library"; render(); });
@@ -3358,14 +4527,21 @@
       const c = CACHE.staff;
       if (c.schoolId !== schoolId || Date.now() - c.loadedAt > CACHE_TTL_MS) {
         $("mainView").innerHTML = skeletonHtml(3, false);
-        const [, mR, taR, rpR, paR] = await Promise.all([
+        const fetchStaffAccounts = async () => {
+          try {
+            const res = await callManageAccounts({ action: "list_school_accounts", school_id: schoolId, roles: ["teacher", "assistant_admin"] });
+            if (Array.isArray(res?.accounts)) return res.accounts;
+          } catch (_) {}
+          const r = await sb.from("school_memberships").select("id, user_id, role, membership_status, users(platform_code, profiles(full_name_ar, full_name_en, avatar_path))").eq("school_id", schoolId).in("role", ["teacher", "assistant_admin"]).order("joined_at", { ascending: false });
+          return r.data || [];
+        };
+        const [, all, taR, rpR, paR] = await Promise.all([
           loadCurriculum(schoolId),
-          sb.from("school_memberships").select("id, user_id, role, membership_status, users(platform_code, profiles(full_name_ar))").eq("school_id", schoolId).in("role", ["teacher", "assistant_admin"]).order("joined_at", { ascending: false }),
+          fetchStaffAccounts(),
           sb.from("teacher_assignments").select("id, teacher_membership_id, subject_id, grade_id, specialization_id").eq("school_id", schoolId),
           sb.from("role_permissions").select("permission_key, description_ar").eq("assignable_to_assistant", true),
           sb.from("permission_assignments").select("id, membership_id, permission_key").eq("school_id", schoolId),
         ]);
-        const all = mR.data || [];
         Object.assign(c, { schoolId, teachers: all.filter((x) => x.role === "teacher"), assistants: all.filter((x) => x.role === "assistant_admin"), assignments: taR.data || [], permDefs: rpR.data || [], permAssigns: paR.data || [], loadedAt: Date.now() });
       }
       const cur = await loadCurriculum(schoolId);
@@ -3427,21 +4603,46 @@
       const c = CACHE.students;
       if (c.schoolId !== schoolId || Date.now() - c.loadedAt > CACHE_TTL_MS) {
         $("mainView").innerHTML = skeletonHtml(3, false);
-        const { data } = await sb.from("school_memberships").select("id, user_id, membership_status, users(platform_code, profiles(full_name_ar))").eq("school_id", schoolId).eq("role", "student").order("joined_at", { ascending: false });
-        Object.assign(c, { schoolId, list: data || [], loadedAt: Date.now() });
+        let stuList = null;
+        try {
+          const res = await callManageAccounts({ action: "list_school_accounts", school_id: schoolId, roles: ["student"] });
+          if (Array.isArray(res?.accounts)) stuList = res.accounts;
+        } catch (_) {}
+        if (!stuList) {
+          const { data } = await sb.from("school_memberships").select("id, user_id, membership_status, users(platform_code, profiles(full_name_ar, full_name_en, avatar_path))").eq("school_id", schoolId).eq("role", "student").order("joined_at", { ascending: false });
+          stuList = data || [];
+        }
+        Object.assign(c, { schoolId, list: stuList, loadedAt: Date.now() });
       }
 
       const drawStudentRows = () => {
         const q = STATE.adminStuSearch.trim().toLowerCase();
-        const flt = c.list.filter((st) => !q || `${st.users?.platform_code || ""} ${st.users?.profiles?.full_name_ar || ""}`.toLowerCase().includes(q));
+        const flt = c.list.filter((st) => {
+          const cd = st.platform_code || st.users?.platform_code || "";
+          const nmAr = st.full_name_ar || st.users?.profiles?.full_name_ar || "";
+          const nmEn = st.full_name_en || st.users?.profiles?.full_name_en || "";
+          return !q || `${cd} ${nmAr} ${nmEn}`.toLowerCase().includes(q);
+        });
         if (!flt.length) return `<tr><td colspan="${canCreate ? 4 : 3}" class="muted" style="text-align:center;padding:18px;">لا يوجد طلاب مطابقون.</td></tr>`;
         return flt.map((st) => {
           const isAct = (st.membership_status || "active") === "active";
-          const nm = st.users?.profiles?.full_name_ar || "طالب";
-          const cd = st.users?.platform_code || "";
+          const nm = st.full_name_ar || st.users?.profiles?.full_name_ar || "طالب (حدّث manage-accounts)";
+          const nmEn = st.full_name_en || st.users?.profiles?.full_name_en || "";
+          const cd = st.platform_code || st.users?.platform_code || "—";
+          const avPath = st.avatar_path || st.users?.profiles?.avatar_path || "";
+          const avUrl = resolveAvatarUrl(avPath);
+          const initCh = (nmEn || nm || "S").trim().charAt(0).toUpperCase();
           return `<tr>
             <td class="mono"><span class="code-chip">${esc(cd)}</span></td>
-            <td><strong>${esc(nm)}</strong></td>
+            <td>
+              <div class="row" style="gap:8px;">
+                ${avUrl ? `<img src="${esc(avUrl)}" class="stu-av-mini" alt="" />` : `<span class="stu-av-mini">${esc(initCh)}</span>`}
+                <div>
+                  <strong>${esc(nm)}</strong>
+                  ${nmEn ? `<div class="text-xs muted en-font">${esc(nmEn)}</div>` : ""}
+                </div>
+              </div>
+            </td>
             <td><span class="chip ${isAct ? "chip-ok" : "chip-danger"}">${isAct ? "نشط" : "موقوف"}</span></td>
             ${canCreate ? `<td><div class="row" style="gap:6px;">
               <button type="button" class="btn btn-outline btn-sm" data-stu-act="reset_account_password" data-uid="${esc(st.user_id)}" data-nm="${esc(nm)}" data-cd="${esc(cd)}" title="تغيير كلمة المرور">${ICO.key}</button>
@@ -3539,7 +4740,7 @@
       $("mainView").innerHTML = `<div class="notice">جارٍ تحميل دروسك...</div>`;
       const [taR, cur] = await Promise.all([sb.from("teacher_assignments").select("id, grade_id, subject_id").eq("teacher_membership_id", m.id), loadCurriculum(sid)]);
       const myTA = taR.data || [], mySubIds = new Set(myTA.map((t) => t.subject_id)), myLessons = cur.lessons.filter((l) => mySubIds.has(l.subject_id) || l.created_by === STATE.session.user.id);
-      $("mainView").innerHTML = `<section class="card stack" style="margin-bottom:14px;border-color:var(--accent-teal-border);"><div class="row-between"><div><span class="chip chip-teal">بوابة المدرس</span><h1 style="margin:6px 0 2px;font-size:1.3rem;">مرحبًا، ${esc(STATE.profileRecord?.full_name_ar || "")}</h1></div><div class="row" style="gap:6px;"><button type="button" class="btn btn-teal btn-sm" id="tAi">${ICO.spark} المساعد الذكي</button><button type="button" class="btn btn-outline btn-sm" id="tLib">المكتبة</button><button type="button" class="btn btn-outline btn-sm" id="tAnn">إعلاناتي</button></div></div></section>${myTA.length ? `<section class="card stack" style="margin-bottom:14px;"><strong>رفع درس لموادي</strong><form id="tLesF" class="stack"><div class="grid-2"><select id="tTa" class="input">${myTA.map((t, i) => `<option value="${i}">${esc(cur.subjects.find((x) => x.id === t.subject_id)?.name_ar)} — ${esc(cur.grades.find((x) => x.id === t.grade_id)?.name_ar)}</option>`).join("")}</select><select id="tCat" class="input">${FILE_CATEGORIES.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select></div><input id="tTi" class="input" required placeholder="عنوان الدرس *" /><input id="tFl" type="file" class="input" accept="${ACCEPTED_EXT}" required /><button type="submit" class="btn btn-primary" id="tBtn">نشر الدرس</button></form></section>` : `<div class="notice notice-warn" style="margin-bottom:14px;">لم تُسنَد لك مواد بعد.</div>`}<section class="card stack"><strong>دروسي (${myLessons.length})</strong><div class="grid-2">${myLessons.map((l) => `<div class="file-card"><div class="file-card-body"><strong>${esc(l.title)}</strong><div class="row-between" style="margin-top:auto;padding-top:8px;">${l.file_path ? `<button type="button" class="btn btn-primary btn-sm" data-dl-kind="lesson" data-dl-id="${esc(l.id)}" data-dl-path="${esc(l.file_path)}" data-dl-name="${esc(l.file_name || "file")}">⬇ تحميل</button>` : ""}${l.created_by === STATE.session.user.id ? `<button type="button" class="btn btn-danger btn-sm" data-dtl="${esc(l.id)}">حذف</button>` : ""}</div></div></div>`).join("") || `<div class="text-xs muted">لا توجد دروس.</div>`}</div></section>`;
+      $("mainView").innerHTML = `<section class="card stack" style="margin-bottom:14px;border-color:var(--accent-teal-border);"><div class="row-between"><div><span class="chip chip-teal">بوابة المدرس</span><h1 style="margin:6px 0 2px;font-size:1.3rem;">مرحبًا، ${esc(STATE.profileRecord?.full_name_ar || "")}</h1></div><div class="row" style="gap:6px;"><button type="button" class="btn btn-teal btn-sm" id="tAi">${ICO.spark} المساعد الذكي</button><button type="button" class="btn btn-outline btn-sm" id="tLib">المكتبة</button><button type="button" class="btn btn-outline btn-sm" id="tAnn">إعلاناتي</button></div></div></section>${myTA.length ? `<section class="card stack" style="margin-bottom:14px;"><strong>رفع درس لموادي</strong><form id="tLesF" class="stack"><div class="grid-2"><select id="tTa" class="input">${myTA.map((t, i) => `<option value="${i}">${esc(cur.subjects.find((x) => x.id === t.subject_id)?.name_ar)} — ${esc(cur.grades.find((x) => x.id === t.grade_id)?.name_ar)}</option>`).join("")}</select><select id="tCat" class="input">${FILE_CATEGORIES.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select></div><input id="tTi" class="input" required placeholder="عنوان الدرس *" /><input id="tFl" type="file" class="input" accept="${ACCEPTED_EXT}" required /><button type="submit" class="btn btn-primary" id="tBtn">نشر الدرس</button></form></section>` : `<div class="notice notice-warn" style="margin-bottom:14px;">لم تُسنَد لك مواد بعد.</div>`}<section class="card stack"><strong>دروسي (${myLessons.length})</strong><div class="grid-2">${myLessons.map((l) => `<div class="file-card"><div class="file-card-body"><strong>${esc(l.title)}</strong><div class="row-between" style="margin-top:auto;padding-top:8px;">${l.file_path ? `<div class="row" style="gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-outline btn-sm" data-preview-path="${esc(l.file_path)}" data-preview-name="${esc(l.file_name || l.title)}" data-preview-mime="${esc(l.file_type || "")}">${ICO.eye} معاينة</button><button type="button" class="btn btn-primary btn-sm" data-dl-kind="lesson" data-dl-id="${esc(l.id)}" data-dl-path="${esc(l.file_path)}" data-dl-name="${esc(l.file_name || "file")}">⬇ تحميل</button></div>` : ""}${l.created_by === STATE.session.user.id ? `<button type="button" class="btn btn-danger btn-sm" data-dtl="${esc(l.id)}">حذف</button>` : ""}</div></div></div>`).join("") || `<div class="text-xs muted">لا توجد دروس.</div>`}</div></section>`;
       $("tAi").addEventListener("click", () => { STATE.route = "ai_assistant"; render(); });
       $("tLib").addEventListener("click", () => { STATE.teacherTab = "library"; render(); });
       $("tAnn").addEventListener("click", () => { STATE.teacherTab = "announcements"; render(); });
@@ -3638,7 +4839,7 @@
         const aiBtn = l.file_path && canOpenWithAi(l.file_name || l.title, l.file_type)
           ? `<button type="button" class="btn btn-ai-inline btn-sm" data-ask-ai-path="${esc(l.file_path)}" data-ask-ai-name="${esc(l.file_name || l.title)}" data-ask-ai-mime="${esc(l.file_type || "")}" data-ask-ai-subject="${esc(sub?.name_ar || "عام")}">${ICO.spark} APPLIX AI</button>`
           : "";
-        return `<div class="file-card">${l.cover_path ? `<img class="file-cover" data-cover-path="${esc(l.cover_path)}" hidden alt="غلاف" />` : ""}<div class="file-card-body"><div class="row-between"><span class="chip chip-blue">${esc(l.category || "كتب دراسية")}</span>${l.is_featured ? `<span class="chip chip-warn">مميز</span>` : ""}</div><strong>${esc(l.title)}</strong><div class="text-xs muted">${esc(gr?.name_ar || "")} ${sub ? "· " + esc(sub.name_ar) : ""}${un ? " · " + esc(un.title) : ""}</div><div class="row-between" style="margin-top:auto;padding-top:10px;border-top:1px solid var(--border-subtle);flex-wrap:wrap;gap:6px;"><span class="text-xs muted">⬇ ${l.downloads_count || 0}</span><div class="row" style="gap:6px;flex-wrap:wrap;">${aiBtn}${l.file_path ? `<button type="button" class="btn btn-primary btn-sm" data-dl-kind="lesson" data-dl-id="${esc(l.id)}" data-dl-path="${esc(l.file_path)}" data-dl-name="${esc(l.file_name || "file")}">⬇ تحميل (${esc(fileTypeLabel(l.file_name, l.file_type))})</button>` : ""}</div></div></div></div>`;
+        return `<div class="file-card">${l.cover_path ? `<img class="file-cover" data-cover-path="${esc(l.cover_path)}" hidden alt="غلاف" />` : ""}<div class="file-card-body"><div class="row-between"><span class="chip chip-blue">${esc(l.category || "كتب دراسية")}</span>${l.is_featured ? `<span class="chip chip-warn">مميز</span>` : ""}</div><strong>${esc(l.title)}</strong><div class="text-xs muted">${esc(gr?.name_ar || "")} ${sub ? "· " + esc(sub.name_ar) : ""}${un ? " · " + esc(un.title) : ""}</div><div class="row-between" style="margin-top:auto;padding-top:10px;border-top:1px solid var(--border-subtle);flex-wrap:wrap;gap:6px;"><span class="text-xs muted">⬇ ${l.downloads_count || 0}</span><div class="row" style="gap:6px;flex-wrap:wrap;">${l.file_path ? `<button type="button" class="btn btn-outline btn-sm" data-preview-path="${esc(l.file_path)}" data-preview-name="${esc(l.file_name || l.title)}" data-preview-mime="${esc(l.file_type || "")}" data-preview-subject="${esc(sub?.name_ar || "عام")}">${ICO.eye} معاينة</button>` : ""}${aiBtn}${l.file_path ? `<button type="button" class="btn btn-primary btn-sm" data-dl-kind="lesson" data-dl-id="${esc(l.id)}" data-dl-path="${esc(l.file_path)}" data-dl-name="${esc(l.file_name || "file")}">⬇ تحميل (${esc(fileTypeLabel(l.file_name, l.file_type))})</button>` : ""}</div></div></div></div>`;
       };
 
       if (STATE.studentSelectedGradeId !== null || STATE.studentSearch.trim() !== "") {
