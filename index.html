@@ -3669,10 +3669,11 @@
           <div class="row-between">
             <div><span class="chip ${isOfficial ? "chip-warn" : "chip-blue"}">${isOfficial ? "اختبار رسمي (اختياري / صح وخطأ)" : "اختبار تدريبي"}</span><h1 style="margin:6px 0 2px;font-size:1.3rem;">${esc(exam.title)}</h1><div class="text-xs muted">${exam.duration_minutes} د · ${exam.max_attempts} محاولة · ${questions.length} سؤال · ${totalMarks} درجة</div></div>
             <div class="row" style="gap:6px;flex-wrap:wrap;">
-              ${exam.status !== "published" ? `<button type="button" class="btn btn-teal btn-sm" id="pubExBtn" ${questions.length ? "" : "disabled"}>${isOfficial ? "اعتماد ونشر" : "نشر"}</button>` : `<button type="button" class="btn btn-danger btn-sm" id="canExBtn">إلغاء النشر</button>`}
+              ${exam.status !== "published" ? `<button type="button" class="btn btn-teal btn-sm" id="pubExBtn">${isOfficial ? "اعتماد ونشر" : "نشر"}</button>` : `<button type="button" class="btn btn-danger btn-sm" id="canExBtn">إلغاء النشر</button>`}
               <button type="button" class="btn btn-outline btn-sm" id="vResB">النتائج</button>
             </div>
           </div>
+          <div id="exPubMsg" hidden></div>
         </section>
 
         <section class="card card-gold stack" style="margin-bottom:16px;">
@@ -3912,8 +3913,62 @@
         } catch (err) { msg.className = "notice notice-danger"; msg.textContent = err.message; msg.hidden = false; btn.disabled = false; }
       });
       document.querySelectorAll("[data-dq]").forEach((b) => b.addEventListener("click", async () => { await sb.from("exam_questions").update({ is_active: false }).eq("id", b.getAttribute("data-dq")); renderExamQuestionBuilder(schoolId, school, examId, opts); }));
-      if ($("pubExBtn")) $("pubExBtn").addEventListener("click", async () => { const p = { status: "published", updated_at: new Date().toISOString() }; if (isOfficial) { p.approved_by = STATE.session.user.id; p.approved_at = p.updated_at; } await sb.from("exams").update(p).eq("id", examId); renderExamQuestionBuilder(schoolId, school, examId, opts); });
-      if ($("canExBtn")) $("canExBtn").addEventListener("click", async () => { if (!confirm("إلغاء نشر الاختبار؟")) return; await sb.from("exams").update({ status: "cancelled", updated_at: new Date().toISOString() }).eq("id", examId); renderExamQuestionBuilder(schoolId, school, examId, opts); });
+      if ($("pubExBtn")) $("pubExBtn").addEventListener("click", async () => {
+        const btn = $("pubExBtn"), msg = $("exPubMsg");
+        const showPubErr = (txt) => {
+          if (msg) { msg.className = "notice notice-danger"; msg.textContent = txt; msg.hidden = false; }
+          showToast(txt, true);
+        };
+        if (!questions.length) {
+          if (STATE.aiGeneratedMcqs.length) {
+            showPubErr("اضغط أولًا زر «اعتماد وإضافة المختار للاختبار» لحفظ الأسئلة المستخرجة، ثم اضغط اعتماد ونشر.");
+            $("aiMcqPreviewBox")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          } else {
+            showPubErr("لا يمكن نشر اختبار بدون أسئلة — أضف سؤالًا واحدًا على الأقل أولًا.");
+          }
+          return;
+        }
+        const origTxt = btn.textContent;
+        btn.disabled = true; btn.textContent = "جارٍ النشر...";
+        if (msg) msg.hidden = true;
+        try {
+          const nowIso = new Date().toISOString();
+          const p = { status: "published", updated_at: nowIso };
+          if (isOfficial) { p.approved_by = STATE.session.user.id; p.approved_at = nowIso; }
+          let res = await sb.from("exams").update(p).eq("id", examId).select("id, status").maybeSingle();
+          if (res.error && /column|schema cache/i.test(String(res.error.message || ""))) {
+            res = await sb.from("exams").update({ status: "published" }).eq("id", examId).select("id, status").maybeSingle();
+          }
+          if (res.error) throw res.error;
+          if (!res.data) {
+            throw new Error("رفضت سياسة الأمان (RLS) في Supabase تحديث حالة الاختبار — شغّل كود SQL الخاص بسياسة تحديث exams.");
+          }
+          showToast("تم اعتماد ونشر الاختبار بنجاح! أصبح متاحًا الآن للطلاب.");
+          renderExamQuestionBuilder(schoolId, school, examId, opts);
+        } catch (err) {
+          showPubErr("تعذر نشر الاختبار: " + (err.message || err));
+          btn.disabled = false; btn.textContent = origTxt;
+        }
+      });
+      if ($("canExBtn")) $("canExBtn").addEventListener("click", async () => {
+        if (!confirm("إلغاء نشر الاختبار؟")) return;
+        const btn = $("canExBtn"), msg = $("exPubMsg");
+        btn.disabled = true; btn.textContent = "جارٍ الإلغاء...";
+        try {
+          let res = await sb.from("exams").update({ status: "cancelled", updated_at: new Date().toISOString() }).eq("id", examId).select("id, status").maybeSingle();
+          if (res.error && /column|schema cache/i.test(String(res.error.message || ""))) {
+            res = await sb.from("exams").update({ status: "cancelled" }).eq("id", examId).select("id, status").maybeSingle();
+          }
+          if (res.error) throw res.error;
+          if (!res.data) throw new Error("رفضت سياسة الأمان (RLS) تحديث حالة الاختبار.");
+          showToast("تم إلغاء نشر الاختبار.");
+          renderExamQuestionBuilder(schoolId, school, examId, opts);
+        } catch (err) {
+          if (msg) { msg.className = "notice notice-danger"; msg.textContent = "تعذر إلغاء النشر: " + (err.message || err); msg.hidden = false; }
+          showToast(err.message || "تعذر إلغاء النشر.", true);
+          btn.disabled = false; btn.textContent = "إلغاء النشر";
+        }
+      });
     }
 
     async function renderExamResultsViewer(schoolId, school, examId) {
