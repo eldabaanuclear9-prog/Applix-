@@ -611,7 +611,7 @@
       color:var(--text-primary); font:inherit; text-align:center;
     }
 
-    /* ================= APPLIX AI PODCAST & VIDEO STUDIO CARDS ================= */
+    /* ================= APPLIX AI REAL-VOICE PODCAST & INTERACTIVE QUIZ CARDS ================= */
     .ai-studio-card {
       width:100%; border-radius:16px; padding:14px;
       background:linear-gradient(155deg, rgba(12,34,58,.96), rgba(7,20,38,.98));
@@ -628,46 +628,54 @@
       background:linear-gradient(135deg, rgba(24,210,189,.2), rgba(26,140,255,.2));
       border:1px solid var(--accent-teal-border); color:var(--accent-teal);
     }
-    .podcast-eq { display:inline-flex; align-items:flex-end; gap:3px; height:18px; }
-    .podcast-eq span {
-      width:3px; height:6px; border-radius:3px; background:var(--accent-teal);
-      transition:height .15s;
+    .podcast-audio-box {
+      padding:10px; border-radius:12px; background:rgba(4,12,24,.62);
+      border:1px solid var(--border-subtle); display:flex; flex-direction:column; gap:8px;
     }
-    .podcast-eq.playing span { animation:eqWave .7s ease-in-out infinite alternate; }
-    .podcast-eq.playing span:nth-child(2) { animation-delay:.18s; }
-    .podcast-eq.playing span:nth-child(3) { animation-delay:.36s; }
-    .podcast-eq.playing span:nth-child(4) { animation-delay:.52s; }
-    @keyframes eqWave { 0% { height:4px; } 100% { height:18px; } }
+    [data-theme="light"] .podcast-audio-box { background:#f1f6fb; }
+    .podcast-audio-el { width:100%; height:40px; border-radius:10px; }
     .podcast-transcript {
       max-height:240px; overflow-y:auto; display:flex; flex-direction:column; gap:7px;
-      padding:8px; border-radius:12px; background:rgba(4,12,24,.52);
-      border:1px solid var(--border-subtle);
+      padding:8px; border-radius:12px; background:rgba(4,12,24,.48);
+      border:1px solid var(--border-subtle); margin-top:8px;
     }
     [data-theme="light"] .podcast-transcript { background:#f8fbff; }
     .podcast-turn {
       padding:8px 10px; border-radius:10px; font-size:.83rem; line-height:1.65;
-      border:1px solid transparent; cursor:pointer; transition:.15s;
     }
     .podcast-turn.host { background:rgba(26,140,255,.09); }
     .podcast-turn.expert { background:rgba(24,210,189,.08); }
-    .podcast-turn.active {
-      border-color:var(--accent-teal);
-      background:rgba(24,210,189,.2);
-      box-shadow:0 0 12px rgba(24,210,189,.18);
+
+    /* Interactive AI Quiz Cards */
+    .ai-quiz-q {
+      padding:12px; border-radius:12px;
+      background:rgba(4,12,24,.45); border:1px solid var(--border-subtle);
+      display:flex; flex-direction:column; gap:8px;
     }
-    .video-canvas-wrap {
-      position:relative; width:100%; border-radius:12px; overflow:hidden;
-      border:1px solid var(--border-strong); background:#04101f;
-      aspect-ratio:16 / 9;
+    [data-theme="light"] .ai-quiz-q { background:#f8fbff; }
+    .ai-quiz-opts { display:grid; grid-template-columns:1fr; gap:7px; }
+    @media (min-width:560px) { .ai-quiz-opts { grid-template-columns:repeat(2,1fr); } }
+    .ai-quiz-opt {
+      width:100%; text-align:start; padding:9px 12px; border-radius:10px;
+      border:1.5px solid var(--border-subtle); background:var(--bg-input);
+      color:var(--text-primary); font:inherit; font-size:.85rem; font-weight:700;
+      cursor:pointer; transition:.15s;
     }
-    .video-canvas-wrap canvas { width:100%; height:100%; display:block; }
-    .video-scene-dots { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
-    .video-dot {
-      min-width:26px; height:24px; padding:0 7px; border-radius:8px;
-      border:1px solid var(--border-subtle); background:var(--bg-elevated);
-      color:var(--text-secondary); font:inherit; font-size:.72rem; font-weight:800; cursor:pointer;
+    .ai-quiz-opt:hover:not(:disabled) { border-color:var(--accent-teal); background:var(--accent-teal-dim); }
+    .ai-quiz-opt:disabled { cursor:default; }
+    .ai-quiz-opt.correct {
+      border-color:var(--status-ok); background:rgba(16,185,129,.18); color:#a7f3d0;
     }
-    .video-dot.active { background:var(--accent-teal); color:#041521; border-color:var(--accent-teal); }
+    [data-theme="light"] .ai-quiz-opt.correct { color:#065f46; }
+    .ai-quiz-opt.wrong {
+      border-color:var(--status-danger); background:rgba(239,68,68,.18); color:#fecaca;
+    }
+    [data-theme="light"] .ai-quiz-opt.wrong { color:#991b1b; }
+    .ai-quiz-exp {
+      padding:8px 10px; border-radius:9px; font-size:.8rem; line-height:1.6;
+      background:rgba(24,210,189,.1); border:1px solid var(--accent-teal-border);
+      color:var(--text-primary);
+    }
 
     /* ================= STEP-BY-STEP INTERACTIVE EXAM RUNNER ================= */
     .exam-q-nav {
@@ -2308,448 +2316,220 @@
     }
 
     // =========================================================================
-    // محرك البودكاست الصوتي (2 متحدثين) ومحرك الفيديو الشارح التفاعلي (Canvas + WebM)
+    // محرك البودكاست بصوت بشري حقيقي (Gemini Native Audio) + الاختبارات التفاعلية
     // =========================================================================
-    let _activeSpeechStop = null;
     function stopAllStudioMedia() {
-      if (typeof _activeSpeechStop === "function") { try { _activeSpeechStop(); } catch (_) {} _activeSpeechStop = null; }
-      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) {}
-    }
-
-    function pickArabicVoice(preferAlt = false) {
-      try {
-        const voices = window.speechSynthesis?.getVoices?.() || [];
-        const arVoices = voices.filter((v) => /^ar\b/i.test(v.lang || ""));
-        if (!arVoices.length) return null;
-        return preferAlt && arVoices.length > 1 ? arVoices[1] : arVoices[0];
-      } catch (_) { return null; }
-    }
-
-    function speakArabicSegment(text, { rate = 1, pitch = 1, altVoice = false, onEnd }) {
-      const synth = window.speechSynthesis;
-      const fallbackMs = Math.max(2800, Math.min(11000, text.length * 68 / rate));
-      if (!synth || typeof SpeechSynthesisUtterance === "undefined") {
-        const tid = setTimeout(() => onEnd && onEnd(), fallbackMs);
-        return () => clearTimeout(tid);
-      }
-      try { synth.cancel(); } catch (_) {}
-      let finished = false, safetyTimer = null;
-      const done = () => {
-        if (finished) return;
-        finished = true;
-        if (safetyTimer) clearTimeout(safetyTimer);
-        if (onEnd) onEnd();
-      };
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = "ar-EG";
-      u.rate = rate;
-      u.pitch = pitch;
-      const v = pickArabicVoice(altVoice);
-      if (v) u.voice = v;
-      u.onend = done;
-      u.onerror = done;
-      safetyTimer = setTimeout(done, fallbackMs + 6000);
-      try { synth.speak(u); } catch (_) { done(); }
-      return () => {
-        finished = true;
-        if (safetyTimer) clearTimeout(safetyTimer);
-        try { synth.cancel(); } catch (_) {}
-      };
-    }
-
-    function wrapCanvasLines(ctx, text, maxWidth) {
-      const words = String(text || "").split(/\s+/).filter(Boolean);
-      const lines = [];
-      let line = "";
-      for (const w of words) {
-        const test = line ? `${line} ${w}` : w;
-        if (ctx.measureText(test).width > maxWidth && line) {
-          lines.push(line);
-          line = w;
-        } else {
-          line = test;
-        }
-      }
-      if (line) lines.push(line);
-      return lines;
-    }
-
-    function drawVideoSceneOnCanvas(canvas, videoData, sceneIdx, animT = 1) {
-      const ctx = canvas.getContext("2d");
-      const W = canvas.width, H = canvas.height;
-      const sc = videoData.scenes[sceneIdx] || videoData.scenes[0];
-      if (!sc) return;
-      const ease = 1 - Math.pow(1 - Math.min(1, Math.max(0, animT)), 3);
-
-      // Background dark tech gradient
-      const bg = ctx.createLinearGradient(0, 0, W, H);
-      bg.addColorStop(0, "#05101f");
-      bg.addColorStop(0.55, "#0a223b");
-      bg.addColorStop(1, "#061528");
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, W, H);
-
-      // Subtle grid lines
-      ctx.strokeStyle = "rgba(24,210,189,0.06)";
-      ctx.lineWidth = 1;
-      for (let x = 0; x < W; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-      for (let y = 0; y < H; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-
-      // Glow orbs
-      const g1 = ctx.createRadialGradient(W * 0.85, H * 0.18, 10, W * 0.85, H * 0.18, 260);
-      g1.addColorStop(0, "rgba(24,210,189,0.22)");
-      g1.addColorStop(1, "rgba(24,210,189,0)");
-      ctx.fillStyle = g1;
-      ctx.fillRect(0, 0, W, H);
-
-      // Header bar
-      ctx.fillStyle = "rgba(6,17,33,0.75)";
-      ctx.fillRect(0, 0, W, 62);
-      ctx.fillStyle = "#18d2bd";
-      ctx.fillRect(0, 61, W * ((sceneIdx + ease) / Math.max(1, videoData.scenes.length)), 3);
-
-      ctx.direction = "rtl";
-      ctx.textBaseline = "middle";
-
-      // Brand badge left + Scene counter right
-      ctx.font = "800 18px Cairo, sans-serif";
-      ctx.fillStyle = "#18d2bd";
-      ctx.textAlign = "left";
-      ctx.fillText("APPLIX AI STUDIO", 26, 32);
-
-      ctx.textAlign = "right";
-      ctx.fillStyle = "#e2f1ff";
-      ctx.font = "700 17px Cairo, sans-serif";
-      ctx.fillText(`${videoData.subject || "درس تفاعلي"}  •  مشهد ${sceneIdx + 1} / ${videoData.scenes.length}`, W - 26, 32);
-
-      // Scene Title
-      ctx.save();
-      ctx.globalAlpha = ease;
-      const yShift = (1 - ease) * 18;
-      ctx.textAlign = "right";
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "900 32px Cairo, sans-serif";
-      ctx.fillText(sc.title.slice(0, 56), W - 40, 112 + yShift);
-
-      if (sc.subtitle) {
-        ctx.fillStyle = "#18d2bd";
-        ctx.font = "700 20px Cairo, sans-serif";
-        ctx.fillText(sc.subtitle.slice(0, 74), W - 40, 150 + yShift);
-      }
-
-      // Visual Nodes Diagram (Right / Top-Center band)
-      const nodes = Array.isArray(sc.visual_nodes) && sc.visual_nodes.length ? sc.visual_nodes : [];
-      const hasNodes = nodes.length > 0;
-      const bulletsTop = hasNodes ? 305 : 205;
-
-      if (hasNodes) {
-        const count = Math.min(4, nodes.length);
-        const gap = 18;
-        const totalW = W - 80;
-        const boxW = (totalW - gap * (count - 1)) / count;
-        const boxH = 88;
-        const boxY = 188 + yShift;
-
-        for (let i = 0; i < count; i++) {
-          const bx = W - 40 - boxW - i * (boxW + gap);
-          ctx.fillStyle = i % 2 === 0 ? "rgba(24,210,189,0.16)" : "rgba(26,140,255,0.18)";
-          ctx.strokeStyle = i % 2 === 0 ? "#18d2bd" : "#38bdf8";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.roundRect(bx, boxY, boxW, boxH, 14);
-          ctx.fill();
-          ctx.stroke();
-
-          // Step circle badge
-          ctx.fillStyle = i % 2 === 0 ? "#18d2bd" : "#38bdf8";
-          ctx.beginPath();
-          ctx.arc(bx + boxW - 22, boxY + 24, 13, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = "#041521";
-          ctx.font = "900 14px Cairo, sans-serif";
-          ctx.textAlign = "center";
-          ctx.fillText(String(i + 1), bx + boxW - 22, boxY + 25);
-
-          // Node text
-          ctx.fillStyle = "#f1f7fc";
-          ctx.font = "800 16px Cairo, sans-serif";
-          ctx.textAlign = "center";
-          const nLines = wrapCanvasLines(ctx, nodes[i], boxW - 24).slice(0, 2);
-          nLines.forEach((ln, li) => ctx.fillText(ln, bx + boxW / 2, boxY + 52 + li * 21));
-
-          // Connector arrow to next box (right-to-left)
-          if (i < count - 1) {
-            ctx.strokeStyle = "rgba(24,210,189,0.7)";
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.moveTo(bx - 3, boxY + boxH / 2);
-            ctx.lineTo(bx - gap + 4, boxY + boxH / 2);
-            ctx.stroke();
-          }
-        }
-      }
-
-      // Bullets section
-      const bullets = Array.isArray(sc.bullets) ? sc.bullets.slice(0, 3) : [];
-      let curY = bulletsTop + yShift;
-      ctx.textAlign = "right";
-      bullets.forEach((b) => {
-        ctx.fillStyle = "#18d2bd";
-        ctx.beginPath();
-        ctx.arc(W - 48, curY, 6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#e8f3fc";
-        ctx.font = "700 21px Cairo, sans-serif";
-        const bLines = wrapCanvasLines(ctx, b, W - 110).slice(0, 2);
-        bLines.forEach((ln, li) => ctx.fillText(ln, W - 66, curY + li * 28));
-        curY += bLines.length * 30 + 18;
+      document.querySelectorAll("audio.podcast-audio-el").forEach((a) => {
+        try { a.pause(); a.currentTime = 0; } catch (_) {}
       });
-
-      // Bottom Subtitle / Narration bar
-      if (sc.narration) {
-        ctx.fillStyle = "rgba(4,12,24,0.84)";
-        ctx.fillRect(0, H - 78, W, 78);
-        ctx.strokeStyle = "rgba(24,210,189,0.28)";
-        ctx.beginPath(); ctx.moveTo(0, H - 78); ctx.lineTo(W, H - 78); ctx.stroke();
-        ctx.fillStyle = "#cbd5e1";
-        ctx.font = "600 17px Cairo, sans-serif";
-        ctx.textAlign = "center";
-        const capLines = wrapCanvasLines(ctx, sc.narration, W - 70).slice(0, 2);
-        capLines.forEach((ln, li) => ctx.fillText(ln, W / 2, H - 48 + li * 24));
-      }
-      ctx.restore();
     }
 
-    function renderPodcastCardHtml(podcast, msgIdx) {
+    function pcmBase64ToWavBlobUrl(base64, mimeType = "") {
+      if (!base64) return "";
+      const binStr = atob(String(base64).replace(/^data:[^;]+;base64,/, "").trim());
+      const len = binStr.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = binStr.charCodeAt(i);
+
+      const lower = String(mimeType || "").toLowerCase();
+      if (/audio\/(wav|mpeg|mp3|ogg|mp4|webm|aac)/i.test(lower)) {
+        return URL.createObjectURL(new Blob([bytes], { type: mimeType.split(";")[0] || "audio/wav" }));
+      }
+
+      // Wrap raw 16-bit signed LE PCM (audio/L16;codec=pcm;rate=24000) into a standard WAV container
+      const rateMatch = lower.match(/rate=(\d+)/);
+      const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
+      const numChannels = 1;
+      const bitsPerSample = 16;
+      const byteRate = sampleRate * numChannels * (bitsPerSample / 8);
+      const blockAlign = numChannels * (bitsPerSample / 8);
+
+      const header = new ArrayBuffer(44);
+      const dv = new DataView(header);
+      const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) dv.setUint8(off + i, str.charCodeAt(i)); };
+      writeStr(0, "RIFF");
+      dv.setUint32(4, 36 + bytes.byteLength, true);
+      writeStr(8, "WAVE");
+      writeStr(12, "fmt ");
+      dv.setUint32(16, 16, true);
+      dv.setUint16(20, 1, true); // PCM
+      dv.setUint16(22, numChannels, true);
+      dv.setUint32(24, sampleRate, true);
+      dv.setUint32(28, byteRate, true);
+      dv.setUint16(32, blockAlign, true);
+      dv.setUint16(34, bitsPerSample, true);
+      writeStr(36, "data");
+      dv.setUint32(40, bytes.byteLength, true);
+
+      return URL.createObjectURL(new Blob([header, bytes], { type: "audio/wav" }));
+    }
+
+    function renderPodcastCardHtml(msg, msgIdx) {
+      const podcast = msg.podcast || {};
       const turns = podcast.turns || [];
+      const hasAudio = Boolean(msg.audioUrl);
       return `<div class="ai-studio-card" data-podcast-idx="${msgIdx}">
         <div class="studio-head">
-          <span class="studio-badge">${ICO.mic} بودكاست APPLIX التعليمي</span>
-          <div class="podcast-eq" id="podEq_${msgIdx}"><span></span><span></span><span></span><span></span></div>
+          <span class="studio-badge">${ICO.mic} بودكاست APPLIX بصوت طبيعي</span>
+          <span class="chip ${hasAudio ? "chip-ok" : "chip-warn"}">${hasAudio ? "صوت بشري جاهز ✓" : "النص الحواري محفوظ"}</span>
         </div>
         <div>
           <strong style="font-size:1rem;">${esc(podcast.title || "حلقة بودكاست تعليمي")}</strong>
           ${podcast.summary ? `<div class="text-xs muted" style="margin-top:3px;">${esc(podcast.summary)}</div>` : ""}
         </div>
-        <div class="row" style="gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-teal btn-sm" data-pod-play="${msgIdx}">${ICO.play} تشغيل الحلقة</button>
-          <button type="button" class="btn btn-outline btn-sm" data-pod-stop="${msgIdx}">${ICO.stop} إيقاف</button>
-          <button type="button" class="btn btn-outline btn-sm mono" data-pod-speed="${msgIdx}">1x</button>
-          <span class="chip chip-teal mono" id="podProg_${msgIdx}" style="margin-inline-start:auto;">0 / ${turns.length}</span>
-        </div>
-        <div class="podcast-transcript" id="podList_${msgIdx}">
-          ${turns.map((t, ti) => `<div class="podcast-turn ${t.speaker === "host" ? "host" : "expert"}" data-pod-turn="${msgIdx}:${ti}">
-            <strong style="color:${t.speaker === "host" ? "#60b2ff" : "var(--accent-teal)"};">${esc(t.speaker_name || (t.speaker === "host" ? "المقدّم" : "المعلم الخبير"))}:</strong>
-            <span>${esc(t.text)}</span>
-          </div>`).join("")}
-        </div>
+        ${hasAudio ? `
+        <div class="podcast-audio-box">
+          <audio class="podcast-audio-el" id="podAudio_${msgIdx}" controls preload="metadata" src="${esc(msg.audioUrl)}"></audio>
+          <div class="row-between" style="gap:6px;">
+            <div class="row" style="gap:6px;">
+              <button type="button" class="btn btn-outline btn-sm mono" data-pod-speed="${msgIdx}">السرعة: 1x</button>
+            </div>
+            <a class="btn btn-teal btn-sm" href="${esc(msg.audioUrl)}" download="APPLIX-Podcast-${msgIdx + 1}.wav" style="text-decoration:none;">${ICO.download} تحميل الحلقة الصوتية</a>
+          </div>
+        </div>` : `
+        <div class="podcast-audio-box">
+          ${msg.audioError ? `<div class="text-xs" style="color:#fca5a5;">ملاحظة الصوت: ${esc(msg.audioError)}</div>` : `<div class="text-xs muted">تم تحميل نص الحلقة من السجل — اضغط لتوليد الصوت البشري للاستماع أو التحميل.</div>`}
+          <button type="button" class="btn btn-teal btn-sm" data-pod-regen="${msgIdx}">${ICO.mic} توليد الصوت الطبيعي الآن</button>
+        </div>`}
+        <details>
+          <summary class="text-xs" style="cursor:pointer;font-weight:800;color:var(--accent-teal);">عرض النص الحواري للحلقة (${turns.length} فقرات)</summary>
+          <div class="podcast-transcript">
+            ${turns.map((t) => `<div class="podcast-turn ${t.speaker === "host" ? "host" : "expert"}">
+              <strong style="color:${t.speaker === "host" ? "#60b2ff" : "var(--accent-teal)"};">${esc(t.speaker_name || (t.speaker === "host" ? "المقدّم" : "المعلم الخبير"))}:</strong>
+              <span>${esc(t.text)}</span>
+            </div>`).join("")}
+          </div>
+        </details>
       </div>`;
     }
 
-    function renderVideoCardHtml(video, msgIdx) {
-      const scenes = video.scenes || [];
-      return `<div class="ai-studio-card" data-video-idx="${msgIdx}">
+    function renderInteractiveQuizCardHtml(msg, msgIdx) {
+      const quiz = msg.quiz || {};
+      const qs = Array.isArray(quiz.questions) ? quiz.questions : [];
+      if (!msg.quizAnswers) msg.quizAnswers = {};
+      const ansCount = Object.keys(msg.quizAnswers).length;
+      let correctCount = 0;
+      qs.forEach((q, qi) => { if (msg.quizAnswers[qi] === q.correct_index) correctCount += 1; });
+
+      return `<div class="ai-studio-card" data-aiquiz-idx="${msgIdx}">
         <div class="studio-head">
-          <span class="studio-badge">${ICO.video} استوديو الفيديو الشارح — APPLIX</span>
-          <span class="chip chip-teal mono" id="vidCounter_${msgIdx}">1 / ${scenes.length}</span>
+          <span class="studio-badge">${ICO.clipboard} اختبار تفاعلي فوري — APPLIX AI</span>
+          <span class="chip ${ansCount === qs.length && qs.length ? (correctCount >= Math.ceil(qs.length / 2) ? "chip-ok" : "chip-danger") : "chip-teal"} mono" id="aiQuizScore_${msgIdx}">${correctCount} / ${qs.length}</span>
         </div>
-        <strong style="font-size:1rem;">${esc(video.title || "فيديو شرح تفاعلي")}</strong>
-        <div class="video-canvas-wrap">
-          <canvas id="vidCanvas_${msgIdx}" width="960" height="540"></canvas>
+        <strong style="font-size:1rem;">${esc(quiz.title || "اختبار مراجعة تفاعلي")}</strong>
+        <div class="stack" style="gap:10px;">
+          ${qs.map((q, qi) => {
+            const chosen = msg.quizAnswers[qi];
+            const isAnswered = typeof chosen === "number";
+            return `<div class="ai-quiz-q">
+              <div class="row-between">
+                <strong style="font-size:.9rem;">س${qi + 1}: ${esc(q.question_text)}</strong>
+                <span class="chip ${q.question_type === "tf" ? "chip-warn" : "chip-blue"}" style="font-size:.68rem;">${q.question_type === "tf" ? "صح وخطأ" : "اختياري"}</span>
+              </div>
+              <div class="ai-quiz-opts">
+                ${(q.options || []).map((opt, oi) => {
+                  let cls = "";
+                  if (isAnswered) {
+                    if (oi === q.correct_index) cls = "correct";
+                    else if (oi === chosen) cls = "wrong";
+                  }
+                  return `<button type="button" class="ai-quiz-opt ${cls}" data-aiq-pick="${msgIdx}:${qi}:${oi}" ${isAnswered ? "disabled" : ""}>${isAnswered && oi === q.correct_index ? "✓ " : isAnswered && oi === chosen ? "× " : ""}${esc(opt)}</button>`;
+                }).join("")}
+              </div>
+              ${isAnswered && q.explanation ? `<div class="ai-quiz-exp"><strong>التفسير:</strong> ${esc(q.explanation)}</div>` : ""}
+            </div>`;
+          }).join("")}
         </div>
-        <div class="row" style="gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-teal btn-sm" data-vid-play="${msgIdx}">${ICO.play} تشغيل مع الصوت</button>
-          <button type="button" class="btn btn-outline btn-sm" data-vid-stop="${msgIdx}">${ICO.stop} إيقاف</button>
-          <button type="button" class="btn btn-gold btn-sm" data-vid-dl="${msgIdx}">${ICO.download} تحميل كفيديو</button>
-        </div>
-        <div class="video-scene-dots" id="vidDots_${msgIdx}">
-          ${scenes.map((sc, si) => `<button type="button" class="video-dot ${si === 0 ? "active" : ""}" data-vid-goto="${msgIdx}:${si}" title="${esc(sc.title)}">${si + 1}</button>`).join("")}
+        <div class="row-between" style="gap:8px;padding-top:4px;">
+          <span class="text-xs muted">${ansCount === qs.length ? "اكتمل التدريب! يمكنك إعادة المحاولة أو طلب أسئلة أصعب." : `أجبت ${ansCount} من ${qs.length} أسئلة`}</span>
+          <div class="row" style="gap:6px;">
+            ${ansCount > 0 ? `<button type="button" class="btn btn-outline btn-sm" data-aiq-reset="${msgIdx}">إعادة المحاولة</button>` : ""}
+            <button type="button" class="btn btn-outline btn-sm" data-aiq-copy="${msgIdx}">${ICO.copy} نسخ الأسئلة</button>
+          </div>
         </div>
       </div>`;
     }
 
-    function bindAiStudioWidgets() {
-      // 1) Podcast Players
+    function bindAiStudioWidgets(onRefreshFeed) {
+      // 1) Real Audio Podcast Controls
       document.querySelectorAll("[data-podcast-idx]").forEach((card) => {
         const idx = Number(card.getAttribute("data-podcast-idx"));
         const msg = STATE.aiMessages[idx];
-        const pod = msg?.podcast;
-        if (!pod || !pod.turns?.length) return;
-        let curTurn = 0, playing = false, speed = 1;
-        const speeds = [1, 1.25, 1.5];
-        const playBtn = card.querySelector(`[data-pod-play="${idx}"]`);
-        const stopBtn = card.querySelector(`[data-pod-stop="${idx}"]`);
+        const audio = $(`podAudio_${idx}`);
         const spdBtn = card.querySelector(`[data-pod-speed="${idx}"]`);
-        const eqEl = $(`podEq_${idx}`);
-        const progEl = $(`podProg_${idx}`);
+        const regenBtn = card.querySelector(`[data-pod-regen="${idx}"]`);
 
-        const highlightTurn = (ti) => {
-          card.querySelectorAll(".podcast-turn").forEach((el, k) => {
-            el.classList.toggle("active", k === ti && playing);
-            if (k === ti && playing) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        if (audio && spdBtn) {
+          const speeds = [1, 1.25, 1.5];
+          let si = 0;
+          audio.addEventListener("play", () => {
+            document.querySelectorAll("audio.podcast-audio-el").forEach((other) => { if (other !== audio) other.pause(); });
           });
-          if (progEl) progEl.textContent = `${playing ? ti + 1 : curTurn} / ${pod.turns.length}`;
-        };
+          spdBtn.addEventListener("click", () => {
+            si = (si + 1) % speeds.length;
+            audio.playbackRate = speeds[si];
+            spdBtn.textContent = `السرعة: ${speeds[si]}x`;
+          });
+        }
 
-        const stopPod = () => {
-          playing = false;
-          if (eqEl) eqEl.classList.remove("playing");
-          if (playBtn) playBtn.innerHTML = `${ICO.play} تشغيل الحلقة`;
-          highlightTurn(-1);
-        };
-
-        const playFrom = (startIdx) => {
-          stopAllStudioMedia();
-          playing = true;
-          curTurn = startIdx;
-          if (eqEl) eqEl.classList.add("playing");
-          if (playBtn) playBtn.innerHTML = `${ICO.pause} إيقاف مؤقت`;
-
-          const step = () => {
-            if (!playing || curTurn >= pod.turns.length) { stopPod(); curTurn = 0; return; }
-            highlightTurn(curTurn);
-            const t = pod.turns[curTurn];
-            const cancelFn = speakArabicSegment(t.text, {
-              rate: speed,
-              pitch: t.speaker === "host" ? 1.08 : 0.92,
-              altVoice: t.speaker === "host",
-              onEnd: () => { if (playing) { curTurn += 1; step(); } },
-            });
-            _activeSpeechStop = () => { cancelFn(); stopPod(); };
-          };
-          step();
-        };
-
-        playBtn.addEventListener("click", () => {
-          if (playing) { stopAllStudioMedia(); return; }
-          playFrom(curTurn >= pod.turns.length ? 0 : curTurn);
-        });
-        stopBtn.addEventListener("click", () => { curTurn = 0; stopAllStudioMedia(); });
-        spdBtn.addEventListener("click", () => {
-          speed = speeds[(speeds.indexOf(speed) + 1) % speeds.length];
-          spdBtn.textContent = `${speed}x`;
-          if (playing) playFrom(curTurn);
-        });
-        card.querySelectorAll("[data-pod-turn]").forEach((el) => el.addEventListener("click", () => {
-          const ti = Number(el.getAttribute("data-pod-turn").split(":")[1]) || 0;
-          playFrom(ti);
-        }));
-      });
-
-      // 2) Video Lesson Canvas Players + WebM Exporter
-      document.querySelectorAll("[data-video-idx]").forEach((card) => {
-        const idx = Number(card.getAttribute("data-video-idx"));
-        const msg = STATE.aiMessages[idx];
-        const vid = msg?.video;
-        const canvas = $(`vidCanvas_${idx}`);
-        if (!vid || !vid.scenes?.length || !canvas) return;
-        let curScene = 0, playing = false, rafId = 0;
-        const playBtn = card.querySelector(`[data-vid-play="${idx}"]`);
-        const stopBtn = card.querySelector(`[data-vid-stop="${idx}"]`);
-        const dlBtn = card.querySelector(`[data-vid-dl="${idx}"]`);
-        const cntEl = $(`vidCounter_${idx}`);
-
-        const showScene = (si, animate = true) => {
-          curScene = Math.max(0, Math.min(vid.scenes.length - 1, si));
-          if (cntEl) cntEl.textContent = `${curScene + 1} / ${vid.scenes.length}`;
-          card.querySelectorAll(".video-dot").forEach((d, k) => d.classList.toggle("active", k === curScene));
-          if (rafId) cancelAnimationFrame(rafId);
-          if (!animate) { drawVideoSceneOnCanvas(canvas, vid, curScene, 1); return; }
-          const t0 = performance.now();
-          const anim = (now) => {
-            const p = Math.min(1, (now - t0) / 550);
-            drawVideoSceneOnCanvas(canvas, vid, curScene, p);
-            if (p < 1) rafId = requestAnimationFrame(anim);
-          };
-          rafId = requestAnimationFrame(anim);
-        };
-
-        showScene(0, false);
-
-        const stopVid = () => {
-          playing = false;
-          if (playBtn) playBtn.innerHTML = `${ICO.play} تشغيل مع الصوت`;
-        };
-
-        const playFromScene = (si) => {
-          stopAllStudioMedia();
-          playing = true;
-          curScene = si;
-          if (playBtn) playBtn.innerHTML = `${ICO.pause} إيقاف مؤقت`;
-
-          const step = () => {
-            if (!playing || curScene >= vid.scenes.length) { stopVid(); curScene = 0; showScene(0, false); return; }
-            showScene(curScene, true);
-            const sc = vid.scenes[curScene];
-            const cancelFn = speakArabicSegment(sc.narration || sc.title, {
-              rate: 1.0,
-              pitch: 0.96,
-              onEnd: () => { if (playing) { curScene += 1; step(); } },
-            });
-            _activeSpeechStop = () => { cancelFn(); stopVid(); };
-          };
-          step();
-        };
-
-        playBtn.addEventListener("click", () => {
-          if (playing) { stopAllStudioMedia(); return; }
-          playFromScene(curScene >= vid.scenes.length ? 0 : curScene);
-        });
-        stopBtn.addEventListener("click", () => { stopAllStudioMedia(); showScene(0, false); });
-        card.querySelectorAll("[data-vid-goto]").forEach((d) => d.addEventListener("click", () => {
-          const si = Number(d.getAttribute("data-vid-goto").split(":")[1]) || 0;
-          if (playing) playFromScene(si); else showScene(si, true);
-        }));
-
-        dlBtn.addEventListener("click", async () => {
-          if (typeof MediaRecorder === "undefined" || !canvas.captureStream) {
-            return showToast("متصفحك لا يدعم تسجيل الفيديو المباشر، يمكنك تشغيله داخل المنصة.", true);
-          }
-          stopAllStudioMedia();
-          const origHtml = dlBtn.innerHTML;
-          dlBtn.disabled = true; dlBtn.textContent = "جارٍ تجهيز ملف الفيديو...";
-          try {
-            const stream = canvas.captureStream(24);
-            const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
-              ? "video/webm;codecs=vp9"
-              : MediaRecorder.isTypeSupported("video/webm") ? "video/webm" : "";
-            const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
-            const chunks = [];
-            recorder.ondataavailable = (ev) => { if (ev.data?.size) chunks.push(ev.data); };
-            const donePromise = new Promise((resolve) => { recorder.onstop = resolve; });
-            recorder.start();
-
-            for (let si = 0; si < vid.scenes.length; si++) {
-              dlBtn.textContent = `تسجيل مشهد ${si + 1}/${vid.scenes.length}...`;
-              const secDur = Math.min(4.5, Math.max(2.8, (vid.scenes[si].duration_sec || 8) * 0.42)) * 1000;
-              const startT = performance.now();
-              await new Promise((resolve) => {
-                const drawFrame = (now) => {
-                  const elapsed = now - startT;
-                  drawVideoSceneOnCanvas(canvas, vid, si, Math.min(1, elapsed / 650));
-                  if (elapsed < secDur) requestAnimationFrame(drawFrame);
-                  else resolve();
-                };
-                requestAnimationFrame(drawFrame);
+        if (regenBtn && msg?.podcast?.turns?.length) {
+          regenBtn.addEventListener("click", async () => {
+            regenBtn.disabled = true;
+            regenBtn.textContent = "جارٍ توليد الصوت الطبيعي...";
+            try {
+              const res = await callApplixAI({
+                mode: "synthesize_podcast_audio",
+                subject_name: msg.subject || STATE.aiSubject,
+                turns: msg.podcast.turns,
               });
+              if (!res.audio_base64) throw new Error("تعذر استلام الصوت من الخادم.");
+              msg.audioUrl = pcmBase64ToWavBlobUrl(res.audio_base64, res.audio_mime);
+              msg.audioError = null;
+              if (STATE.aiQuota.remaining !== null && $("aiQuotaChip")) {
+                $("aiQuotaChip").textContent = `${STATE.aiQuota.remaining}/${STATE.aiQuota.limit}`;
+              }
+              if (typeof onRefreshFeed === "function") onRefreshFeed();
+              showToast("تم توليد الصوت الطبيعي للحلقة بنجاح.");
+            } catch (err) {
+              msg.audioError = err.message || "تعذر توليد الصوت.";
+              showToast(msg.audioError, true);
+              regenBtn.disabled = false;
+              regenBtn.innerHTML = `${ICO.mic} إعادة المحاولة`;
             }
-            recorder.stop();
-            await donePromise;
-            const blob = new Blob(chunks, { type: mimeType || "video/webm" });
-            const a = document.createElement("a");
-            a.href = URL.createObjectURL(blob);
-            a.download = `APPLIX-Lesson-${Date.now()}.webm`;
-            a.click();
-            setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-            showToast("تم تحميل الفيديو الشارح بنجاح لمراجعته أوفلاين.");
-          } catch (err) {
-            showToast("تعذر تصدير الفيديو: " + (err.message || err), true);
-          } finally {
-            dlBtn.disabled = false; dlBtn.innerHTML = origHtml;
-            showScene(0, false);
-          }
-        });
+          });
+        }
       });
+
+      // 2) Interactive AI Quiz Controls
+      document.querySelectorAll("[data-aiq-pick]").forEach((btn) => btn.addEventListener("click", () => {
+        const [mIdx, qIdx, oIdx] = btn.getAttribute("data-aiq-pick").split(":").map(Number);
+        const msg = STATE.aiMessages[mIdx];
+        if (!msg?.quiz) return;
+        if (!msg.quizAnswers) msg.quizAnswers = {};
+        if (typeof msg.quizAnswers[qIdx] === "number") return;
+        msg.quizAnswers[qIdx] = oIdx;
+        if (typeof onRefreshFeed === "function") onRefreshFeed();
+      }));
+
+      document.querySelectorAll("[data-aiq-reset]").forEach((btn) => btn.addEventListener("click", () => {
+        const mIdx = Number(btn.getAttribute("data-aiq-reset"));
+        const msg = STATE.aiMessages[mIdx];
+        if (!msg) return;
+        msg.quizAnswers = {};
+        if (typeof onRefreshFeed === "function") onRefreshFeed();
+      }));
+
+      document.querySelectorAll("[data-aiq-copy]").forEach((btn) => btn.addEventListener("click", async () => {
+        const mIdx = Number(btn.getAttribute("data-aiq-copy"));
+        const quiz = STATE.aiMessages[mIdx]?.quiz;
+        if (!quiz?.questions?.length) return;
+        const txt = quiz.questions.map((q, i) =>
+          `س${i + 1}: ${q.question_text}\n` +
+          q.options.map((o, oi) => `  - ${o}${oi === q.correct_index ? " (صحيح)" : ""}`).join("\n")
+        ).join("\n\n");
+        try { await navigator.clipboard.writeText(txt); showToast("تم نسخ الأسئلة والإجابات."); }
+        catch { showToast("تعذر النسخ.", true); }
+      }));
     }
 
     async function renderAiAssistantView() {
@@ -2787,7 +2567,9 @@
                 role: m.role_msg,
                 text: parsedStudio ? (parsedStudio.reply || "") : m.content,
                 podcast: parsedStudio?.podcast || null,
-                video: parsedStudio?.video || null,
+                quiz: parsedStudio?.quiz || null,
+                audioUrl: "",
+                audioError: null,
                 subject: m.subject_name || "عام",
                 createdAt: m.created_at,
               };
@@ -2800,18 +2582,17 @@
         ? [
             { id: "explain", label: "شرح مبسّط" },
             { id: "summarize", label: "تلخيص سريع" },
-            { id: "quiz", label: "تدريب 3 أسئلة" },
+            { id: "interactive_quiz", label: "اختبار تفاعلي", studio: true },
             { id: "solve_hint", label: "توجيه للحل" },
-            { id: "podcast", label: "بودكاست حواري", studio: true },
-            { id: "video_lesson", label: "فيديو شرح", studio: true },
+            { id: "podcast", label: "بودكاست واقعي", studio: true },
           ]
         : [
             { id: "lesson_plan", label: "خطة درس" },
             { id: "activities", label: "أنشطة عملية" },
+            { id: "interactive_quiz", label: "توليد أسئلة تفاعلية", studio: true },
             { id: "simplify", label: "تبسيط مفهوم" },
             { id: "announcement", label: "صياغة إعلان" },
-            { id: "podcast", label: "بودكاست حواري", studio: true },
-            { id: "video_lesson", label: "فيديو شرح", studio: true },
+            { id: "podcast", label: "بودكاست واقعي", studio: true },
           ];
 
       if (!modeList.some((m) => m.id === STATE.aiMode)) STATE.aiMode = modeList[0].id;
@@ -2821,14 +2602,14 @@
         ? [
             "اشرح لي الفرق بين التيار المتردد والمستمر بمثال عملي",
             "لخّص أهم قواعد السلامة والصحة المهنية في الورش",
-            "اختبرني في 3 أسئلة سريعة عن أساسيات البرمجة",
-            "اعمل لي بودكاست ممتع عن الطاقة النووية السلمية",
+            "ولّد لي اختبارًا تفاعليًا من 5 أسئلة عن أساسيات البرمجة",
+            "اعمل لي بودكاست صوتي ممتع عن الطاقة المتجددة",
           ]
         : [
             "اعدّ خطة درس تفاعلي 45 دقيقة مع أهداف وتقييم ختامي",
             "اقترح 3 أفكار مشروعات تطبيقية بسيطة للطلاب",
-            "اكتب إعلانًا رسميًا للطلاب عن موعد الاختبارات العملية",
-            "حوّل درس دوائر التحكم المنطقي PLC إلى فيديو شرح للطلاب",
+            "ولّد 5 أسئلة اختيار من متعدد وصح وخطأ عن دوائر التحكم PLC",
+            "اعمل لي بودكاست صوتي تعريفي للطلاب عن الأمن السيبراني",
           ];
 
       const renderFeedHtml = () => {
@@ -2836,7 +2617,7 @@
           return `<div class="ai-empty">
             <div class="ai-empty-orb">${ICO.spark}</div>
             <h2>${isStudent ? "المعلم الذكي — APPLIX AI" : "مساعد المدرس والإدارة — APPLIX AI"}</h2>
-            <p>${isStudent ? "اسأل في أي مادة، أرفق PDF أو صورة، أو حوّل أي درس إلى بودكاست حواري أو فيديو شرح تفاعلي فورًا." : "ارفع مذكرة PDF أو صورة لتحليلها، أو أنشئ بودكاست وفيديو شرح وخطة درس لطلابك بضغطة زر."}</p>
+            <p>${isStudent ? "اسأل في أي مادة، أرفق PDF أو صورة، ولّد اختبارًا تفاعليًا فورًا، أو استمع لبودكاست بصوت بشري طبيعي." : "ارفع مذكرة PDF أو صورة لتحليلها، ولّد أسئلة تفاعلية لطلابك، أو أنشئ بودكاست صوتي واقعي بضغطة زر."}</p>
             <div class="ai-suggest-grid">
               ${quickPrompts.map((p, i) => `<button type="button" class="ai-suggest-card" data-aiquick="${i}">${ICO.spark}<span>${esc(p)}</span></button>`).join("")}
             </div>
@@ -2847,18 +2628,18 @@
           if (!isUser && m.podcast) {
             return `<div class="ai-row assistant">
               <div class="ai-bot-av">${ICO.mic}</div>
-              <div class="ai-msg-col" style="max-width:94%;width:100%;">
-                ${renderPodcastCardHtml(m.podcast, idx)}
-                <div class="ai-msg-meta"><span>APPLIX AI Studio</span>${m.subject ? `<span>· ${esc(m.subject)}</span>` : ""}</div>
+              <div class="ai-msg-col" style="max-width:95%;width:100%;">
+                ${renderPodcastCardHtml(m, idx)}
+                <div class="ai-msg-meta"><span>APPLIX AI Podcast</span>${m.subject ? `<span>· ${esc(m.subject)}</span>` : ""}</div>
               </div>
             </div>`;
           }
-          if (!isUser && m.video) {
+          if (!isUser && m.quiz) {
             return `<div class="ai-row assistant">
-              <div class="ai-bot-av">${ICO.video}</div>
-              <div class="ai-msg-col" style="max-width:96%;width:100%;">
-                ${renderVideoCardHtml(m.video, idx)}
-                <div class="ai-msg-meta"><span>APPLIX AI Studio</span>${m.subject ? `<span>· ${esc(m.subject)}</span>` : ""}</div>
+              <div class="ai-bot-av">${ICO.clipboard}</div>
+              <div class="ai-msg-col" style="max-width:95%;width:100%;">
+                ${renderInteractiveQuizCardHtml(m, idx)}
+                <div class="ai-msg-meta"><span>APPLIX AI Quiz</span>${m.subject ? `<span>· ${esc(m.subject)}</span>` : ""}</div>
               </div>
             </div>`;
           }
@@ -2906,7 +2687,6 @@
         const pf = STATE.aiPendingFile;
         const book = STATE.aiLoadedPdf;
 
-        // Persistent Book Bar: stays available even after sending a message so student can jump between pages!
         if (book && book.numPages > 1 && !pf) {
           parts.push(`<div class="ai-book-bar">
             <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45vw;">${ICO.book} ${esc(book.name)} (${book.numPages} ص)</span>
@@ -2947,6 +2727,11 @@
         ? `${STATE.aiQuota.remaining}/${STATE.aiQuota.limit}`
         : (isStudent ? "25/يوم" : "AI");
 
+      const getPlaceholder = () =>
+        STATE.aiMode === "podcast" ? "اكتب اسم الدرس لعمل بودكاست بصوت بشري طبيعي..."
+        : STATE.aiMode === "interactive_quiz" ? "اكتب اسم الدرس (أو أرفق صفحة PDF) لتوليد أسئلة تفاعلية..."
+        : "اسأل في الدرس أو أرفق ملفًا...";
+
       $("mainView").innerHTML = `
         <div class="ai-app">
           <div class="ai-topbar">
@@ -2962,7 +2747,7 @@
             </div>
             <div class="ai-top-actions">
               <span class="chip chip-teal mono" id="aiQuotaChip" style="padding:3px 8px;font-size:.72rem;">${esc(quotaText)}</span>
-              ${!isStudent ? `<button type="button" class="btn btn-gold btn-sm" id="aiGoExamsBtn" style="min-height:34px;padding:0 10px;font-size:.76rem;">MCQ</button>` : ""}
+              ${!isStudent ? `<button type="button" class="btn btn-gold btn-sm" id="aiGoExamsBtn" style="min-height:34px;padding:0 10px;font-size:.76rem;">الاختبارات</button>` : ""}
               <button type="button" class="ai-icon-act ${STATE.aiSettingsOpen ? "active" : ""}" id="aiSettingsBtn" title="تغيير المادة">${ICO.sliders}</button>
               <button type="button" class="ai-icon-act" id="aiClearBtn" title="محادثة جديدة">${ICO.trash}</button>
               <button type="button" class="ai-icon-act" id="aiMenuBtn" title="القائمة">${ICO.menu}</button>
@@ -2984,13 +2769,13 @@
           <div class="ai-composer-wrap">
             <div class="ai-composer-inner">
               <div class="ai-quick-modes">
-                ${modeList.map((m) => `<button type="button" class="ai-mode-pill ${m.studio ? "studio" : ""} ${STATE.aiMode === m.id ? "active" : ""}" data-aimode="${m.id}">${m.id === "podcast" ? ICO.mic + " " : m.id === "video_lesson" ? ICO.video + " " : ""}${esc(m.label)}</button>`).join("")}
+                ${modeList.map((m) => `<button type="button" class="ai-mode-pill ${m.studio ? "studio" : ""} ${STATE.aiMode === m.id ? "active" : ""}" data-aimode="${m.id}">${m.id === "podcast" ? ICO.mic + " " : m.id === "interactive_quiz" ? ICO.clipboard + " " : ""}${esc(m.label)}</button>`).join("")}
               </div>
               <div id="aiPendingWrap">${renderPendingFileHtml()}</div>
               <form id="aiForm" class="ai-pill-bar">
                 <input type="file" id="aiFileInput" accept="image/*,.pdf,.docx,.txt,.csv,.md,.json,.py,.js,.html,.css" hidden />
                 <button type="button" class="ai-attach-btn" id="aiAttachBtn" title="إرفاق صورة أو PDF أو Word">${ICO.paperclip}</button>
-                <textarea id="aiInput" class="ai-pill-input" rows="1" placeholder="${STATE.aiMode === "podcast" ? "اكتب اسم الدرس لعمل بودكاست حواري..." : STATE.aiMode === "video_lesson" ? "اكتب اسم الدرس لعمل فيديو شرح تفاعلي..." : "اسأل في الدرس أو أرفق ملفًا..."}"></textarea>
+                <textarea id="aiInput" class="ai-pill-input" rows="1" placeholder="${esc(getPlaceholder())}"></textarea>
                 <button type="submit" class="ai-send-circle" id="aiSendBtn" aria-label="إرسال">${ICO.send}</button>
               </form>
             </div>
@@ -3004,13 +2789,14 @@
 
       const updateCtxLabel = () => {
         if ($("aiCtxLabel")) $("aiCtxLabel").textContent = `${STATE.aiSubject} · ${getModeLabel()} ▾`;
-        if (inp) {
-          inp.placeholder = STATE.aiMode === "podcast"
-            ? "اكتب اسم الدرس لعمل بودكاست حواري..."
-            : STATE.aiMode === "video_lesson"
-            ? "اكتب اسم الدرس لعمل فيديو شرح تفاعلي..."
-            : "اسأل في الدرس أو أرفق ملفًا...";
-        }
+        if (inp) inp.placeholder = getPlaceholder();
+      };
+
+      const refreshFeed = () => {
+        const prevScroll = chatBox.scrollTop;
+        chatBox.innerHTML = renderFeedHtml();
+        bindFeedEvents();
+        chatBox.scrollTop = prevScroll;
       };
 
       const bindFeedEvents = () => {
@@ -3023,16 +2809,15 @@
         document.querySelectorAll("[data-aiquick]").forEach((b) => b.addEventListener("click", () => {
           const idx = Number(b.getAttribute("data-aiquick"));
           inp.value = quickPrompts[idx];
-          if (idx === 3) {
-            STATE.aiMode = isStudent ? "podcast" : "video_lesson";
-            document.querySelectorAll("[data-aimode]").forEach((x) => x.classList.toggle("active", x.getAttribute("data-aimode") === STATE.aiMode));
-            updateCtxLabel();
-          }
+          if (idx === 2) STATE.aiMode = "interactive_quiz";
+          else if (idx === 3) STATE.aiMode = "podcast";
+          document.querySelectorAll("[data-aimode]").forEach((x) => x.classList.toggle("active", x.getAttribute("data-aimode") === STATE.aiMode));
+          updateCtxLabel();
           inp.style.height = "auto";
           inp.style.height = Math.min(128, inp.scrollHeight) + "px";
           inp.focus();
         }));
-        bindAiStudioWidgets();
+        bindAiStudioWidgets(refreshFeed);
       };
       bindFeedEvents();
 
@@ -3170,10 +2955,10 @@
         syncPendingWrap();
 
         const isPodcastReq = STATE.aiMode === "podcast";
-        const isVideoReq = STATE.aiMode === "video_lesson";
+        const isQuizReq = STATE.aiMode === "interactive_quiz";
         const displayText = text || (
-          isPodcastReq ? "حوّل هذا الملف إلى بودكاست حواري ممتع."
-          : isVideoReq ? "حوّل هذا الملف إلى فيديو شرح تفاعلي."
+          isPodcastReq ? "حوّل هذا الملف إلى بودكاست بصوت بشري طبيعي."
+          : isQuizReq ? "ولّد لي اختبارًا تفاعليًا من هذا الملف."
           : "اشرح لي هذا الملف المرفق."
         );
         const userMsg = {
@@ -3186,9 +2971,9 @@
         };
         STATE.aiMessages.push(userMsg);
         const loadingHint = isPodcastReq
-          ? "جارٍ كتابة وإنتاج حلقة البودكاست الحواري..."
-          : isVideoReq
-          ? "جارٍ تصميم مشاهد الفيديو الشارح التفاعلي..."
+          ? "جارٍ كتابة الحلقة وتسجيل الصوت البشري الطبيعي (قد يستغرق 10–15 ثانية)..."
+          : isQuizReq
+          ? "جارٍ توليد الأسئلة التفاعلية والإجابات النموذجية..."
           : "";
         chatBox.innerHTML = renderFeedHtml() + `<div class="ai-row assistant"><div class="ai-bot-av">${ICO.spark}</div><div class="ai-msg-col"><div class="ai-bubble">${loadingHint ? `<div class="text-xs muted" style="margin-bottom:6px;">${loadingHint}</div>` : ""}<div class="ai-typing"><span></span><span></span><span></span></div></div></div></div>`;
         chatBox.scrollTop = chatBox.scrollHeight;
@@ -3196,7 +2981,7 @@
         try {
           const histPayload = STATE.aiMessages.slice(-9, -1).map((m) => ({ role: m.role, text: m.text }));
           const reqPayload = {
-            mode: isPodcastReq ? "generate_podcast" : isVideoReq ? "generate_video_lesson" : (isStudent ? "student_tutor" : "teacher_assistant"),
+            mode: isPodcastReq ? "generate_podcast" : isQuizReq ? "generate_interactive_quiz" : (isStudent ? "student_tutor" : "teacher_assistant"),
             sub_mode: STATE.aiMode,
             subject_name: STATE.aiSubject,
             school_name: school?.name_ar || "منصة APPLIX",
@@ -3213,11 +2998,15 @@
           }
 
           const data = await callApplixAI(reqPayload);
+          const audioUrl = data.audio_base64 ? pcmBase64ToWavBlobUrl(data.audio_base64, data.audio_mime) : "";
           const aiMsg = {
             role: "assistant",
             text: data.reply || "",
             podcast: data.podcast || null,
-            video: data.video || null,
+            quiz: data.quiz || null,
+            quizAnswers: {},
+            audioUrl,
+            audioError: data.audio_error || null,
             subject: STATE.aiSubject,
             createdAt: new Date().toISOString(),
           };
@@ -3231,8 +3020,9 @@
           }
 
           const storedUserText = att ? `[مرفق: ${att.name}]\n${displayText}` : displayText;
-          const storedAiText = (aiMsg.podcast || aiMsg.video)
-            ? `__APPLIX_STUDIO__:${JSON.stringify({ reply: aiMsg.text, podcast: aiMsg.podcast, video: aiMsg.video })}`
+          // Store only light JSON in Postgres history (never huge audio base64)
+          const storedAiText = (aiMsg.podcast || aiMsg.quiz)
+            ? `__APPLIX_STUDIO__:${JSON.stringify({ reply: aiMsg.text, podcast: aiMsg.podcast, quiz: aiMsg.quiz })}`
             : aiMsg.text;
           try {
             await sb.from("ai_chat_history").insert([
