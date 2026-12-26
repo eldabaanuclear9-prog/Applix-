@@ -508,12 +508,22 @@
       background:var(--accent-teal-dim); border-color:var(--accent-teal); color:var(--accent-teal);
     }
     .ai-pending-file {
-      display:flex; align-items:center; justify-content:space-between; gap:10px;
-      padding:8px 11px; border-radius:14px;
+      display:flex; flex-direction:column; gap:8px;
+      padding:9px 11px; border-radius:14px;
       background:var(--accent-teal-dim); border:1px solid var(--accent-teal-border);
       font-size:.8rem; font-weight:700;
     }
-    .ai-pending-file img { width:38px; height:38px; border-radius:8px; object-fit:cover; flex-shrink:0; }
+    .ai-pending-row { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+    .ai-pending-file img { width:40px; height:40px; border-radius:8px; object-fit:cover; flex-shrink:0; }
+    .ai-pdf-pager {
+      display:flex; align-items:center; gap:6px; flex-wrap:wrap;
+      padding-top:6px; border-top:1px solid rgba(24,210,189,.22); font-size:.75rem;
+    }
+    .ai-pdf-pager input {
+      width:62px; min-height:30px; padding:0 8px; border-radius:8px;
+      border:1px solid var(--accent-teal-border); background:var(--bg-input);
+      color:var(--text-primary); font:inherit; text-align:center;
+    }
     .ai-pill-bar {
       display:flex; align-items:center; gap:8px;
       padding:6px 8px; border-radius:24px;
@@ -734,7 +744,7 @@
       bulkSchoolId: null, bulkRows: [],
       studentStatsCache: { userId: null, points: 0, rank: "#—", loadedAt: 0 },
       aiMode: "explain", aiSubject: "عام", aiMessages: [], aiLoadedUserId: null,
-      aiQuota: { remaining: null, limit: null }, aiGeneratedMcqs: [], aiSettingsOpen: false, aiPendingFile: null, studentMyGradeId: "", adminStuSearch: "", adminStaffSearch: "",
+      aiQuota: { remaining: null, limit: null }, aiGeneratedMcqs: [], aiSettingsOpen: false, aiPendingFile: null, aiLoadingFile: null, aiLoadedPdf: null, studentMyGradeId: "", adminStuSearch: "", adminStaffSearch: "",
     };
 
     function showToast(msg, isError = false) {
@@ -877,28 +887,117 @@
       return k === "pdf" || k === "image" || ext === "docx" || ["txt", "csv", "md"].includes(ext);
     }
 
-    async function askAiAboutFile({ filePath, fileName, mimeType, subjectName, btnEl }) {
+    let _aiPendingRefreshHook = null;
+    let _aiFileAbortCtrl = null;
+    const refreshAiPendingUi = () => { if (typeof _aiPendingRefreshHook === "function") _aiPendingRefreshHook(); };
+
+    async function renderPdfPageAsAttachment(pdfDoc, pageNum, fileName, fileSize) {
+      const safePage = Math.max(1, Math.min(pdfDoc.numPages, Number(pageNum) || 1));
+      const page = await pdfDoc.getPage(safePage);
+      const vp0 = page.getViewport({ scale: 1 });
+      const scale = Math.min(2.0, Math.max(1.2, 1300 / Math.max(vp0.width, vp0.height, 1)));
+      const vp = page.getViewport({ scale });
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(vp.width);
+      canvas.height = Math.round(vp.height);
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.86);
+      return {
+        name: `${fileName} — صفحة ${safePage} من ${pdfDoc.numPages}`,
+        baseName: fileName,
+        size: fileSize || 0,
+        kind: "pdf_page",
+        mime_type: "image/jpeg",
+        previewUrl: dataUrl,
+        base64: dataUrl.split(",")[1] || "",
+        extracted_text: null,
+        pdfPage: safePage,
+        pdfTotalPages: pdfDoc.numPages,
+      };
+    }
+
+    async function downloadStorageBlobWithProgress(filePath, signal, onProgress) {
+      const url = await getSignedUrlCached(filePath);
+      if (url) {
+        try {
+          const res = await fetch(url, { signal });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const total = Number(res.headers.get("content-length")) || 0;
+          if (res.body && typeof res.body.getReader === "function") {
+            const reader = res.body.getReader();
+            const chunks = [];
+            let received = 0;
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              chunks.push(value);
+              received += value.byteLength;
+              if (onProgress) {
+                const pct = total > 0 ? Math.min(82, Math.round((received / total) * 80)) : Math.min(75, 12 + Math.round(received / 250000));
+                const lbl = total > 0
+                  ? `جارٍ تحميل الملف (${formatBytes(received)} / ${formatBytes(total)})...`
+                  : `جارٍ تحميل الملف (${formatBytes(received)})...`;
+                onProgress(pct, lbl);
+              }
+            }
+            return new Blob(chunks, { type: res.headers.get("content-type") || "application/octet-stream" });
+          }
+          return await res.blob();
+        } catch (err) {
+          if (err?.name === "AbortError") throw err;
+          // Fallback to official Supabase Storage download method
+        }
+      }
+      if (onProgress) onProgress(30, "جارٍ سحب الملف من السحابة...");
+      const { data: dlBlob, error: dlErr } = await sb.storage.from("applix-files").download(filePath);
+      if (dlErr || !dlBlob) throw new Error(dlErr?.message || "تعذر تحميل الملف لقراءته.");
+      return dlBlob;
+    }
+
+    async function askAiAboutFile({ filePath, fileName, mimeType, subjectName }) {
       if (!filePath) return;
-      const origHtml = btnEl ? btnEl.innerHTML : "";
-      if (btnEl) { btnEl.disabled = true; btnEl.textContent = "جارٍ التحضير..."; }
+      if (_aiFileAbortCtrl) { try { _aiFileAbortCtrl.abort(); } catch (_) {} }
+      _aiFileAbortCtrl = new AbortController();
+      const signal = _aiFileAbortCtrl.signal;
+      const safeName = fileName || "document.pdf";
+
+      // Switch IMMEDIATELY to full-screen APPLIX AI with live progress bar
+      STATE.aiPendingFile = null;
+      STATE.aiLoadedPdf = null;
+      STATE.aiLoadingFile = { name: safeName, pct: 6, status: "جارٍ تجهيز الرابط وتحميل الملف..." };
+      if (subjectName) STATE.aiSubject = subjectName;
+      STATE.route = "ai_assistant";
+      render();
+
+      const updateProg = (pct, status) => {
+        if (!STATE.aiLoadingFile) return;
+        STATE.aiLoadingFile.pct = Math.max(STATE.aiLoadingFile.pct, Math.min(99, pct));
+        STATE.aiLoadingFile.status = status;
+        refreshAiPendingUi();
+      };
+
       try {
-        showToast("جارٍ نقل الملف إلى المعلم الذكي APPLIX AI...");
-        const url = await getSignedUrlCached(filePath);
-        if (!url) throw new Error("تعذر الوصول إلى الملف حاليًا.");
-        const res = await fetch(url);
-        if (!res.ok) throw new Error("تعذر تحميل الملف لقراءته.");
-        const blob = await res.blob();
-        const safeName = fileName || "document.pdf";
+        const blob = await downloadStorageBlobWithProgress(filePath, signal, updateProg);
+        if (signal.aborted) return;
+        updateProg(85, "جارٍ قراءة وتجهيز الملف للمعلم الذكي...");
         const file = new File([blob], safeName, { type: guessMimeType(safeName, mimeType || blob.type) });
-        STATE.aiPendingFile = await prepareAiAttachment(file);
-        if (subjectName) STATE.aiSubject = subjectName;
-        STATE.route = "ai_assistant";
-        render();
-        showToast(`تم إرفاق «${safeName}» — اسأل المعلم الذكي أي سؤال الآن.`);
+        const prepared = await prepareAiAttachment(file, updateProg);
+        if (signal.aborted) return;
+        STATE.aiLoadingFile = null;
+        STATE.aiPendingFile = prepared;
+        refreshAiPendingUi();
+        showToast(`تم إرفاق «${safeName}» بنجاح — اكتب سؤالك الآن.`);
+        if ($("aiInput")) $("aiInput").focus();
       } catch (err) {
-        showToast(err.message || "تعذر إرسال الملف للمعلم الذكي.", true);
+        if (err?.name === "AbortError") return;
+        STATE.aiLoadingFile = null;
+        refreshAiPendingUi();
+        showToast(err.message || "تعذر نقل الملف إلى المعلم الذكي.", true);
       } finally {
-        if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = origHtml; }
+        if (_aiFileAbortCtrl && _aiFileAbortCtrl.signal === signal) _aiFileAbortCtrl = null;
       }
     }
 
@@ -1754,13 +1853,15 @@
       });
     }
 
-    async function prepareAiAttachment(file) {
+    async function prepareAiAttachment(file, onProgress = null) {
       const name = file.name || "ملف";
       const ext = name.split(".").pop().toLowerCase();
       const mime = guessMimeType(name, file.type);
+      STATE.aiLoadedPdf = null;
 
       // 1) Images -> Compress to max 1280px JPEG for crisp fast vision analysis
       if (mime.startsWith("image/") || ["png", "jpg", "jpeg", "webp"].includes(ext)) {
+        if (onProgress) onProgress(90, "جارٍ ضغط الصورة وتجهيزها...");
         const { dataUrl } = await compressImageToBlob(file, 1280);
         return {
           name, size: file.size, kind: "image", mime_type: "image/jpeg",
@@ -1768,37 +1869,49 @@
         };
       }
 
-      // 2) PDF -> Send directly as inlineData if <= 3.2MB (native Gemini PDF vision!), else extract text with pdf.js
+      // 2) PDF -> Direct native Gemini PDF if <= 3.5MB; if larger -> pdf.js text extraction OR scanned page-image rendering!
       if (ext === "pdf" || mime === "application/pdf") {
-        if (file.size <= 3.2 * 1024 * 1024) {
+        if (file.size <= 3.5 * 1024 * 1024) {
+          if (onProgress) onProgress(92, "جارٍ تجهيز ملف الـ PDF...");
           const { base64 } = await readFileAsBase64(file);
           return {
             name, size: file.size, kind: "pdf", mime_type: "application/pdf",
             previewUrl: "", base64, extracted_text: null,
           };
         }
-        if (!window.pdfjsLib) { try { await loadLib("pdfjs"); } catch (_) {} }
-        if (window.pdfjsLib) {
-          const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
-          const chunks = [];
-          const maxP = Math.min(pdf.numPages, 25);
-          for (let p = 1; p <= maxP; p++) {
-            const page = await pdf.getPage(p);
-            const content = await page.getTextContent();
-            chunks.push(content.items.map((it) => it.str).join(" "));
-          }
-          const txt = chunks.join("\n").trim();
-          if (!txt) throw new Error("ملف الـ PDF أكبر من 3 ميجا ولا يحتوي نصًا قابلًا للاستخراج، يرجى ضغطه أو تصوير الصفحة.");
-          return {
-            name, size: file.size, kind: "pdf", mime_type: "text/plain",
-            previewUrl: "", base64: null, extracted_text: txt.slice(0, 18000),
-          };
+        if (onProgress) onProgress(86, "الكتاب كبير — جارٍ تحميل قارئ الـ PDF الذكي...");
+        if (!window.pdfjsLib) await loadLib("pdfjs");
+        if (!window.pdfjsLib) throw new Error("تعذر تحميل قارئ PDF، تحقق من الإنترنت.");
+        const pdf = await window.pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+        STATE.aiLoadedPdf = { doc: pdf, name, size: file.size, numPages: pdf.numPages, currentPage: 1 };
+
+        const chunks = [];
+        const maxP = Math.min(pdf.numPages, 25);
+        for (let p = 1; p <= maxP; p++) {
+          if (onProgress) onProgress(86 + Math.round((p / maxP) * 10), `جارٍ قراءة صفحات الملف (${p}/${maxP})...`);
+          const page = await pdf.getPage(p);
+          const content = await page.getTextContent();
+          const line = content.items.map((it) => it.str).join(" ").trim();
+          if (line) chunks.push(`[صفحة ${p}]\n${line}`);
         }
-        throw new Error("حجم ملف الـ PDF كبير جدًا (الحد الأقصى 3 ميجابايت).");
+        const txt = chunks.join("\n\n").trim();
+
+        // If scanned/image-only textbook (very little extractable text), render Page 1 as a crisp JPEG + allow switching pages!
+        if (txt.length < 40) {
+          if (onProgress) onProgress(97, "الكتاب مصوّر (Scan) — جارٍ تجهيز الصفحة الأولى بالرؤية الذكية...");
+          return await renderPdfPageAsAttachment(pdf, 1, name, file.size);
+        }
+
+        return {
+          name, baseName: name, size: file.size, kind: "pdf_text", mime_type: "text/plain",
+          previewUrl: "", base64: null, extracted_text: txt.slice(0, 18000),
+          pdfPage: 1, pdfTotalPages: pdf.numPages,
+        };
       }
 
       // 3) Word (.docx) -> Extract text via mammoth
       if (ext === "docx") {
+        if (onProgress) onProgress(88, "جارٍ قراءة مستند Word...");
         if (!window.mammoth) await loadLib("mammoth");
         if (!window.mammoth) throw new Error("مكتبة قراءة Word غير جاهزة.");
         const res = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
@@ -1922,17 +2035,44 @@
       };
 
       const renderPendingFileHtml = () => {
+        const lf = STATE.aiLoadingFile;
+        if (lf) {
+          return `<div class="ai-pending-file">
+            <div class="ai-pending-row">
+              <div class="row" style="min-width:0;gap:9px;">
+                <div class="ai-bot-av" style="width:36px;height:36px;">${ICO.file}</div>
+                <div style="min-width:0;">
+                  <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:58vw;">${esc(lf.name)}</div>
+                  <div class="text-xs muted">${esc(lf.status || "جارٍ تجهيز الملف...")}</div>
+                </div>
+              </div>
+              <div class="row" style="gap:6px;">
+                <span class="chip chip-teal mono" style="padding:2px 7px;font-size:.72rem;">${lf.pct || 0}%</span>
+                <button type="button" class="ai-icon-act" id="aiCancelLoadBtn" aria-label="إلغاء">×</button>
+              </div>
+            </div>
+            <div class="progress-track" style="height:6px;"><div class="progress-fill" style="width:${lf.pct || 5}%;"></div></div>
+          </div>`;
+        }
         const pf = STATE.aiPendingFile;
         if (!pf) return "";
+        const hasPager = Boolean(STATE.aiLoadedPdf && pf.pdfTotalPages > 1);
         return `<div class="ai-pending-file">
-          <div class="row" style="min-width:0;gap:9px;">
-            ${pf.previewUrl ? `<img src="${esc(pf.previewUrl)}" alt="معاينة" />` : `<div class="ai-bot-av" style="width:36px;height:36px;">${ICO.file}</div>`}
-            <div style="min-width:0;">
-              <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw;">${esc(pf.name)}</div>
-              <div class="text-xs muted">${esc(formatBytes(pf.size))} · جاهز للسؤال عنه</div>
+          <div class="ai-pending-row">
+            <div class="row" style="min-width:0;gap:9px;">
+              ${pf.previewUrl ? `<img src="${esc(pf.previewUrl)}" alt="معاينة" />` : `<div class="ai-bot-av" style="width:36px;height:36px;">${ICO.file}</div>`}
+              <div style="min-width:0;">
+                <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:58vw;">${esc(pf.name)}</div>
+                <div class="text-xs muted">${esc(formatBytes(pf.size))} · ${pf.kind === "pdf_page" ? "صورة صفحة جاهزة للرؤية الذكية" : "جاهز للسؤال عنه"}</div>
+              </div>
             </div>
+            <button type="button" class="ai-icon-act" id="aiRemoveFileBtn" aria-label="إزالة الملف">×</button>
           </div>
-          <button type="button" class="ai-icon-act" id="aiRemoveFileBtn" aria-label="إزالة الملف">×</button>
+          ${hasPager ? `<div class="ai-pdf-pager">
+            <span>اختر صفحة من الكتاب (1 – ${pf.pdfTotalPages}):</span>
+            <input type="number" id="aiPdfPageNum" min="1" max="${pf.pdfTotalPages}" value="${pf.pdfPage || 1}" />
+            <button type="button" class="btn btn-teal btn-sm" id="aiLoadPdfPageBtn" style="min-height:30px;padding:0 10px;font-size:.74rem;">قراءة هذه الصفحة</button>
+          </div>` : ""}
         </div>`;
       };
 
@@ -2016,12 +2156,36 @@
       bindFeedEvents();
 
       const syncPendingWrap = () => {
-        $("aiPendingWrap").innerHTML = renderPendingFileHtml();
+        const wrap = $("aiPendingWrap");
+        if (!wrap) return;
+        wrap.innerHTML = renderPendingFileHtml();
+        if ($("aiCancelLoadBtn")) $("aiCancelLoadBtn").addEventListener("click", () => {
+          if (_aiFileAbortCtrl) { try { _aiFileAbortCtrl.abort(); } catch (_) {} _aiFileAbortCtrl = null; }
+          STATE.aiLoadingFile = null;
+          syncPendingWrap();
+          showToast("تم إلغاء تحميل الملف.");
+        });
         if ($("aiRemoveFileBtn")) $("aiRemoveFileBtn").addEventListener("click", () => {
           STATE.aiPendingFile = null;
+          STATE.aiLoadedPdf = null;
           syncPendingWrap();
         });
+        if ($("aiLoadPdfPageBtn")) $("aiLoadPdfPageBtn").addEventListener("click", async () => {
+          const pdfMeta = STATE.aiLoadedPdf;
+          if (!pdfMeta) return;
+          const pNum = Number($("aiPdfPageNum")?.value) || 1;
+          const b = $("aiLoadPdfPageBtn"); b.disabled = true; b.textContent = "جارٍ...";
+          try {
+            STATE.aiPendingFile = await renderPdfPageAsAttachment(pdfMeta.doc, pNum, pdfMeta.name, pdfMeta.size);
+            syncPendingWrap();
+            showToast(`تم تجهيز صفحة ${STATE.aiPendingFile.pdfPage} من الكتاب.`);
+          } catch (err) {
+            showToast(err.message || "تعذر قراءة الصفحة.", true);
+            b.disabled = false; b.textContent = "قراءة هذه الصفحة";
+          }
+        });
       };
+      _aiPendingRefreshHook = syncPendingWrap;
       syncPendingWrap();
 
       const toggleSettings = () => {
@@ -2033,7 +2197,7 @@
       $("aiCtxToggle").addEventListener("click", toggleSettings);
       $("aiMenuBtn").addEventListener("click", openDrawer);
 
-      $("aiBackBtn").addEventListener("click", () => { STATE.route = routeByRole(); render(); });
+      $("aiBackBtn").addEventListener("click", () => { _aiPendingRefreshHook = null; STATE.route = routeByRole(); render(); });
       if ($("aiGoExamsBtn")) $("aiGoExamsBtn").addEventListener("click", () => {
         if (STATE.userRecord.is_super_admin) { STATE.route = "super_admin"; STATE.section = "schools"; showToast("اختر المدرسة ← إدارة المدرسة ← الاختبارات لاستخدام مولّد MCQ."); }
         else if (STATE.memberships.some((m) => m.role === "school_admin")) { STATE.route = "school_admin"; STATE.schoolTab = "exams"; }
@@ -2067,12 +2231,18 @@
         const attBtn = $("aiAttachBtn");
         attBtn.disabled = true;
         try {
-          showToast("جارٍ تجهيز الملف المرفق...");
-          STATE.aiPendingFile = await prepareAiAttachment(file);
+          STATE.aiLoadingFile = { name: file.name, pct: 20, status: "جارٍ قراءة وتجهيز الملف..." };
+          syncPendingWrap();
+          STATE.aiPendingFile = await prepareAiAttachment(file, (pct, status) => {
+            if (STATE.aiLoadingFile) { STATE.aiLoadingFile.pct = pct; STATE.aiLoadingFile.status = status; syncPendingWrap(); }
+          });
+          STATE.aiLoadingFile = null;
           syncPendingWrap();
           showToast(`تم إرفاق: ${file.name}`);
           inp.focus();
         } catch (err) {
+          STATE.aiLoadingFile = null;
+          syncPendingWrap();
           showToast(err.message || "تعذر قراءة الملف المرفق.", true);
         } finally {
           attBtn.disabled = false;
@@ -2093,6 +2263,10 @@
 
       $("aiForm").addEventListener("submit", async (e) => {
         e.preventDefault();
+        if (STATE.aiLoadingFile) {
+          showToast("انتظر ثوانٍ حتى يكتمل تجهيز الملف المرفق أولًا...");
+          return;
+        }
         const text = inp.value.trim();
         const att = STATE.aiPendingFile;
         if (!text && !att) return;
