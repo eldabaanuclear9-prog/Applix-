@@ -677,6 +677,76 @@
       color:var(--text-primary);
     }
 
+    /* Enhanced AI Markdown (Tables, Law/Trap Callouts, Follow-up Chips) */
+    .ai-bubble blockquote {
+      margin:8px 0; padding:9px 12px; border-radius:10px;
+      border-inline-start:3.5px solid var(--status-warn);
+      background:rgba(245,158,11,.11); color:var(--text-primary); font-size:.87rem;
+    }
+    .ai-bubble .ai-tbl-wrap { width:100%; overflow-x:auto; margin:8px 0; border-radius:10px; border:1px solid var(--border-subtle); }
+    .ai-bubble table { width:100%; border-collapse:collapse; font-size:.82rem; }
+    .ai-bubble th, .ai-bubble td { padding:7px 9px; border-bottom:1px solid var(--border-subtle); white-space:normal; }
+    .ai-bubble th { background:rgba(24,210,189,.12); color:var(--accent-teal); font-weight:800; }
+    .ai-followup-row { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:6px; }
+    .ai-followup-chip {
+      padding:5px 10px; border-radius:999px; border:1px solid var(--accent-teal-border);
+      background:rgba(24,210,189,.08); color:var(--accent-teal); font:inherit;
+      font-size:.74rem; font-weight:700; cursor:pointer; transition:.15s;
+    }
+    .ai-followup-chip:hover { background:var(--accent-teal); color:#041521; }
+    .ai-tone-row { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+    .ai-quiz-opts-bar {
+      display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+      padding:6px 10px; border-radius:12px;
+      background:rgba(245,158,11,.09); border:1px solid rgba(245,158,11,.35); font-size:.76rem; font-weight:700;
+    }
+    .ai-quiz-opts-bar select {
+      min-height:30px; padding:0 8px; border-radius:8px; font-size:.76rem;
+      border:1px solid var(--border-subtle); background:var(--bg-input); color:var(--text-primary); font-family:inherit;
+    }
+
+    /* Interactive Flip Flashcards */
+    .fc-card-box {
+      min-height:170px; padding:18px 16px; border-radius:14px; cursor:pointer;
+      background:linear-gradient(145deg, rgba(16,44,74,.92), rgba(7,22,42,.96));
+      border:1.5px solid var(--accent-teal-border);
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      text-align:center; gap:10px; transition:transform .16s ease, border-color .16s ease;
+    }
+    [data-theme="light"] .fc-card-box { background:linear-gradient(145deg, #ffffff, #e6f4f9); }
+    .fc-card-box.flipped { border-color:#fbbf24; background:linear-gradient(145deg, rgba(245,158,11,.16), rgba(9,27,48,.96)); }
+    [data-theme="light"] .fc-card-box.flipped { background:linear-gradient(145deg, #fffbeb, #fef3c7); }
+    .fc-card-box:active { transform:scale(.99); }
+
+    /* Exam-Night Cheat Sheet */
+    .cs-block { padding:10px 12px; border-radius:11px; background:rgba(4,12,24,.45); border:1px solid var(--border-subtle); display:flex; flex-direction:column; gap:6px; }
+    [data-theme="light"] .cs-block { background:#f8fbff; }
+    .cs-formula { padding:8px 10px; border-radius:9px; background:rgba(26,140,255,.11); border:1px solid rgba(26,140,255,.32); }
+    .cs-trap { padding:8px 10px; border-radius:9px; background:rgba(239,68,68,.11); border:1px solid rgba(239,68,68,.35); font-size:.83rem; }
+
+    /* Automatic Post-Exam Mistakes Review */
+    .mistake-card {
+      padding:14px; border-radius:14px; text-align:start;
+      background:var(--bg-elevated); border:1px solid rgba(239,68,68,.35);
+      display:flex; flex-direction:column; gap:8px;
+    }
+    .mistake-ans-grid { display:grid; grid-template-columns:1fr; gap:7px; }
+    @media (min-width:560px) { .mistake-ans-grid { grid-template-columns:repeat(2,1fr); } }
+    .mistake-pill-wrong {
+      padding:8px 10px; border-radius:10px; font-size:.84rem; font-weight:700;
+      background:rgba(239,68,68,.14); border:1px solid rgba(239,68,68,.42); color:#fecaca;
+    }
+    [data-theme="light"] .mistake-pill-wrong { color:#991b1b; }
+    .mistake-pill-right {
+      padding:8px 10px; border-radius:10px; font-size:.84rem; font-weight:700;
+      background:rgba(16,185,129,.14); border:1px solid rgba(16,185,129,.42); color:#a7f3d0;
+    }
+    [data-theme="light"] .mistake-pill-right { color:#065f46; }
+    .mistake-exp-box {
+      padding:9px 11px; border-radius:10px; font-size:.84rem; line-height:1.7;
+      background:rgba(24,210,189,.1); border:1px solid var(--accent-teal-border); color:var(--text-primary);
+    }
+
     /* ================= STEP-BY-STEP INTERACTIVE EXAM RUNNER ================= */
     .exam-q-nav {
       display:flex; align-items:center; gap:6px; overflow-x:auto;
@@ -921,7 +991,7 @@
       bulkSchoolId: null, bulkRows: [],
       studentStatsCache: { userId: null, points: 0, rank: "#—", loadedAt: 0 },
       aiMode: "explain", aiSubject: "عام", aiMessages: [], aiLoadedUserId: null,
-      aiQuota: { remaining: null, limit: null }, aiGeneratedMcqs: [], aiSettingsOpen: false, aiPendingFile: null, aiLoadingFile: null, aiLoadedPdf: null, studentMyGradeId: "", adminStuSearch: "", adminStaffSearch: "",
+      aiQuota: { remaining: null, limit: null }, aiGeneratedMcqs: [], aiSettingsOpen: false, aiPendingFile: null, aiLoadingFile: null, aiLoadedPdf: null, aiTone: "egyptian", aiQuizCount: 5, aiQuizDiff: "medium", aiDraftPrompt: "", studentMyGradeId: "", adminStuSearch: "", adminStaffSearch: "",
     };
 
     function showToast(msg, isError = false) {
@@ -2169,9 +2239,14 @@
 
     function formatAiTextHtml(raw) {
       const text = String(raw || "").replace(/\r\n/g, "\n");
-      // Split fenced code blocks first so their content isn't altered
       const parts = text.split(/```([\s\S]*?)```/g);
       let out = "";
+      const inlineFmt = (s) => {
+        let h = esc(s);
+        h = h.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+        h = h.replace(/`([^`]+)`/g, '<span class="code-chip">$1</span>');
+        return h;
+      };
       for (let i = 0; i < parts.length; i++) {
         if (i % 2 === 1) {
           const codeBody = parts[i].replace(/^[a-zA-Z0-9_+-]+\n/, "");
@@ -2179,20 +2254,40 @@
           continue;
         }
         const lines = parts[i].split("\n");
-        let inUl = false, inOl = false;
+        let inUl = false, inOl = false, idx = 0;
         const closeLists = () => {
           if (inUl) { out += "</ul>"; inUl = false; }
           if (inOl) { out += "</ol>"; inOl = false; }
         };
-        const inlineFmt = (s) => {
-          let h = esc(s);
-          h = h.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-          h = h.replace(/`([^`]+)`/g, '<span class="code-chip">$1</span>');
-          return h;
-        };
-        for (const line of lines) {
-          const t = line.trim();
-          if (!t) { closeLists(); continue; }
+        while (idx < lines.length) {
+          const t = lines[idx].trim();
+          if (!t) { closeLists(); idx++; continue; }
+
+          // Markdown Table detection
+          if (t.includes("|") && idx + 1 < lines.length && /^\|?[\s:\-|\u2014]+\|?$/.test(lines[idx + 1].trim()) && lines[idx + 1].includes("-")) {
+            closeLists();
+            const splitRow = (r) => r.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+            const headers = splitRow(t);
+            idx += 2;
+            const rows = [];
+            while (idx < lines.length && lines[idx].trim().includes("|")) {
+              rows.push(splitRow(lines[idx]));
+              idx++;
+            }
+            out += `<div class="ai-tbl-wrap"><table><thead><tr>${headers.map((h) => `<th>${inlineFmt(h)}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${headers.map((_, ci) => `<td>${inlineFmt(r[ci] || "")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+            continue;
+          }
+
+          if (/^>\s*/.test(t)) {
+            closeLists();
+            const qLines = [];
+            while (idx < lines.length && /^>\s*/.test(lines[idx].trim())) {
+              qLines.push(inlineFmt(lines[idx].trim().replace(/^>\s*/, "")));
+              idx++;
+            }
+            out += `<blockquote>${qLines.join("<br/>")}</blockquote>`;
+            continue;
+          }
           if (/^#{1,3}\s+/.test(t)) {
             closeLists();
             out += `<h4>${inlineFmt(t.replace(/^#{1,3}\s+/, ""))}</h4>`;
@@ -2208,6 +2303,7 @@
             closeLists();
             out += `<p>${inlineFmt(t)}</p>`;
           }
+          idx++;
         }
         closeLists();
       }
@@ -2316,7 +2412,7 @@
     }
 
     // =========================================================================
-    // محرك البودكاست بصوت بشري حقيقي (Gemini Native Audio) + الاختبارات التفاعلية
+    // محرك البودكاست المصري (ElevenLabs) + البطاقات + ورقة الامتحان + الاختبار التفاعلي
     // =========================================================================
     function stopAllStudioMedia() {
       document.querySelectorAll("audio.podcast-audio-el").forEach((a) => {
@@ -2333,14 +2429,12 @@
 
       const lower = String(mimeType || "").toLowerCase();
       if (/audio\/(wav|mpeg|mp3|ogg|mp4|webm|aac)/i.test(lower)) {
-        return URL.createObjectURL(new Blob([bytes], { type: mimeType.split(";")[0] || "audio/wav" }));
+        return URL.createObjectURL(new Blob([bytes], { type: mimeType.split(";")[0] || "audio/mpeg" }));
       }
 
-      // Wrap raw 16-bit signed LE PCM (audio/L16;codec=pcm;rate=24000) into a standard WAV container
       const rateMatch = lower.match(/rate=(\d+)/);
       const sampleRate = rateMatch ? Number(rateMatch[1]) : 24000;
-      const numChannels = 1;
-      const bitsPerSample = 16;
+      const numChannels = 1, bitsPerSample = 16;
       const byteRate = sampleRate * numChannels * (bitsPerSample / 8);
       const blockAlign = numChannels * (bitsPerSample / 8);
 
@@ -2352,7 +2446,7 @@
       writeStr(8, "WAVE");
       writeStr(12, "fmt ");
       dv.setUint32(16, 16, true);
-      dv.setUint16(20, 1, true); // PCM
+      dv.setUint16(20, 1, true);
       dv.setUint16(22, numChannels, true);
       dv.setUint32(24, sampleRate, true);
       dv.setUint32(28, byteRate, true);
@@ -2368,10 +2462,13 @@
       const podcast = msg.podcast || {};
       const turns = podcast.turns || [];
       const hasAudio = Boolean(msg.audioUrl);
+      const isMp3 = String(msg.audioMime || "").includes("mpeg") || msg.ttsProvider === "elevenlabs";
+      const dlExt = isMp3 ? "mp3" : "wav";
+      const provBadge = msg.ttsProvider === "elevenlabs" ? "صوت مصري (ElevenLabs) ✓" : hasAudio ? "صوت جاهز ✓" : "النص الحواري محفوظ";
       return `<div class="ai-studio-card" data-podcast-idx="${msgIdx}">
         <div class="studio-head">
-          <span class="studio-badge">${ICO.mic} بودكاست APPLIX بصوت طبيعي</span>
-          <span class="chip ${hasAudio ? "chip-ok" : "chip-warn"}">${hasAudio ? "صوت بشري جاهز ✓" : "النص الحواري محفوظ"}</span>
+          <span class="studio-badge">${ICO.mic} بودكاست APPLIX المصري</span>
+          <span class="chip ${hasAudio ? "chip-ok" : "chip-warn"}">${esc(provBadge)}</span>
         </div>
         <div>
           <strong style="font-size:1rem;">${esc(podcast.title || "حلقة بودكاست تعليمي")}</strong>
@@ -2381,21 +2478,19 @@
         <div class="podcast-audio-box">
           <audio class="podcast-audio-el" id="podAudio_${msgIdx}" controls preload="metadata" src="${esc(msg.audioUrl)}"></audio>
           <div class="row-between" style="gap:6px;">
-            <div class="row" style="gap:6px;">
-              <button type="button" class="btn btn-outline btn-sm mono" data-pod-speed="${msgIdx}">السرعة: 1x</button>
-            </div>
-            <a class="btn btn-teal btn-sm" href="${esc(msg.audioUrl)}" download="APPLIX-Podcast-${msgIdx + 1}.wav" style="text-decoration:none;">${ICO.download} تحميل الحلقة الصوتية</a>
+            <button type="button" class="btn btn-outline btn-sm mono" data-pod-speed="${msgIdx}">السرعة: 1x</button>
+            <a class="btn btn-teal btn-sm" href="${esc(msg.audioUrl)}" download="APPLIX-Podcast-${msgIdx + 1}.${dlExt}" style="text-decoration:none;">${ICO.download} تحميل الحلقة (.${dlExt})</a>
           </div>
         </div>` : `
         <div class="podcast-audio-box">
-          ${msg.audioError ? `<div class="text-xs" style="color:#fca5a5;">ملاحظة الصوت: ${esc(msg.audioError)}</div>` : `<div class="text-xs muted">تم تحميل نص الحلقة من السجل — اضغط لتوليد الصوت البشري للاستماع أو التحميل.</div>`}
-          <button type="button" class="btn btn-teal btn-sm" data-pod-regen="${msgIdx}">${ICO.mic} توليد الصوت الطبيعي الآن</button>
+          ${msg.audioError ? `<div class="text-xs" style="color:#fca5a5;">ملاحظة الصوت: ${esc(msg.audioError)}</div>` : `<div class="text-xs muted">تم تحميل نص الحلقة من السجل — اضغط لتوليد الصوت المصري للاستماع أو التحميل.</div>`}
+          <button type="button" class="btn btn-teal btn-sm" data-pod-regen="${msgIdx}">${ICO.mic} توليد الصوت المصري الآن</button>
         </div>`}
         <details>
           <summary class="text-xs" style="cursor:pointer;font-weight:800;color:var(--accent-teal);">عرض النص الحواري للحلقة (${turns.length} فقرات)</summary>
           <div class="podcast-transcript">
             ${turns.map((t) => `<div class="podcast-turn ${t.speaker === "host" ? "host" : "expert"}">
-              <strong style="color:${t.speaker === "host" ? "#60b2ff" : "var(--accent-teal)"};">${esc(t.speaker_name || (t.speaker === "host" ? "المقدّم" : "المعلم الخبير"))}:</strong>
+              <strong style="color:${t.speaker === "host" ? "#60b2ff" : "var(--accent-teal)"};">${esc(t.speaker_name || (t.speaker === "host" ? "سارة" : "أ. طارق"))}:</strong>
               <span>${esc(t.text)}</span>
             </div>`).join("")}
           </div>
@@ -2409,12 +2504,17 @@
       if (!msg.quizAnswers) msg.quizAnswers = {};
       const ansCount = Object.keys(msg.quizAnswers).length;
       let correctCount = 0;
-      qs.forEach((q, qi) => { if (msg.quizAnswers[qi] === q.correct_index) correctCount += 1; });
+      const wrongQs = [];
+      qs.forEach((q, qi) => {
+        if (msg.quizAnswers[qi] === q.correct_index) correctCount += 1;
+        else if (typeof msg.quizAnswers[qi] === "number") wrongQs.push({ q, chosen: msg.quizAnswers[qi] });
+      });
+      const done = qs.length > 0 && ansCount === qs.length;
 
       return `<div class="ai-studio-card" data-aiquiz-idx="${msgIdx}">
         <div class="studio-head">
           <span class="studio-badge">${ICO.clipboard} اختبار تفاعلي فوري — APPLIX AI</span>
-          <span class="chip ${ansCount === qs.length && qs.length ? (correctCount >= Math.ceil(qs.length / 2) ? "chip-ok" : "chip-danger") : "chip-teal"} mono" id="aiQuizScore_${msgIdx}">${correctCount} / ${qs.length}</span>
+          <span class="chip ${done ? (correctCount >= Math.ceil(qs.length / 2) ? "chip-ok" : "chip-danger") : "chip-teal"} mono">${correctCount} / ${qs.length}</span>
         </div>
         <strong style="font-size:1rem;">${esc(quiz.title || "اختبار مراجعة تفاعلي")}</strong>
         <div class="stack" style="gap:10px;">
@@ -2440,8 +2540,14 @@
             </div>`;
           }).join("")}
         </div>
+        ${done ? `<div class="notice ${wrongQs.length ? "notice-warn" : "notice-ok"}">
+          <div class="row-between">
+            <strong>${wrongQs.length ? `جبت ${correctCount} من ${qs.length} — عندك ${wrongQs.length} سؤال محتاجين مراجعة` : `ممتاز! جبت الدرجة النهائية ${correctCount}/${qs.length} بدون ولا غلطة!`}</strong>
+            ${wrongQs.length ? `<button type="button" class="btn btn-teal btn-sm" data-aiq-explain-wrong="${msgIdx}">${ICO.spark} اشرح لي الأسئلة اللي غلطت فيها</button>` : ""}
+          </div>
+        </div>` : ""}
         <div class="row-between" style="gap:8px;padding-top:4px;">
-          <span class="text-xs muted">${ansCount === qs.length ? "اكتمل التدريب! يمكنك إعادة المحاولة أو طلب أسئلة أصعب." : `أجبت ${ansCount} من ${qs.length} أسئلة`}</span>
+          <span class="text-xs muted">${done ? "اكتمل التدريب!" : `أجبت ${ansCount} من ${qs.length} أسئلة`}</span>
           <div class="row" style="gap:6px;">
             ${ansCount > 0 ? `<button type="button" class="btn btn-outline btn-sm" data-aiq-reset="${msgIdx}">إعادة المحاولة</button>` : ""}
             <button type="button" class="btn btn-outline btn-sm" data-aiq-copy="${msgIdx}">${ICO.copy} نسخ الأسئلة</button>
@@ -2450,8 +2556,66 @@
       </div>`;
     }
 
-    function bindAiStudioWidgets(onRefreshFeed) {
-      // 1) Real Audio Podcast Controls
+    function renderFlashcardsCardHtml(msg, msgIdx) {
+      const fc = msg.flashcards || {};
+      const cards = Array.isArray(fc.cards) ? fc.cards : [];
+      if (!cards.length) return "";
+      if (!msg.fcState) msg.fcState = { idx: 0, flipped: false, known: {} };
+      const st = msg.fcState;
+      const idx = Math.max(0, Math.min(cards.length - 1, st.idx || 0));
+      st.idx = idx;
+      const card = cards[idx];
+      const knownCnt = Object.values(st.known || {}).filter(Boolean).length;
+
+      return `<div class="ai-studio-card" data-aifc-idx="${msgIdx}">
+        <div class="studio-head">
+          <span class="studio-badge">${ICO.layers} بطاقات المراجعة الذكية</span>
+          <span class="chip chip-ok mono">فهمت ${knownCnt} / ${cards.length}</span>
+        </div>
+        <div class="row-between">
+          <strong style="font-size:.98rem;">${esc(fc.title || "بطاقات المراجعة")}</strong>
+          <span class="chip chip-teal mono">${idx + 1} / ${cards.length}</span>
+        </div>
+        <div class="fc-card-box ${st.flipped ? "flipped" : ""}" data-fc-flip="${msgIdx}">
+          <span class="chip ${st.flipped ? "chip-warn" : "chip-blue"}">${st.flipped ? "الإجابة" : "السؤال / المصطلح — اضغط لقلب البطاقة"}</span>
+          <div style="font-size:1.05rem;font-weight:800;line-height:1.7;">${esc(st.flipped ? card.back : card.front)}</div>
+          ${!st.flipped && card.hint ? `<div class="text-xs muted">تلميح: ${esc(card.hint)}</div>` : ""}
+        </div>
+        <div class="row-between" style="gap:6px;flex-wrap:wrap;">
+          <div class="row" style="gap:6px;">
+            <button type="button" class="btn btn-outline btn-sm" data-fc-nav="${msgIdx}:-1" ${idx === 0 ? "disabled" : ""}>← السابق</button>
+            <button type="button" class="btn btn-outline btn-sm" data-fc-nav="${msgIdx}:1" ${idx === cards.length - 1 ? "disabled" : ""}>التالي →</button>
+          </div>
+          <div class="row" style="gap:6px;">
+            <button type="button" class="btn btn-sm ${st.known[idx] ? "btn-teal" : "btn-outline"}" data-fc-mark="${msgIdx}:1">${ICO.check} فهمتها</button>
+            <button type="button" class="btn btn-sm ${st.known[idx] === false ? "btn-warn" : "btn-outline"}" data-fc-mark="${msgIdx}:0">أراجعها تاني</button>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function renderCheatSheetCardHtml(msg, msgIdx) {
+      const sh = msg.sheet || {};
+      const concepts = Array.isArray(sh.concepts) ? sh.concepts : [];
+      const formulas = Array.isArray(sh.formulas) ? sh.formulas : [];
+      const traps = Array.isArray(sh.traps) ? sh.traps : [];
+      const qa = Array.isArray(sh.quick_qa) ? sh.quick_qa : [];
+      return `<div class="ai-studio-card" data-aics-idx="${msgIdx}">
+        <div class="studio-head">
+          <span class="studio-badge">${ICO.book} ورقة ليلة الامتحان — APPLIX</span>
+          <button type="button" class="btn btn-gold btn-sm" data-cs-pdf="${msgIdx}">${ICO.download} تحميل PDF</button>
+        </div>
+        <strong style="font-size:1.04rem;">${esc(sh.title || "ورقة مراجعة مركزة")}</strong>
+        ${sh.summary ? `<div class="notice">${esc(sh.summary)}</div>` : ""}
+        ${concepts.length ? `<div class="cs-block"><strong style="color:var(--accent-teal);font-size:.86rem;">أهم المصطلحات والتعريفات</strong>${concepts.map((c) => `<div style="font-size:.84rem;"><strong>${esc(c.term)}:</strong> <span class="muted">${esc(c.def)}</span></div>`).join("")}</div>` : ""}
+        ${formulas.length ? `<div class="cs-block"><strong style="color:#60b2ff;font-size:.86rem;">القوانين والقواعد الأساسية</strong>${formulas.map((f) => `<div class="cs-formula"><strong style="font-size:.85rem;">${esc(f.name)}:</strong> <span class="mono" style="color:var(--accent-teal);font-weight:800;">${esc(f.expr)}</span>${f.use ? `<div class="text-xs muted">${esc(f.use)}</div>` : ""}</div>`).join("")}</div>` : ""}
+        ${traps.length ? `<div class="cs-block"><strong style="color:#fca5a5;font-size:.86rem;">أشهر أخطاء الامتحان (تجنّبها)</strong>${traps.map((t) => `<div class="cs-trap">• ${esc(t)}</div>`).join("")}</div>` : ""}
+        ${qa.length ? `<div class="cs-block"><strong style="color:#fbbf24;font-size:.86rem;">أسئلة امتحان متوقعة</strong>${qa.map((x, i) => `<div style="font-size:.84rem;padding:4px 0;border-bottom:1px solid var(--border-subtle);"><strong>س${i + 1}: ${esc(x.q)}</strong><div class="muted">ج: ${esc(x.a)}</div></div>`).join("")}</div>` : ""}
+      </div>`;
+    }
+
+    function bindAiStudioWidgets(onRefreshFeed, onQuickSend) {
+      // 1) Podcast Controls
       document.querySelectorAll("[data-podcast-idx]").forEach((card) => {
         const idx = Number(card.getAttribute("data-podcast-idx"));
         const msg = STATE.aiMessages[idx];
@@ -2475,7 +2639,7 @@
         if (regenBtn && msg?.podcast?.turns?.length) {
           regenBtn.addEventListener("click", async () => {
             regenBtn.disabled = true;
-            regenBtn.textContent = "جارٍ توليد الصوت الطبيعي...";
+            regenBtn.textContent = "جارٍ تسجيل الصوت المصري...";
             try {
               const res = await callApplixAI({
                 mode: "synthesize_podcast_audio",
@@ -2484,12 +2648,14 @@
               });
               if (!res.audio_base64) throw new Error("تعذر استلام الصوت من الخادم.");
               msg.audioUrl = pcmBase64ToWavBlobUrl(res.audio_base64, res.audio_mime);
+              msg.audioMime = res.audio_mime || "";
+              msg.ttsProvider = res.tts_provider || "";
               msg.audioError = null;
               if (STATE.aiQuota.remaining !== null && $("aiQuotaChip")) {
                 $("aiQuotaChip").textContent = `${STATE.aiQuota.remaining}/${STATE.aiQuota.limit}`;
               }
               if (typeof onRefreshFeed === "function") onRefreshFeed();
-              showToast("تم توليد الصوت الطبيعي للحلقة بنجاح.");
+              showToast("تم توليد الصوت المصري للحلقة بنجاح.");
             } catch (err) {
               msg.audioError = err.message || "تعذر توليد الصوت.";
               showToast(msg.audioError, true);
@@ -2519,6 +2685,21 @@
         if (typeof onRefreshFeed === "function") onRefreshFeed();
       }));
 
+      document.querySelectorAll("[data-aiq-explain-wrong]").forEach((btn) => btn.addEventListener("click", () => {
+        const mIdx = Number(btn.getAttribute("data-aiq-explain-wrong"));
+        const msg = STATE.aiMessages[mIdx];
+        if (!msg?.quiz?.questions || typeof onQuickSend !== "function") return;
+        const wrongs = [];
+        msg.quiz.questions.forEach((q, qi) => {
+          const ch = msg.quizAnswers?.[qi];
+          if (typeof ch === "number" && ch !== q.correct_index) {
+            wrongs.push(`- السؤال: ${q.question_text} (أنا اخترت: ${q.options[ch] || "—"}، والصح: ${q.options[q.correct_index] || "—"})`);
+          }
+        });
+        if (!wrongs.length) return;
+        onQuickSend(`اشرح لي ببساطة ليه غلطت في الأسئلة دي وإزاي أفهم الصح فيها:\n${wrongs.join("\n")}`, "explain");
+      }));
+
       document.querySelectorAll("[data-aiq-copy]").forEach((btn) => btn.addEventListener("click", async () => {
         const mIdx = Number(btn.getAttribute("data-aiq-copy"));
         const quiz = STATE.aiMessages[mIdx]?.quiz;
@@ -2529,6 +2710,67 @@
         ).join("\n\n");
         try { await navigator.clipboard.writeText(txt); showToast("تم نسخ الأسئلة والإجابات."); }
         catch { showToast("تعذر النسخ.", true); }
+      }));
+
+      // 3) Interactive Flashcards Controls
+      document.querySelectorAll("[data-fc-flip]").forEach((box) => box.addEventListener("click", () => {
+        const mIdx = Number(box.getAttribute("data-fc-flip"));
+        const msg = STATE.aiMessages[mIdx];
+        if (!msg?.fcState) return;
+        msg.fcState.flipped = !msg.fcState.flipped;
+        if (typeof onRefreshFeed === "function") onRefreshFeed();
+      }));
+      document.querySelectorAll("[data-fc-nav]").forEach((b) => b.addEventListener("click", () => {
+        const [mIdx, delta] = b.getAttribute("data-fc-nav").split(":").map(Number);
+        const msg = STATE.aiMessages[mIdx];
+        if (!msg?.fcState || !msg.flashcards?.cards?.length) return;
+        msg.fcState.idx = Math.max(0, Math.min(msg.flashcards.cards.length - 1, (msg.fcState.idx || 0) + delta));
+        msg.fcState.flipped = false;
+        if (typeof onRefreshFeed === "function") onRefreshFeed();
+      }));
+      document.querySelectorAll("[data-fc-mark]").forEach((b) => b.addEventListener("click", () => {
+        const [mIdx, val] = b.getAttribute("data-fc-mark").split(":").map(Number);
+        const msg = STATE.aiMessages[mIdx];
+        if (!msg?.fcState || !msg.flashcards?.cards?.length) return;
+        msg.fcState.known[msg.fcState.idx] = val === 1;
+        if (msg.fcState.idx < msg.flashcards.cards.length - 1) {
+          msg.fcState.idx += 1;
+          msg.fcState.flipped = false;
+        }
+        if (typeof onRefreshFeed === "function") onRefreshFeed();
+      }));
+
+      // 4) Exam-Night Cheat Sheet PDF Export
+      document.querySelectorAll("[data-cs-pdf]").forEach((b) => b.addEventListener("click", async () => {
+        const mIdx = Number(b.getAttribute("data-cs-pdf"));
+        const sh = STATE.aiMessages[mIdx]?.sheet;
+        if (!sh) return;
+        b.disabled = true; b.textContent = "جارٍ تجهيز PDF...";
+        try {
+          await loadLib("html2pdf");
+          const pdfHtml = `<div dir="rtl" style="font-family:'Cairo',sans-serif;background:#ffffff;color:#0f172a;padding:18px;line-height:1.7;">
+            <div style="border-bottom:2.5px solid #0d9488;padding-bottom:8px;margin-bottom:12px;">
+              <h2 style="margin:0;color:#061121;font-size:19px;">${esc(sh.title || "ورقة ليلة الامتحان — APPLIX")}</h2>
+              <div style="font-size:12px;color:#475569;">منصة APPLIX · ${esc(sh.subject || "")}</div>
+            </div>
+            ${sh.summary ? `<div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;padding:10px;margin-bottom:12px;font-size:13px;">${esc(sh.summary)}</div>` : ""}
+            ${sh.concepts?.length ? `<h3 style="color:#0f766e;margin:10px 0 6px;font-size:15px;">أهم المصطلحات</h3>${sh.concepts.map((c) => `<div style="margin-bottom:5px;font-size:13px;"><strong>${esc(c.term)}:</strong> ${esc(c.def)}</div>`).join("")}` : ""}
+            ${sh.formulas?.length ? `<h3 style="color:#1d4ed8;margin:12px 0 6px;font-size:15px;">القوانين والقواعد</h3>${sh.formulas.map((f) => `<div style="background:#eff6ff;border-radius:6px;padding:7px 9px;margin-bottom:6px;font-size:13px;"><strong>${esc(f.name)}:</strong> <span style="font-family:monospace;color:#0f766e;">${esc(f.expr)}</span>${f.use ? ` — ${esc(f.use)}` : ""}</div>`).join("")}` : ""}
+            ${sh.traps?.length ? `<h3 style="color:#b91c1c;margin:12px 0 6px;font-size:15px;">أخطاء شائعة في الامتحان</h3>${sh.traps.map((t) => `<div style="margin-bottom:4px;font-size:13px;">• ${esc(t)}</div>`).join("")}` : ""}
+            ${sh.quick_qa?.length ? `<h3 style="color:#b45309;margin:12px 0 6px;font-size:15px;">أسئلة امتحان متوقعة</h3>${sh.quick_qa.map((x, i) => `<div style="margin-bottom:7px;font-size:13px;"><strong>س${i + 1}: ${esc(x.q)}</strong><br/>ج: ${esc(x.a)}</div>`).join("")}` : ""}
+          </div>`;
+          await html2pdf().set({
+            margin: 8, filename: `APPLIX-CheatSheet-${Date.now()}.pdf`,
+            image: { type: "jpeg", quality: 0.96 },
+            html2canvas: { scale: 2, useCORS: true, scrollY: 0 },
+            jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+          }).from(pdfHtml, "string").save();
+          showToast("تم تحميل ورقة ليلة الامتحان PDF بنجاح.");
+        } catch (err) {
+          showToast("تعذر إنشاء PDF: " + (err.message || err), true);
+        } finally {
+          b.disabled = false; b.innerHTML = `${ICO.download} تحميل PDF`;
+        }
       }));
     }
 
@@ -2568,7 +2810,11 @@
                 text: parsedStudio ? (parsedStudio.reply || "") : m.content,
                 podcast: parsedStudio?.podcast || null,
                 quiz: parsedStudio?.quiz || null,
+                flashcards: parsedStudio?.flashcards || null,
+                sheet: parsedStudio?.sheet || null,
                 audioUrl: "",
+                audioMime: "",
+                ttsProvider: "",
                 audioError: null,
                 subject: m.subject_name || "عام",
                 createdAt: m.created_at,
@@ -2583,33 +2829,38 @@
             { id: "explain", label: "شرح مبسّط" },
             { id: "summarize", label: "تلخيص سريع" },
             { id: "interactive_quiz", label: "اختبار تفاعلي", studio: true },
+            { id: "flashcards", label: "بطاقات مراجعة", studio: true },
+            { id: "cheat_sheet", label: "ورقة ليلة الامتحان", studio: true },
+            { id: "podcast", label: "بودكاست مصري", studio: true },
             { id: "solve_hint", label: "توجيه للحل" },
-            { id: "podcast", label: "بودكاست واقعي", studio: true },
           ]
         : [
             { id: "lesson_plan", label: "خطة درس" },
             { id: "activities", label: "أنشطة عملية" },
-            { id: "interactive_quiz", label: "توليد أسئلة تفاعلية", studio: true },
+            { id: "interactive_quiz", label: "توليد أسئلة", studio: true },
+            { id: "flashcards", label: "بطاقات مراجعة", studio: true },
+            { id: "cheat_sheet", label: "ورقة مراجعة", studio: true },
+            { id: "podcast", label: "بودكاست مصري", studio: true },
             { id: "simplify", label: "تبسيط مفهوم" },
             { id: "announcement", label: "صياغة إعلان" },
-            { id: "podcast", label: "بودكاست واقعي", studio: true },
           ];
 
       if (!modeList.some((m) => m.id === STATE.aiMode)) STATE.aiMode = modeList[0].id;
       const getModeLabel = () => modeList.find((m) => m.id === STATE.aiMode)?.label || "";
+      const toneLabels = { egyptian: "مصري مبسّط", fusha: "فصحى", exam: "ليلة الامتحان" };
 
       const quickPrompts = isStudent
         ? [
-            "اشرح لي الفرق بين التيار المتردد والمستمر بمثال عملي",
-            "لخّص أهم قواعد السلامة والصحة المهنية في الورش",
-            "ولّد لي اختبارًا تفاعليًا من 5 أسئلة عن أساسيات البرمجة",
-            "اعمل لي بودكاست صوتي ممتع عن الطاقة المتجددة",
+            { text: "اشرح لي الفرق بين التيار المتردد والمستمر في جدول مقارنة ومثال عملي", mode: "explain" },
+            { text: "اعمل لي بطاقات مراجعة لأهم قواعد السلامة المهنية في الورش", mode: "flashcards" },
+            { text: "ولّد لي اختبارًا تفاعليًا من 5 أسئلة عن أساسيات البرمجة", mode: "interactive_quiz" },
+            { text: "اعمل لي بودكاست مصري ممتع عن الطاقة المتجددة", mode: "podcast" },
           ]
         : [
-            "اعدّ خطة درس تفاعلي 45 دقيقة مع أهداف وتقييم ختامي",
-            "اقترح 3 أفكار مشروعات تطبيقية بسيطة للطلاب",
-            "ولّد 5 أسئلة اختيار من متعدد وصح وخطأ عن دوائر التحكم PLC",
-            "اعمل لي بودكاست صوتي تعريفي للطلاب عن الأمن السيبراني",
+            { text: "اعدّ خطة درس تفاعلي 45 دقيقة مع جدول زمني وتقييم ختامي", mode: "lesson_plan" },
+            { text: "جهّز ورقة ليلة الامتحان لدرس دوائر التحكم المنطقي PLC", mode: "cheat_sheet" },
+            { text: "ولّد 5 أسئلة اختيار من متعدد وصح وخطأ عن أساسيات الشبكات", mode: "interactive_quiz" },
+            { text: "اعمل لي بودكاست مصري تعريفي للطلاب عن الأمن السيبراني", mode: "podcast" },
           ];
 
       const renderFeedHtml = () => {
@@ -2617,12 +2868,13 @@
           return `<div class="ai-empty">
             <div class="ai-empty-orb">${ICO.spark}</div>
             <h2>${isStudent ? "المعلم الذكي — APPLIX AI" : "مساعد المدرس والإدارة — APPLIX AI"}</h2>
-            <p>${isStudent ? "اسأل في أي مادة، أرفق PDF أو صورة، ولّد اختبارًا تفاعليًا فورًا، أو استمع لبودكاست بصوت بشري طبيعي." : "ارفع مذكرة PDF أو صورة لتحليلها، ولّد أسئلة تفاعلية لطلابك، أو أنشئ بودكاست صوتي واقعي بضغطة زر."}</p>
+            <p>${isStudent ? "شرح بالمصري المبسّط، جداول مقارنة، بطاقات مراجعة، ورقة ليلة الامتحان PDF، اختبارات تفاعلية، وبودكاست بصوت مصري واضح." : "حضّر دروسك، أعدّ أوراق المراجعة والبطاقات والأسئلة التفاعلية، وحوّل أي PDF لبودكاست مصري بضغطة زر."}</p>
             <div class="ai-suggest-grid">
-              ${quickPrompts.map((p, i) => `<button type="button" class="ai-suggest-card" data-aiquick="${i}">${ICO.spark}<span>${esc(p)}</span></button>`).join("")}
+              ${quickPrompts.map((p, i) => `<button type="button" class="ai-suggest-card" data-aiquick="${i}">${ICO.spark}<span>${esc(p.text)}</span></button>`).join("")}
             </div>
           </div>`;
         }
+        const lastIdx = STATE.aiMessages.length - 1;
         return STATE.aiMessages.map((m, idx) => {
           const isUser = m.role === "user";
           if (!isUser && m.podcast) {
@@ -2643,11 +2895,35 @@
               </div>
             </div>`;
           }
+          if (!isUser && m.flashcards) {
+            return `<div class="ai-row assistant">
+              <div class="ai-bot-av">${ICO.layers}</div>
+              <div class="ai-msg-col" style="max-width:95%;width:100%;">
+                ${renderFlashcardsCardHtml(m, idx)}
+                <div class="ai-msg-meta"><span>APPLIX Flashcards</span>${m.subject ? `<span>· ${esc(m.subject)}</span>` : ""}</div>
+              </div>
+            </div>`;
+          }
+          if (!isUser && m.sheet) {
+            return `<div class="ai-row assistant">
+              <div class="ai-bot-av">${ICO.book}</div>
+              <div class="ai-msg-col" style="max-width:95%;width:100%;">
+                ${renderCheatSheetCardHtml(m, idx)}
+                <div class="ai-msg-meta"><span>APPLIX Cheat Sheet</span>${m.subject ? `<span>· ${esc(m.subject)}</span>` : ""}</div>
+              </div>
+            </div>`;
+          }
           const attHtml = m.attPreview
             ? `<img class="ai-att-thumb" src="${esc(m.attPreview)}" alt="صورة مرفقة" />`
             : m.attName
             ? `<div class="ai-att-badge">${ICO.file} <span>${esc(m.attName)}</span></div>`
             : "";
+          const followUpsHtml = (!isUser && idx === lastIdx) ? `<div class="ai-followup-row">
+            <button type="button" class="ai-followup-chip" data-aifu="example">ادّيني مثال أبسط</button>
+            <button type="button" class="ai-followup-chip" data-aifu="quiz">اختبرني في النقطة دي</button>
+            <button type="button" class="ai-followup-chip" data-aifu="short">لخّصها في 5 سطور</button>
+            <button type="button" class="ai-followup-chip" data-aifu="regen">إعادة الصياغة</button>
+          </div>` : "";
           return `<div class="ai-row ${isUser ? "user" : "assistant"}">
             ${!isUser ? `<div class="ai-bot-av">${ICO.spark}</div>` : ""}
             <div class="ai-msg-col">
@@ -2657,6 +2933,7 @@
                 ${m.subject ? `<span>· ${esc(m.subject)}</span>` : ""}
                 ${!isUser ? `<button type="button" class="ai-copy-btn" data-copy-ai="${idx}">${ICO.copy} نسخ</button>` : ""}
               </div>
+              ${followUpsHtml}
             </div>
           </div>`;
         }).join("");
@@ -2684,9 +2961,20 @@
         }
 
         const parts = [];
+        if (STATE.aiMode === "interactive_quiz") {
+          parts.push(`<div class="ai-quiz-opts-bar">
+            <span>إعدادات الأسئلة:</span>
+            <select id="aiQCountSel">${[3, 5, 8, 10].map((n) => `<option value="${n}" ${STATE.aiQuizCount === n ? "selected" : ""}>${n} أسئلة</option>`).join("")}</select>
+            <select id="aiQDiffSel">
+              <option value="easy" ${STATE.aiQuizDiff === "easy" ? "selected" : ""}>سهل</option>
+              <option value="medium" ${STATE.aiQuizDiff === "medium" ? "selected" : ""}>متوسط</option>
+              <option value="hard" ${STATE.aiQuizDiff === "hard" ? "selected" : ""}>متقدم</option>
+            </select>
+          </div>`);
+        }
+
         const pf = STATE.aiPendingFile;
         const book = STATE.aiLoadedPdf;
-
         if (book && book.numPages > 1 && !pf) {
           parts.push(`<div class="ai-book-bar">
             <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45vw;">${ICO.book} ${esc(book.name)} (${book.numPages} ص)</span>
@@ -2725,12 +3013,20 @@
 
       const quotaText = STATE.aiQuota.remaining !== null
         ? `${STATE.aiQuota.remaining}/${STATE.aiQuota.limit}`
-        : (isStudent ? "25/يوم" : "AI");
+        : (isStudent ? "30/يوم" : "AI");
 
       const getPlaceholder = () =>
-        STATE.aiMode === "podcast" ? "اكتب اسم الدرس لعمل بودكاست بصوت بشري طبيعي..."
-        : STATE.aiMode === "interactive_quiz" ? "اكتب اسم الدرس (أو أرفق صفحة PDF) لتوليد أسئلة تفاعلية..."
+        STATE.aiMode === "podcast" ? "اكتب اسم الدرس لعمل بودكاست بصوت مصري واضح..."
+        : STATE.aiMode === "interactive_quiz" ? "اكتب اسم الدرس (أو أرفق PDF) لتوليد أسئلة تفاعلية..."
+        : STATE.aiMode === "flashcards" ? "اكتب اسم الدرس لعمل بطاقات مراجعة سريعة..."
+        : STATE.aiMode === "cheat_sheet" ? "اكتب اسم الدرس لتجهيز ورقة ليلة الامتحان PDF..."
         : "اسأل في الدرس أو أرفق ملفًا...";
+
+      const modeIco = (id) =>
+        id === "podcast" ? ICO.mic + " "
+        : id === "interactive_quiz" ? ICO.clipboard + " "
+        : id === "flashcards" ? ICO.layers + " "
+        : id === "cheat_sheet" ? ICO.book + " " : "";
 
       $("mainView").innerHTML = `
         <div class="ai-app">
@@ -2741,26 +3037,34 @@
               <div class="ai-title-meta">
                 <strong>${isStudent ? "المعلم الذكي — APPLIX AI" : "مساعد APPLIX AI"}</strong>
                 <button type="button" class="ai-ctx-pill" id="aiCtxToggle">
-                  <span id="aiCtxLabel">${esc(STATE.aiSubject)} · ${esc(getModeLabel())} ▾</span>
+                  <span id="aiCtxLabel">${esc(STATE.aiSubject)} · ${esc(toneLabels[STATE.aiTone] || "مصري")} · ${esc(getModeLabel())} ▾</span>
                 </button>
               </div>
             </div>
             <div class="ai-top-actions">
               <span class="chip chip-teal mono" id="aiQuotaChip" style="padding:3px 8px;font-size:.72rem;">${esc(quotaText)}</span>
               ${!isStudent ? `<button type="button" class="btn btn-gold btn-sm" id="aiGoExamsBtn" style="min-height:34px;padding:0 10px;font-size:.76rem;">الاختبارات</button>` : ""}
-              <button type="button" class="ai-icon-act ${STATE.aiSettingsOpen ? "active" : ""}" id="aiSettingsBtn" title="تغيير المادة">${ICO.sliders}</button>
+              <button type="button" class="ai-icon-act ${STATE.aiSettingsOpen ? "active" : ""}" id="aiSettingsBtn" title="المادة واللهجة">${ICO.sliders}</button>
               <button type="button" class="ai-icon-act" id="aiClearBtn" title="محادثة جديدة">${ICO.trash}</button>
               <button type="button" class="ai-icon-act" id="aiMenuBtn" title="القائمة">${ICO.menu}</button>
             </div>
           </div>
 
           <div class="ai-settings-drawer" id="aiSettingsDrawer" ${STATE.aiSettingsOpen ? "" : "hidden"}>
-            <div class="field" style="margin:0;">
-              <label class="field-label text-xs" for="aiSubSel">اختر المادة الدراسية</label>
-              <select class="input" id="aiSubSel" style="min-height:40px;">
-                <option value="عام" ${STATE.aiSubject === "عام" ? "selected" : ""}>عام / مهارات تقنية</option>
-                ${subjects.map((s) => `<option value="${esc(s.name_ar)}" ${STATE.aiSubject === s.name_ar ? "selected" : ""}>${esc(s.name_ar)}</option>`).join("")}
-              </select>
+            <div class="grid-2" style="gap:10px;">
+              <div class="field" style="margin:0;">
+                <label class="field-label text-xs" for="aiSubSel">المادة الدراسية</label>
+                <select class="input" id="aiSubSel" style="min-height:38px;">
+                  <option value="عام" ${STATE.aiSubject === "عام" ? "selected" : ""}>عام / مهارات تقنية</option>
+                  ${subjects.map((s) => `<option value="${esc(s.name_ar)}" ${STATE.aiSubject === s.name_ar ? "selected" : ""}>${esc(s.name_ar)}</option>`).join("")}
+                </select>
+              </div>
+              <div class="field" style="margin:0;">
+                <label class="field-label text-xs">أسلوب الشرح واللهجة</label>
+                <div class="ai-tone-row">
+                  ${Object.entries(toneLabels).map(([tk, tl]) => `<button type="button" class="btn btn-sm ${STATE.aiTone === tk ? "btn-teal" : "btn-outline"}" data-aitone="${tk}" style="flex:1;min-height:36px;padding:0 8px;font-size:.76rem;">${tl}</button>`).join("")}
+                </div>
+              </div>
             </div>
           </div>
 
@@ -2769,7 +3073,7 @@
           <div class="ai-composer-wrap">
             <div class="ai-composer-inner">
               <div class="ai-quick-modes">
-                ${modeList.map((m) => `<button type="button" class="ai-mode-pill ${m.studio ? "studio" : ""} ${STATE.aiMode === m.id ? "active" : ""}" data-aimode="${m.id}">${m.id === "podcast" ? ICO.mic + " " : m.id === "interactive_quiz" ? ICO.clipboard + " " : ""}${esc(m.label)}</button>`).join("")}
+                ${modeList.map((m) => `<button type="button" class="ai-mode-pill ${m.studio ? "studio" : ""} ${STATE.aiMode === m.id ? "active" : ""}" data-aimode="${m.id}">${modeIco(m.id)}${esc(m.label)}</button>`).join("")}
               </div>
               <div id="aiPendingWrap">${renderPendingFileHtml()}</div>
               <form id="aiForm" class="ai-pill-bar">
@@ -2785,11 +3089,30 @@
       const chatBox = $("aiChatBox");
       const inp = $("aiInput");
       chatBox.scrollTop = chatBox.scrollHeight;
-      if (STATE.aiPendingFile) setTimeout(() => inp.focus(), 120);
+      if (STATE.aiDraftPrompt) {
+        inp.value = STATE.aiDraftPrompt;
+        STATE.aiDraftPrompt = "";
+        inp.style.height = "auto";
+        inp.style.height = Math.min(128, inp.scrollHeight) + "px";
+        setTimeout(() => inp.focus(), 120);
+      } else if (STATE.aiPendingFile) {
+        setTimeout(() => inp.focus(), 120);
+      }
 
       const updateCtxLabel = () => {
-        if ($("aiCtxLabel")) $("aiCtxLabel").textContent = `${STATE.aiSubject} · ${getModeLabel()} ▾`;
+        if ($("aiCtxLabel")) $("aiCtxLabel").textContent = `${STATE.aiSubject} · ${toneLabels[STATE.aiTone] || "مصري"} · ${getModeLabel()} ▾`;
         if (inp) inp.placeholder = getPlaceholder();
+      };
+
+      const triggerQuickSend = (promptTxt, forceMode = null) => {
+        if (forceMode) {
+          STATE.aiMode = forceMode;
+          document.querySelectorAll("[data-aimode]").forEach((x) => x.classList.toggle("active", x.getAttribute("data-aimode") === STATE.aiMode));
+          updateCtxLabel();
+          syncPendingWrap();
+        }
+        inp.value = promptTxt;
+        $("aiForm").requestSubmit();
       };
 
       const refreshFeed = () => {
@@ -2807,17 +3130,28 @@
           catch { showToast("تعذر النسخ التلقائي.", true); }
         }));
         document.querySelectorAll("[data-aiquick]").forEach((b) => b.addEventListener("click", () => {
-          const idx = Number(b.getAttribute("data-aiquick"));
-          inp.value = quickPrompts[idx];
-          if (idx === 2) STATE.aiMode = "interactive_quiz";
-          else if (idx === 3) STATE.aiMode = "podcast";
+          const qp = quickPrompts[Number(b.getAttribute("data-aiquick"))];
+          if (!qp) return;
+          STATE.aiMode = qp.mode;
           document.querySelectorAll("[data-aimode]").forEach((x) => x.classList.toggle("active", x.getAttribute("data-aimode") === STATE.aiMode));
           updateCtxLabel();
+          syncPendingWrap();
+          inp.value = qp.text;
           inp.style.height = "auto";
           inp.style.height = Math.min(128, inp.scrollHeight) + "px";
           inp.focus();
         }));
-        bindAiStudioWidgets(refreshFeed);
+        document.querySelectorAll("[data-aifu]").forEach((b) => b.addEventListener("click", () => {
+          const act = b.getAttribute("data-aifu");
+          if (act === "example") triggerQuickSend("ادّيني مثال عملي أبسط وأوضح على النقطة اللي فاتت", "explain");
+          else if (act === "quiz") triggerQuickSend("اختبرني في النقطة اللي شرحتها دلوقتي", "interactive_quiz");
+          else if (act === "short") triggerQuickSend("لخّص الشرح اللي فات في 5 سطور مركزة جدًا للامتحان", "summarize");
+          else if (act === "regen") {
+            const lastUser = [...STATE.aiMessages].reverse().find((x) => x.role === "user");
+            if (lastUser?.text) triggerQuickSend(lastUser.text, STATE.aiMode);
+          }
+        }));
+        bindAiStudioWidgets(refreshFeed, triggerQuickSend);
       };
       bindFeedEvents();
 
@@ -2839,6 +3173,8 @@
         const wrap = $("aiPendingWrap");
         if (!wrap) return;
         wrap.innerHTML = renderPendingFileHtml();
+        if ($("aiQCountSel")) $("aiQCountSel").addEventListener("change", (e) => { STATE.aiQuizCount = Number(e.target.value) || 5; });
+        if ($("aiQDiffSel")) $("aiQDiffSel").addEventListener("change", (e) => { STATE.aiQuizDiff = e.target.value || "medium"; });
         if ($("aiCancelLoadBtn")) $("aiCancelLoadBtn").addEventListener("click", () => {
           if (_aiFileAbortCtrl) { try { _aiFileAbortCtrl.abort(); } catch (_) {} _aiFileAbortCtrl = null; }
           STATE.aiLoadingFile = null;
@@ -2873,17 +3209,27 @@
       $("aiBackBtn").addEventListener("click", () => { stopAllStudioMedia(); _aiPendingRefreshHook = null; STATE.route = routeByRole(); render(); });
       if ($("aiGoExamsBtn")) $("aiGoExamsBtn").addEventListener("click", () => {
         stopAllStudioMedia();
-        if (STATE.userRecord.is_super_admin) { STATE.route = "super_admin"; STATE.section = "schools"; showToast("اختر المدرسة ← إدارة المدرسة ← الاختبارات لتحويل امتحانات PDF."); }
+        if (STATE.userRecord.is_super_admin) { STATE.route = "super_admin"; STATE.section = "schools"; showToast("اختر المدرسة ← إدارة المدرسة ← الاختبارات."); }
         else if (STATE.memberships.some((m) => m.role === "school_admin")) { STATE.route = "school_admin"; STATE.schoolTab = "exams"; }
         else if (STATE.memberships.some((m) => m.role === "teacher")) { STATE.route = "teacher_portal"; STATE.teacherTab = "exams"; }
         render();
       });
 
-      $("aiSubSel").addEventListener("change", (e) => { STATE.aiSubject = e.target.value; updateCtxLabel(); toggleSettings(); });
+      $("aiSubSel").addEventListener("change", (e) => { STATE.aiSubject = e.target.value; updateCtxLabel(); });
+      document.querySelectorAll("[data-aitone]").forEach((b) => b.addEventListener("click", () => {
+        STATE.aiTone = b.getAttribute("data-aitone");
+        document.querySelectorAll("[data-aitone]").forEach((x) => {
+          const on = x.getAttribute("data-aitone") === STATE.aiTone;
+          x.classList.toggle("btn-teal", on);
+          x.classList.toggle("btn-outline", !on);
+        });
+        updateCtxLabel();
+      }));
       document.querySelectorAll("[data-aimode]").forEach((b) => b.addEventListener("click", () => {
         STATE.aiMode = b.getAttribute("data-aimode");
         document.querySelectorAll("[data-aimode]").forEach((x) => x.classList.toggle("active", x.getAttribute("data-aimode") === STATE.aiMode));
         updateCtxLabel();
+        syncPendingWrap();
       }));
 
       inp.addEventListener("input", () => {
@@ -2954,11 +3300,20 @@
         STATE.aiPendingFile = null;
         syncPendingWrap();
 
-        const isPodcastReq = STATE.aiMode === "podcast";
-        const isQuizReq = STATE.aiMode === "interactive_quiz";
+        const m = STATE.aiMode;
+        const modeMap = {
+          podcast: "generate_podcast",
+          interactive_quiz: "generate_interactive_quiz",
+          flashcards: "generate_flashcards",
+          cheat_sheet: "generate_cheat_sheet",
+        };
+        const apiMode = modeMap[m] || (isStudent ? "student_tutor" : "teacher_assistant");
+
         const displayText = text || (
-          isPodcastReq ? "حوّل هذا الملف إلى بودكاست بصوت بشري طبيعي."
-          : isQuizReq ? "ولّد لي اختبارًا تفاعليًا من هذا الملف."
+          m === "podcast" ? "حوّل هذا الملف إلى بودكاست بصوت مصري واضح."
+          : m === "interactive_quiz" ? "ولّد لي اختبارًا تفاعليًا من هذا الملف."
+          : m === "flashcards" ? "حوّل هذا الملف لبطاقات مراجعة سريعة."
+          : m === "cheat_sheet" ? "جهّز ورقة ليلة الامتحان من هذا الملف."
           : "اشرح لي هذا الملف المرفق."
         );
         const userMsg = {
@@ -2970,19 +3325,23 @@
           createdAt: new Date().toISOString(),
         };
         STATE.aiMessages.push(userMsg);
-        const loadingHint = isPodcastReq
-          ? "جارٍ كتابة الحلقة وتسجيل الصوت البشري الطبيعي (قد يستغرق 10–15 ثانية)..."
-          : isQuizReq
-          ? "جارٍ توليد الأسئلة التفاعلية والإجابات النموذجية..."
+        const loadingHint =
+          m === "podcast" ? "جارٍ كتابة الحوار المصري وتسجيل الصوت الطبيعي..."
+          : m === "interactive_quiz" ? "جارٍ توليد الأسئلة التفاعلية والتفسيرات..."
+          : m === "flashcards" ? "جارٍ إعداد بطاقات المراجعة الذكية..."
+          : m === "cheat_sheet" ? "جارٍ تجهيز ورقة ليلة الامتحان..."
           : "";
         chatBox.innerHTML = renderFeedHtml() + `<div class="ai-row assistant"><div class="ai-bot-av">${ICO.spark}</div><div class="ai-msg-col"><div class="ai-bubble">${loadingHint ? `<div class="text-xs muted" style="margin-bottom:6px;">${loadingHint}</div>` : ""}<div class="ai-typing"><span></span><span></span><span></span></div></div></div></div>`;
         chatBox.scrollTop = chatBox.scrollHeight;
 
         try {
-          const histPayload = STATE.aiMessages.slice(-9, -1).map((m) => ({ role: m.role, text: m.text }));
+          const histPayload = STATE.aiMessages.slice(-9, -1).map((x) => ({ role: x.role, text: x.text }));
           const reqPayload = {
-            mode: isPodcastReq ? "generate_podcast" : isQuizReq ? "generate_interactive_quiz" : (isStudent ? "student_tutor" : "teacher_assistant"),
-            sub_mode: STATE.aiMode,
+            mode: apiMode,
+            sub_mode: m,
+            tone: STATE.aiTone,
+            count: STATE.aiQuizCount,
+            difficulty: STATE.aiQuizDiff,
             subject_name: STATE.aiSubject,
             school_name: school?.name_ar || "منصة APPLIX",
             message: text,
@@ -3004,8 +3363,12 @@
             text: data.reply || "",
             podcast: data.podcast || null,
             quiz: data.quiz || null,
+            flashcards: data.flashcards || null,
+            sheet: data.sheet || null,
             quizAnswers: {},
             audioUrl,
+            audioMime: data.audio_mime || "",
+            ttsProvider: data.tts_provider || "",
             audioError: data.audio_error || null,
             subject: STATE.aiSubject,
             createdAt: new Date().toISOString(),
@@ -3020,14 +3383,13 @@
           }
 
           const storedUserText = att ? `[مرفق: ${att.name}]\n${displayText}` : displayText;
-          // Store only light JSON in Postgres history (never huge audio base64)
-          const storedAiText = (aiMsg.podcast || aiMsg.quiz)
-            ? `__APPLIX_STUDIO__:${JSON.stringify({ reply: aiMsg.text, podcast: aiMsg.podcast, quiz: aiMsg.quiz })}`
+          const storedAiText = (aiMsg.podcast || aiMsg.quiz || aiMsg.flashcards || aiMsg.sheet)
+            ? `__APPLIX_STUDIO__:${JSON.stringify({ reply: aiMsg.text, podcast: aiMsg.podcast, quiz: aiMsg.quiz, flashcards: aiMsg.flashcards, sheet: aiMsg.sheet })}`
             : aiMsg.text;
           try {
             await sb.from("ai_chat_history").insert([
-              { user_id: uid, school_id: sid, role_msg: "user", mode: STATE.aiMode, subject_name: STATE.aiSubject, content: storedUserText },
-              { user_id: uid, school_id: sid, role_msg: "assistant", mode: STATE.aiMode, subject_name: STATE.aiSubject, content: storedAiText },
+              { user_id: uid, school_id: sid, role_msg: "user", mode: m, subject_name: STATE.aiSubject, content: storedUserText },
+              { user_id: uid, school_id: sid, role_msg: "assistant", mode: m, subject_name: STATE.aiSubject, content: storedAiText },
             ]);
           } catch (_) {}
         } catch (err) {
@@ -3884,8 +4246,24 @@
           const { data, error } = await sb.rpc("submit_and_grade_exam_attempt", { p_attempt_id: attempt.id });
           if (error) throw error;
           STATE.activeStudentAttempt = null; STATE.studentExamSubTab = "results";
-          $("mainView").innerHTML = `<section class="card stack" style="max-width:520px;margin:24px auto;text-align:center;border-color:var(--accent-teal-border);"><span class="chip chip-ok" style="margin-inline:auto;">تم التسليم والتصحيح ✓ (+نقاط تلقائية)</span><h1 style="margin:0;font-size:1.35rem;">${esc(exam.title)}</h1>${data?.is_released ? `<div style="font-size:2rem;font-weight:900;color:var(--accent-teal);" class="mono">${data.raw_score}/${data.max_score} (${data.percentage}%)</div>` : `<div class="notice notice-warn">تم استلام إجاباتك وستظهر النتيجة في الموعد المحدد.</div>`}<button type="button" class="btn btn-primary" id="doneExB">العودة للنتائج</button></section>`;
-          $("doneExB").addEventListener("click", () => render()); syncChrome();
+          $("mainView").innerHTML = `
+            <section class="card stack" style="max-width:740px;margin:18px auto;text-align:center;border-color:var(--accent-teal-border);">
+              <span class="chip chip-ok" style="margin-inline:auto;">تم التسليم والتصحيح ✓ (+نقاط تلقائية)</span>
+              <h1 style="margin:0;font-size:1.35rem;">${esc(exam.title)}</h1>
+              ${data?.is_released
+                ? `<div style="font-size:2.1rem;font-weight:900;color:var(--accent-teal);" class="mono">${data.raw_score}/${data.max_score} (${data.percentage}%)</div>
+                   <div id="autoExamMistakesWrap" class="stack" style="margin-top:8px;text-align:start;">
+                     <div class="notice">جارٍ تحليل إجاباتك وتجهيز الأخطاء والتفسير تلقائيًا...</div>
+                     ${skeletonHtml(2, false)}
+                   </div>`
+                : `<div class="notice notice-warn">تم استلام إجاباتك بنجاح وستظهر النتيجة ومراجعة الأخطاء تلقائيًا في موعد إعلان النتيجة.</div>`}
+              <button type="button" class="btn btn-primary" id="doneExB">العودة لقائمة النتائج</button>
+            </section>`;
+          $("doneExB").addEventListener("click", () => render());
+          syncChrome();
+          if (data?.is_released && $("autoExamMistakesWrap")) {
+            loadAndRenderExamMistakes({ containerEl: $("autoExamMistakesWrap"), attemptId: attempt.id, examId: exam.id, examTitle: exam.title });
+          }
         } catch (err) {
           busy = false;
           if ($("exSubFb")) { $("exSubFb").className = "notice notice-danger"; $("exSubFb").textContent = err.message; $("exSubFb").hidden = false; }
@@ -3981,9 +4359,69 @@
       ACTIVE_EXAM_TIMER = setInterval(tick, 1000);
     }
 
+    async function loadAndRenderExamMistakes({ containerEl, attemptId = "", examId = "", examTitle = "" }) {
+      if (!containerEl) return;
+      containerEl.innerHTML = `<div class="notice">جارٍ استخراج الأخطاء والإجابات الصحيحة مع التفسير...</div>${skeletonHtml(2, false)}`;
+      try {
+        const rev = await callApplixAI({
+          mode: "review_exam_mistakes",
+          attempt_id: attemptId || undefined,
+          exam_id: examId || undefined,
+          subject_name: examTitle || "اختبار",
+        });
+        const mistakes = Array.isArray(rev.mistakes) ? rev.mistakes : [];
+        const statsBar = `<div class="row" style="justify-content:center;flex-wrap:wrap;gap:8px;margin-bottom:4px;">
+          <span class="chip chip-ok">إجابات صحيحة: ${rev.correct_count ?? 0}</span>
+          <span class="chip ${mistakes.length ? "chip-danger" : "chip-ok"}">الأخطاء: ${mistakes.length}</span>
+          <span class="chip chip-teal">إجمالي الأسئلة: ${rev.total_questions ?? 0}</span>
+        </div>`;
+
+        if (!mistakes.length) {
+          containerEl.innerHTML = `${statsBar}<div class="notice notice-ok" style="text-align:center;font-weight:800;">عاش يا بطل! إجاباتك كلها صح 100% بدون ولا غلطة!</div>`;
+          return;
+        }
+
+        containerEl.innerHTML = `${statsBar}
+          <div class="row-between" style="margin-top:4px;">
+            <strong style="font-size:1rem;">مراجعة الأخطاء والإجابة الصحيحة بالتفسير (${mistakes.length})</strong>
+            <button type="button" class="btn btn-teal btn-sm" id="discussMistakesAiBtn">${ICO.spark} اشرح لي أخطائي أكثر</button>
+          </div>
+          <div class="stack" style="gap:10px;">
+            ${mistakes.map((m, i) => `
+              <article class="mistake-card">
+                <div class="row-between">
+                  <strong style="font-size:.94rem;">${i + 1}. ${esc(m.question_text)}</strong>
+                  <span class="chip chip-danger">${m.marks || 1} درجة</span>
+                </div>
+                <div class="mistake-ans-grid">
+                  <div class="mistake-pill-wrong">× إجابتك: ${esc(m.student_answer)}</div>
+                  <div class="mistake-pill-right">✓ الإجابة الصحيحة: ${esc(m.correct_answer)}</div>
+                </div>
+                ${m.explanation ? `<div class="mistake-exp-box"><strong>التفسير:</strong> ${esc(m.explanation)}</div>` : ""}
+              </article>`).join("")}
+          </div>`;
+
+        const aiBtn = containerEl.querySelector("#discussMistakesAiBtn");
+        if (aiBtn) {
+          aiBtn.addEventListener("click", () => {
+            const summary = mistakes.slice(0, 6).map((m, i) =>
+              `${i + 1}) ${m.question_text} — إجابتي: ${m.student_answer} | الصح: ${m.correct_answer}`
+            ).join("\n");
+            STATE.aiSubject = examTitle || "عام";
+            STATE.aiMode = "explain";
+            STATE.aiDraftPrompt = `دي الأسئلة اللي غلطت فيها في اختبار «${examTitle || rev.exam_title}»، اشرحهم لي بمثال أبسط عشان ماغلطش فيهم تاني:\n${summary}`;
+            STATE.route = "ai_assistant";
+            render();
+          });
+        }
+      } catch (err) {
+        containerEl.innerHTML = `<div class="notice notice-danger">${esc(err.message || "تعذر تحميل مراجعة الأخطاء الآن.")}</div>`;
+      }
+    }
+
     async function renderStudentExamsPortal(schoolId, school) {
       if (STATE.activeStudentAttempt) return renderActiveStudentExamRunner();
-      $("mainView").innerHTML = `<div class="notice">جارٍ تحميل الاختبارات...</div>`;
+      $("mainView").innerHTML = skeletonHtml(3, false);
       const uid = STATE.session.user.id;
       const [cur, exR, attR, resR] = await Promise.all([
         loadCurriculum(schoolId),
@@ -4001,9 +4439,25 @@
           const actHtml = act ? `<button type="button" class="btn btn-warn btn-sm" data-stex="${esc(ex.id)}">استكمال</button>` : exh ? `<span class="chip chip-ok">تم الأداء ✓</span>` : open ? `<button type="button" class="btn btn-primary btn-sm" data-stex="${esc(ex.id)}">▶ ابدأ الآن</button>` : `<span class="chip chip-warn">خارج الموعد</span>`;
           return `<section class="card row-between"><div><span class="chip ${ex.exam_type === "official" ? "chip-warn" : "chip-blue"}">${ex.exam_type === "official" ? "رسمي" : "تدريبي"}</span> <strong style="margin-inline-start:6px;">${esc(ex.title)}</strong><div class="text-xs muted">${esc(cur.subjects.find((s) => s.id === ex.subject_id)?.name_ar || "")} · ${ex.duration_minutes} د · ${myA.length}/${ex.max_attempts} محاولة</div></div>${actHtml}</section>`;
         }).join("") || `<div class="notice">لا توجد اختبارات منشورة حاليًا.</div>`}</div>`
-        : `<section class="card">${results.length ? `<div class="table-wrap"><table><thead><tr><th>الاختبار</th><th>الدرجة</th><th>النسبة</th><th>التاريخ</th></tr></thead><tbody>${results.map((r) => `<tr><td>${esc(exams.find((x) => x.id === r.exam_id)?.title || "اختبار")}</td><td class="mono"><strong>${r.raw_score}/${r.max_score}</strong></td><td><span class="chip ${Number(r.percentage) >= 50 ? "chip-ok" : "chip-danger"}">${r.percentage}%</span></td><td class="text-xs muted">${new Date(r.graded_at).toLocaleDateString("ar-EG")}</td></tr>`).join("")}</tbody></table></div>` : `<div class="text-xs muted">لا توجد نتائج معلنة بعد.</div>`}</section>`}`;
+        : `<section class="card stack">${results.length ? `<div class="table-wrap"><table><thead><tr><th>الاختبار</th><th>الدرجة</th><th>النسبة</th><th>التاريخ</th><th>الأخطاء والتفسير</th></tr></thead><tbody>${results.map((r) => {
+            const exTitle = exams.find((x) => x.id === r.exam_id)?.title || "اختبار";
+            return `<tr><td>${esc(exTitle)}</td><td class="mono"><strong>${r.raw_score}/${r.max_score}</strong></td><td><span class="chip ${Number(r.percentage) >= 50 ? "chip-ok" : "chip-danger"}">${r.percentage}%</span></td><td class="text-xs muted">${new Date(r.graded_at).toLocaleDateString("ar-EG")}</td><td><button type="button" class="btn btn-teal btn-sm" data-rev-ex="${esc(r.exam_id)}" data-rev-att="${esc(r.attempt_id || "")}" data-rev-title="${esc(exTitle)}">${ICO.spark} مراجعة الأخطاء</button></td></tr>`;
+          }).join("")}</tbody></table></div><div id="pastExamMistakesPanel" class="stack" hidden></div>` : `<div class="text-xs muted">لا توجد نتائج معلنة بعد.</div>`}</section>`}`;
+
       document.querySelectorAll("[data-sext]").forEach((b) => b.addEventListener("click", () => { STATE.studentExamSubTab = b.getAttribute("data-sext"); renderStudentExamsPortal(schoolId, school); }));
       document.querySelectorAll("[data-stex]").forEach((b) => b.addEventListener("click", () => { const ex = exams.find((x) => x.id === b.getAttribute("data-stex")); if (ex) startOrResumeStudentExam(schoolId, ex); }));
+      document.querySelectorAll("[data-rev-ex]").forEach((b) => b.addEventListener("click", () => {
+        const panel = $("pastExamMistakesPanel");
+        if (!panel) return;
+        panel.hidden = false;
+        panel.scrollIntoView({ behavior: "smooth", block: "start" });
+        loadAndRenderExamMistakes({
+          containerEl: panel,
+          attemptId: b.getAttribute("data-rev-att") || "",
+          examId: b.getAttribute("data-rev-ex") || "",
+          examTitle: b.getAttribute("data-rev-title") || "",
+        });
+      }));
     }
 
     // =========================================================================
