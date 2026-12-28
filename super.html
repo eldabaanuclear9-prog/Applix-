@@ -792,6 +792,531 @@
       background:var(--accent-teal-dim); color:var(--accent-teal); font-weight:900; font-size:.78rem;
     }
 
+  
+    /* =========================================================================
+       APPLIX NEXT-GEN UI v14 — Aurora Glassmorphism + Bento + Applo Coach
+       ========================================================================= */
+    :root {
+      --bg-deep:#030916; --bg-mid:#07192d;
+      --bg-surface:rgba(10,24,45,.72); --bg-surface-solid:#08162a;
+      --bg-elevated:rgba(15,36,64,.78); --bg-input:rgba(5,14,28,.82);
+      --accent-teal:#19e2ca; --accent-blue:#2593ff; --accent-violet:#7c5cff; --accent-gold:#fbbf24;
+      --border-subtle:rgba(148,197,235,.13); --border-strong:rgba(25,226,202,.32);
+      --glass-highlight:inset 0 1px 0 rgba(255,255,255,.08);
+      --card-shadow:0 16px 40px rgba(0,6,18,.42), 0 0 0 1px rgba(148,197,235,.06);
+      --card-shadow-hover:0 22px 50px rgba(0,8,24,.55), 0 0 24px rgba(25,226,202,.12);
+    }
+    [data-theme="light"] {
+      --bg-deep:#f2f6fc; --bg-mid:#e8f1fa;
+      --bg-surface:rgba(255,255,255,.86); --bg-surface-solid:#ffffff;
+      --bg-elevated:rgba(241,247,253,.92); --bg-input:#ffffff;
+      --accent-teal:#0d9488; --accent-blue:#0b73e6; --accent-violet:#6347f5;
+      --border-subtle:rgba(15,23,42,.09); --border-strong:rgba(13,148,136,.32);
+      --glass-highlight:inset 0 1px 0 rgba(255,255,255,.95);
+      --card-shadow:0 10px 30px rgba(15,23,42,.07), 0 0 0 1px rgba(15,23,42,.04);
+      --card-shadow-hover:0 18px 38px rgba(13,148,136,.12), 0 0 0 1px rgba(13,148,136,.16);
+    }
+
+    /* Ambient Animated Aurora Background */
+    body {
+      background-color:var(--bg-deep);
+      background-image:
+        radial-gradient(circle, rgba(25,226,202,.075) 1px, transparent 1px),
+        linear-gradient(180deg, var(--bg-deep) 0%, var(--bg-mid) 58%, var(--bg-deep) 100%);
+      background-size:28px 28px, 100% 100%;
+      background-attachment:fixed;
+    }
+    [data-theme="light"] body {
+      background-image:
+        radial-gradient(circle, rgba(13,148,136,.09) 1px, transparent 1px),
+        linear-gradient(180deg, #f4f8fd 0%, #eaf3fb 55%, #f4f8fd 100%);
+      background-size:28px 28px, 100% 100%;
+    }
+    body::before, body::after {
+      content:""; position:fixed; pointer-events:none; z-index:0;
+      border-radius:50%; filter:blur(90px); opacity:.52;
+      will-change:transform;
+    }
+    body::before {
+      width:440px; height:440px; top:-140px; inset-inline-start:-110px;
+      background:radial-gradient(circle, rgba(25,226,202,.32), rgba(37,147,255,.16) 55%, transparent 72%);
+      animation:auroraDriftA 18s ease-in-out infinite alternate;
+    }
+    body::after {
+      width:460px; height:460px; bottom:-170px; inset-inline-end:-120px;
+      background:radial-gradient(circle, rgba(124,92,255,.26), rgba(37,147,255,.16) 55%, transparent 72%);
+      animation:auroraDriftB 22s ease-in-out infinite alternate;
+    }
+    [data-theme="light"] body::before { opacity:.28; }
+    [data-theme="light"] body::after { opacity:.22; }
+    @keyframes auroraDriftA { from { transform:translate(0,0) scale(1); } to { transform:translate(45px,35px) scale(1.12); } }
+    @keyframes auroraDriftB { from { transform:translate(0,0) scale(1.05); } to { transform:translate(-40px,-30px) scale(1.15); } }
+    .container { position:relative; z-index:2; padding-top:20px; padding-bottom:108px; }
+
+    /* Sleek Sticky Glass Topbar */
+    .topbar {
+      position:sticky; top:0; z-index:50;
+      background:rgba(4,12,26,.76);
+      backdrop-filter:blur(22px) saturate(165%);
+      -webkit-backdrop-filter:blur(22px) saturate(165%);
+      border-bottom:1px solid rgba(148,197,235,.14);
+      box-shadow:0 8px 28px rgba(0,4,14,.28);
+    }
+    [data-theme="light"] .topbar {
+      background:rgba(255,255,255,.84);
+      border-bottom:1px solid rgba(15,23,42,.08);
+      box-shadow:0 6px 24px rgba(15,23,42,.05);
+    }
+    .brand-icon-box {
+      background:linear-gradient(135deg, rgba(25,226,202,.18), rgba(37,147,255,.16));
+      box-shadow:0 0 18px rgba(25,226,202,.2), var(--glass-highlight);
+      border-radius:12px;
+    }
+    .status-dot.ok { position:relative; animation:pulseDot 2.2s ease-in-out infinite; }
+    @keyframes pulseDot {
+      0%,100% { box-shadow:0 0 0 0 rgba(16,185,129,.55); }
+      50% { box-shadow:0 0 0 6px rgba(16,185,129,0); }
+    }
+    .icon-btn {
+      background:var(--bg-elevated);
+      box-shadow:var(--glass-highlight);
+      transition:transform .16s ease, border-color .16s ease, color .16s ease;
+    }
+    .icon-btn:hover { border-color:var(--accent-teal); color:var(--accent-teal); transform:translateY(-1px); }
+
+    /* Elevated Glass Cards & Tactile Micro-interactions */
+    .card, .stat-card, .grade-card, .feature-card, .file-card, .search-hero-box {
+      backdrop-filter:blur(14px);
+      -webkit-backdrop-filter:blur(14px);
+      box-shadow:var(--card-shadow), var(--glass-highlight);
+      border-radius:20px;
+      transition:transform .2s cubic-bezier(.22,1,.36,1), border-color .2s ease, box-shadow .2s ease;
+    }
+    .card { border-color:var(--border-subtle); }
+    .grade-card:hover, .feature-card:hover, .file-card:hover, .stat-card:hover {
+      transform:translateY(-4px);
+      border-color:var(--border-strong);
+      box-shadow:var(--card-shadow-hover), var(--glass-highlight);
+    }
+    .file-card { overflow:hidden; }
+    .file-cover { transition:transform .35s ease; }
+    .file-card:hover .file-cover { transform:scale(1.03); }
+    .grade-card {
+      background:linear-gradient(155deg, rgba(14,34,62,.82), rgba(7,20,38,.88));
+    }
+    [data-theme="light"] .grade-card {
+      background:linear-gradient(155deg, #ffffff, #f2f8fd);
+    }
+    .grade-num {
+      background:linear-gradient(135deg, rgba(25,226,202,.2), rgba(37,147,255,.18));
+      border:1px solid rgba(25,226,202,.32);
+      box-shadow:0 6px 16px rgba(25,226,202,.15);
+    }
+
+    /* Tactile 3D-Edge Buttons */
+    .btn {
+      border-radius:14px;
+      transition:transform .14s cubic-bezier(.22,1,.36,1), box-shadow .16s ease, filter .16s ease;
+      position:relative; overflow:hidden;
+    }
+    .btn:active:not(:disabled) { transform:translateY(2px) scale(.98); }
+    .btn-primary {
+      background:linear-gradient(135deg, #21a0ff 0%, #0d6efd 58%, #4d5bff 100%);
+      box-shadow:0 4px 0 rgba(0,68,180,.55), 0 10px 22px rgba(13,110,253,.32), inset 0 1px 0 rgba(255,255,255,.28);
+    }
+    .btn-primary:hover:not(:disabled) { filter:brightness(1.06); box-shadow:0 5px 0 rgba(0,68,180,.55), 0 14px 28px rgba(13,110,253,.4); transform:translateY(-1px); }
+    .btn-primary:active:not(:disabled) { box-shadow:0 1px 0 rgba(0,68,180,.55); }
+    .btn-teal {
+      background:linear-gradient(135deg, #20ebd3 0%, #0fb8a5 100%);
+      color:#031820;
+      box-shadow:0 4px 0 rgba(9,115,103,.6), 0 10px 22px rgba(25,226,202,.28), inset 0 1px 0 rgba(255,255,255,.4);
+    }
+    .btn-teal:hover:not(:disabled) { filter:brightness(1.05); transform:translateY(-1px); }
+    .btn-teal:active:not(:disabled) { box-shadow:0 1px 0 rgba(9,115,103,.6); }
+    .btn-gold {
+      background:linear-gradient(135deg, #fcd34d 0%, #f59e0b 60%, #d97706 100%);
+      color:#071222;
+      box-shadow:0 4px 0 rgba(161,80,7,.62), 0 10px 22px rgba(245,158,11,.28), inset 0 1px 0 rgba(255,255,255,.45);
+    }
+    .btn-gold:hover:not(:disabled) { filter:brightness(1.05); transform:translateY(-1px); }
+    .btn-gold:active:not(:disabled) { box-shadow:0 1px 0 rgba(161,80,7,.62); }
+    .btn-outline {
+      background:rgba(148,197,235,.06);
+      border-color:rgba(25,226,202,.28);
+      box-shadow:var(--glass-highlight);
+    }
+    .btn-outline:hover:not(:disabled) {
+      background:rgba(25,226,202,.14);
+      border-color:var(--accent-teal);
+      transform:translateY(-1px);
+    }
+    .btn-sm { border-radius:11px; }
+
+    /* Floating Glass Dock Bottom Navigation with Icons */
+    .bottom-nav {
+      position:fixed;
+      bottom:max(10px, env(safe-area-inset-bottom));
+      inset-inline:10px;
+      height:68px;
+      max-width:740px;
+      margin-inline:auto;
+      border-radius:22px;
+      background:rgba(5,15,30,.86);
+      backdrop-filter:blur(22px) saturate(170%);
+      -webkit-backdrop-filter:blur(22px) saturate(170%);
+      border:1px solid rgba(148,197,235,.18);
+      box-shadow:0 14px 36px rgba(0,4,14,.55), var(--glass-highlight);
+      padding:6px 6px;
+      gap:3px;
+      z-index:45;
+    }
+    [data-theme="light"] .bottom-nav {
+      background:rgba(255,255,255,.92);
+      border-color:rgba(15,23,42,.1);
+      box-shadow:0 12px 32px rgba(15,23,42,.12);
+    }
+    .bottom-tab {
+      border-radius:15px;
+      gap:3px;
+      font-size:.66rem;
+      font-weight:800;
+      transition:all .18s cubic-bezier(.22,1,.36,1);
+    }
+    .bottom-tab .ico { width:19px; height:19px; transition:transform .18s ease; }
+    .bottom-tab.active {
+      background:linear-gradient(145deg, rgba(25,226,202,.22), rgba(37,147,255,.16));
+      color:var(--accent-teal);
+      box-shadow:inset 0 0 0 1px rgba(25,226,202,.32);
+    }
+    .bottom-tab.active .ico { transform:translateY(-2px) scale(1.08); }
+    @media (min-width:720px) {
+      .bottom-nav { bottom:16px; inset-inline:0; }
+    }
+
+    /* Upgraded Bento Landing Page */
+    .landing-hero-v2 {
+      position:relative; text-align:center;
+      padding:30px 16px 26px; margin-bottom:20px;
+      border-radius:28px;
+      background:
+        radial-gradient(ellipse 75% 55% at 50% 0%, rgba(25,226,202,.2), transparent 65%),
+        radial-gradient(ellipse 60% 45% at 80% 100%, rgba(124,92,255,.18), transparent 70%),
+        var(--bg-surface);
+      border:1px solid rgba(148,197,235,.18);
+      box-shadow:0 24px 64px rgba(0,6,20,.45), var(--glass-highlight);
+      display:flex; flex-direction:column; align-items:center; gap:15px;
+      overflow:hidden;
+    }
+    [data-theme="light"] .landing-hero-v2 {
+      background:
+        radial-gradient(ellipse 75% 55% at 50% 0%, rgba(13,148,136,.14), transparent 65%),
+        radial-gradient(ellipse 60% 45% at 80% 100%, rgba(99,71,245,.1), transparent 70%),
+        #ffffff;
+      box-shadow:0 18px 50px rgba(15,23,42,.08);
+    }
+    .landing-badge-row { display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; }
+    .hero-live-chip {
+      display:inline-flex; align-items:center; gap:7px;
+      padding:5px 13px; border-radius:999px;
+      background:rgba(25,226,202,.12); border:1px solid rgba(25,226,202,.38);
+      color:var(--accent-teal); font-size:.76rem; font-weight:800;
+    }
+    .hero-live-chip .dot-live {
+      width:7px; height:7px; border-radius:50%; background:var(--accent-teal);
+      animation:pulseDot 2s infinite;
+    }
+    .ax-orbit-stage-v2 {
+      position:relative; width:176px; height:176px; display:grid; place-items:center; margin:2px 0;
+    }
+    .orbit-chip {
+      position:absolute; width:34px; height:34px; border-radius:11px;
+      display:grid; place-items:center;
+      background:var(--bg-surface-solid);
+      border:1px solid rgba(25,226,202,.42);
+      color:var(--accent-teal);
+      box-shadow:0 8px 20px rgba(0,0,0,.35);
+      z-index:3;
+      animation:floatY 4s ease-in-out infinite;
+    }
+    .orbit-chip.c1 { top:2px; inset-inline-end:8px; color:#fbbf24; border-color:rgba(251,191,36,.45); animation-delay:.2s; }
+    .orbit-chip.c2 { bottom:8px; inset-inline-start:2px; color:#60b2ff; border-color:rgba(96,178,255,.45); animation-delay:1.1s; }
+    .orbit-chip.c3 { top:24px; inset-inline-start:-4px; color:#c084fc; border-color:rgba(192,132,252,.45); animation-delay:1.9s; }
+    .hero-title-v2 {
+      margin:0; font-size:clamp(1.85rem, 5.2vw, 3.1rem); font-weight:900; line-height:1.22; max-width:780px;
+      letter-spacing:-.01em;
+    }
+    .gradient-text-v2 {
+      background:linear-gradient(125deg, #ffffff 0%, #19e2ca 42%, #38bdf8 72%, #a78bfa 100%);
+      background-size:200% auto;
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+      animation:shimmerTitle 6s linear infinite;
+    }
+    [data-theme="light"] .gradient-text-v2 {
+      background:linear-gradient(125deg, #0b1a2e 0%, #0d9488 45%, #0b73e6 78%, #6347f5 100%);
+      background-size:200% auto;
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    }
+    @keyframes shimmerTitle { to { background-position:200% center; } }
+
+    .bento-grid {
+      display:grid; grid-template-columns:1fr; gap:14px;
+    }
+    @media (min-width:720px) {
+      .bento-grid { grid-template-columns:repeat(3, 1fr); }
+      .bento-span-2 { grid-column:span 2; }
+    }
+    .bento-card {
+      position:relative; overflow:hidden;
+      background:var(--bg-surface);
+      border:1px solid var(--border-subtle);
+      border-radius:22px; padding:20px;
+      display:flex; flex-direction:column; gap:9px;
+      box-shadow:var(--card-shadow), var(--glass-highlight);
+      backdrop-filter:blur(14px);
+      transition:transform .2s cubic-bezier(.22,1,.36,1), border-color .2s ease;
+    }
+    .bento-card:hover { transform:translateY(-4px); border-color:var(--border-strong); }
+    .bento-card.spotlight {
+      background:
+        radial-gradient(circle at 88% 12%, rgba(25,226,202,.18), transparent 55%),
+        radial-gradient(circle at 12% 95%, rgba(124,92,255,.16), transparent 55%),
+        var(--bg-surface);
+      border-color:rgba(25,226,202,.32);
+    }
+    .bento-card h3 { margin:2px 0 0; font-size:1.05rem; font-weight:900; }
+    .bento-card p { margin:0; font-size:.86rem; color:var(--text-secondary); line-height:1.7; }
+    .bento-ico {
+      width:46px; height:46px; border-radius:14px;
+      display:grid; place-items:center;
+      background:linear-gradient(135deg, rgba(25,226,202,.2), rgba(37,147,255,.16));
+      border:1px solid rgba(25,226,202,.35);
+      color:var(--accent-teal);
+      box-shadow:0 8px 18px rgba(25,226,202,.14);
+    }
+    .bento-ico.gold { background:rgba(251,191,36,.16); border-color:rgba(251,191,36,.38); color:#fbbf24; }
+    .bento-ico.violet { background:rgba(124,92,255,.18); border-color:rgba(124,92,255,.4); color:#c4b5fd; }
+    .bento-ico.blue { background:rgba(37,147,255,.18); border-color:rgba(37,147,255,.4); color:#60b2ff; }
+
+    /* Entrance Animation */
+    .reveal-up { animation:revealUp .42s cubic-bezier(.22,1,.36,1) both; }
+    @keyframes revealUp { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:translateY(0); } }
+
+    /* Upgraded Student Quick Action Tiles */
+    .quick-nav-strip { gap:10px; }
+    .quick-nav-tile {
+      padding:14px 8px; border-radius:18px;
+      background:var(--bg-surface);
+      backdrop-filter:blur(12px);
+      box-shadow:var(--card-shadow), var(--glass-highlight);
+      gap:7px;
+    }
+    .quick-nav-tile .qnt-ico {
+      width:38px; height:38px; border-radius:12px;
+      display:grid; place-items:center;
+      background:rgba(148,197,235,.1); color:var(--text-primary);
+      transition:transform .18s ease, background .18s ease;
+    }
+    .quick-nav-tile:hover .qnt-ico { transform:scale(1.1); }
+    .quick-nav-tile.featured {
+      background:linear-gradient(145deg, rgba(25,226,202,.22), rgba(37,147,255,.18), rgba(124,92,255,.16));
+      border-color:rgba(25,226,202,.46);
+    }
+    .quick-nav-tile.featured .qnt-ico {
+      background:linear-gradient(135deg, var(--accent-teal), #2593ff);
+      color:#03151f; box-shadow:0 6px 16px rgba(25,226,202,.32);
+    }
+    .quick-nav-tile.exams .qnt-ico { background:rgba(251,191,36,.18); color:#fbbf24; }
+    .quick-nav-tile.tasks .qnt-ico { background:rgba(16,185,129,.18); color:#34d399; }
+    .quick-nav-tile.lib .qnt-ico { background:rgba(124,92,255,.2); color:#c4b5fd; }
+
+    /* Upgraded Auth Login Spotlight */
+    .auth-spotlight {
+      position:relative; overflow:hidden; border-radius:26px !important;
+      padding:26px 22px !important;
+      background:
+        radial-gradient(ellipse 80% 40% at 50% 0%, rgba(25,226,202,.18), transparent 70%),
+        var(--bg-surface) !important;
+      box-shadow:0 24px 60px rgba(0,6,20,.5), var(--glass-highlight) !important;
+    }
+    .auth-emblem-mini {
+      width:62px; height:62px; border-radius:18px; margin:0 auto 8px;
+      background:linear-gradient(145deg, #0b2240, #0d3a54);
+      border:1.5px solid rgba(25,226,202,.52);
+      display:grid; place-items:center;
+      box-shadow:0 0 28px rgba(25,226,202,.25);
+    }
+
+    /* Upgraded Exam Option Pills (Tactile 3D Feel) */
+    .mcq-option {
+      border-radius:15px; border-width:1.5px;
+      background:var(--bg-input);
+      box-shadow:0 3px 0 rgba(0,0,0,.22);
+      transition:all .15s cubic-bezier(.22,1,.36,1);
+    }
+    [data-theme="light"] .mcq-option { box-shadow:0 3px 0 rgba(15,23,42,.08); }
+    .mcq-option:hover { border-color:rgba(25,226,202,.5); transform:translateY(-1px); }
+    .mcq-option:active { transform:translateY(2px); box-shadow:0 1px 0 rgba(0,0,0,.18); }
+    .mcq-option.selected {
+      border-color:var(--accent-teal);
+      background:linear-gradient(135deg, rgba(25,226,202,.18), rgba(37,147,255,.12));
+      box-shadow:0 3px 0 rgba(13,148,136,.42), 0 0 18px rgba(25,226,202,.14);
+    }
+    .exam-timer-bar {
+      backdrop-filter:blur(18px);
+      -webkit-backdrop-filter:blur(18px);
+      background:rgba(5,15,30,.86);
+      border-radius:16px;
+      box-shadow:0 10px 26px rgba(0,4,14,.35), var(--glass-highlight);
+    }
+    [data-theme="light"] .exam-timer-bar { background:rgba(255,255,255,.92); }
+    .exam-timer-val.low { animation:urgentPulse .8s ease-in-out infinite; }
+    @keyframes urgentPulse { 0%,100% { transform:scale(1); opacity:1; } 50% { transform:scale(1.08); opacity:.72; } }
+
+    /* =========================================================================
+       APPLO — Animated Study & Exam Coach Character
+       ========================================================================= */
+    .applo-bar {
+      display:flex; align-items:center; gap:11px;
+      padding:10px 12px; border-radius:20px;
+      background:linear-gradient(135deg, rgba(12,32,60,.88), rgba(7,22,42,.92));
+      border:1.5px solid rgba(25,226,202,.32);
+      box-shadow:0 12px 28px rgba(0,5,18,.34), var(--glass-highlight);
+      margin-bottom:12px;
+      position:relative;
+      backdrop-filter:blur(14px);
+      transition:border-color .25s ease, box-shadow .25s ease;
+    }
+    [data-theme="light"] .applo-bar {
+      background:linear-gradient(135deg, #ffffff, #ecfaf8);
+      box-shadow:0 10px 24px rgba(13,148,136,.12);
+    }
+    .applo-bar.mood-cheer, .applo-bar.mood-proud {
+      border-color:rgba(16,185,129,.58);
+      box-shadow:0 12px 30px rgba(16,185,129,.22), var(--glass-highlight);
+    }
+    .applo-bar.mood-streak {
+      border-color:rgba(251,191,36,.72);
+      background:linear-gradient(135deg, rgba(46,32,8,.88), rgba(16,28,50,.92));
+      box-shadow:0 12px 32px rgba(251,191,36,.28), var(--glass-highlight);
+    }
+    [data-theme="light"] .applo-bar.mood-streak {
+      background:linear-gradient(135deg, #fffbeb, #fef3c7);
+    }
+    .applo-bar.mood-urgent {
+      border-color:rgba(239,68,68,.65);
+      box-shadow:0 12px 28px rgba(239,68,68,.24), var(--glass-highlight);
+    }
+    .applo-bar.mood-encourage {
+      border-color:rgba(56,189,248,.52);
+    }
+
+    .applo-avatar-btn {
+      position:relative; border:none; background:transparent; padding:0;
+      cursor:pointer; flex-shrink:0; display:grid; place-items:center;
+      border-radius:18px;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .applo-avatar-btn:active .applo-svg { transform:scale(.92); }
+    .applo-svg { display:block; overflow:visible; transition:transform .18s ease; }
+
+    /* Mood-driven Character Animations */
+    .applo-mood-idle .applo-body { animation:apploFloat 3s ease-in-out infinite; }
+    .applo-mood-idle .applo-eyes { transform-origin:50px 48px; animation:apploBlink 4.2s infinite; }
+    .applo-mood-idle .applo-arm-r { transform-origin:78px 66px; animation:apploWave 2.6s ease-in-out infinite; }
+
+    .applo-mood-cheer .applo-body, .applo-mood-proud .applo-body { animation:apploJump .68s cubic-bezier(.22,1.25,.36,1) infinite; }
+    .applo-mood-cheer .applo-arm-l, .applo-mood-proud .applo-arm-l { transform-origin:22px 62px; transform:rotate(-55deg); }
+    .applo-mood-cheer .applo-arm-r, .applo-mood-proud .applo-arm-r { transform-origin:78px 62px; transform:rotate(55deg); }
+    .applo-mood-cheer .applo-sparkles, .applo-mood-proud .applo-sparkles { animation:apploSparkle 1.1s ease-in-out infinite; }
+
+    .applo-mood-streak .applo-body { animation:apploJump .52s cubic-bezier(.22,1.3,.36,1) infinite; }
+    .applo-mood-streak .applo-aura { animation:apploAuraPulse .9s ease-in-out infinite; }
+
+    .applo-mood-think .applo-body { animation:apploFloat 2.8s ease-in-out infinite; }
+    .applo-mood-think .applo-dots { animation:apploSparkle 1.4s ease-in-out infinite; }
+
+    .applo-mood-encourage .applo-body { animation:apploNod 2.4s ease-in-out infinite; }
+    .applo-mood-urgent .applo-body { animation:apploWobble .45s ease-in-out infinite; }
+    .applo-mood-urgent .applo-ant-orb { animation:urgentPulse .55s ease-in-out infinite; }
+    .applo-mood-sad .applo-body { animation:apploDroop 3s ease-in-out infinite; }
+
+    .applo-pop-now .applo-body { animation:apploTapPop .38s cubic-bezier(.22,1.4,.36,1) !important; }
+
+    @keyframes apploFloat { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-4px); } }
+    @keyframes apploJump { 0%,100% { transform:translateY(0) scale(1,1); } 40% { transform:translateY(-9px) scale(.96,1.05); } 75% { transform:translateY(0) scale(1.04,.96); } }
+    @keyframes apploWave { 0%,100% { transform:rotate(0deg); } 25% { transform:rotate(-24deg); } 55% { transform:rotate(14deg); } 75% { transform:rotate(-16deg); } }
+    @keyframes apploBlink { 0%,92%,100% { transform:scaleY(1); } 95% { transform:scaleY(.1); } }
+    @keyframes apploNod { 0%,100% { transform:rotate(0deg) translateY(0); } 50% { transform:rotate(3deg) translateY(-2px); } }
+    @keyframes apploWobble { 0%,100% { transform:rotate(-4deg); } 50% { transform:rotate(4deg); } }
+    @keyframes apploDroop { 0%,100% { transform:translateY(2px) rotate(-2deg); } 50% { transform:translateY(4px) rotate(1deg); } }
+    @keyframes apploSparkle { 0%,100% { opacity:.35; transform:scale(.9); } 50% { opacity:1; transform:scale(1.12); } }
+    @keyframes apploAuraPulse { 0%,100% { opacity:.5; transform:scale(.95); } 50% { opacity:1; transform:scale(1.1); } }
+    @keyframes apploTapPop { 0% { transform:scale(1); } 40% { transform:scale(1.16) rotate(-6deg); } 70% { transform:scale(.95) rotate(5deg); } 100% { transform:scale(1); } }
+
+    .applo-bubble-wrap { flex:1; min-width:0; display:flex; flex-direction:column; gap:5px; }
+    .applo-bubble {
+      position:relative;
+      padding:9px 13px; border-radius:16px;
+      border-start-start-radius:5px;
+      background:rgba(255,255,255,.06);
+      border:1px solid rgba(148,197,235,.18);
+      font-size:.87rem; font-weight:800; line-height:1.55;
+      color:var(--text-primary);
+      animation:apploBubblePop .28s cubic-bezier(.22,1.2,.36,1);
+    }
+    [data-theme="light"] .applo-bubble { background:#ffffff; border-color:rgba(13,148,136,.24); }
+    @keyframes apploBubblePop { from { opacity:0; transform:scale(.94) translateY(4px); } to { opacity:1; transform:scale(1) translateY(0); } }
+    .applo-meta-row {
+      display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
+    }
+    .applo-name-tag {
+      font-size:.7rem; font-weight:900; color:var(--accent-teal);
+      display:inline-flex; align-items:center; gap:5px;
+    }
+    .applo-streak-pill {
+      display:inline-flex; align-items:center; gap:4px;
+      padding:2px 8px; border-radius:999px;
+      background:rgba(251,191,36,.18); border:1px solid rgba(251,191,36,.45);
+      color:#fbbf24; font-size:.71rem; font-weight:900;
+    }
+    [data-theme="light"] .applo-streak-pill { color:#b45309; }
+    .applo-tools { display:flex; align-items:center; gap:5px; flex-shrink:0; }
+    .applo-mini-btn {
+      width:30px; height:30px; border-radius:9px;
+      border:1px solid var(--border-subtle); background:var(--bg-input);
+      color:var(--text-secondary); display:grid; place-items:center;
+      cursor:pointer; transition:.15s;
+    }
+    .applo-mini-btn:hover { border-color:var(--accent-teal); color:var(--accent-teal); }
+    .applo-bar.collapsed .applo-bubble-wrap { display:none; }
+    .applo-bar.collapsed { width:fit-content; padding:6px 10px; gap:8px; }
+
+    /* Landing Mascot Interactive Showcase */
+    .applo-showcase {
+      border-radius:26px; padding:22px 18px; margin-top:20px;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(251,191,36,.14), transparent 55%),
+        radial-gradient(circle at 85% 80%, rgba(25,226,202,.16), transparent 55%),
+        var(--bg-surface);
+      border:1px solid rgba(25,226,202,.3);
+      box-shadow:var(--card-shadow), var(--glass-highlight);
+      display:flex; flex-direction:column; gap:14px;
+    }
+    .applo-demo-btns { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+    .applo-demo-chip {
+      padding:6px 12px; border-radius:999px;
+      border:1px solid var(--border-subtle); background:var(--bg-elevated);
+      color:var(--text-primary); font:inherit; font-size:.77rem; font-weight:800;
+      cursor:pointer; transition:.15s;
+    }
+    .applo-demo-chip:hover, .applo-demo-chip.active {
+      border-color:var(--accent-teal); background:rgba(25,226,202,.16); color:var(--accent-teal);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+    }
+  
   </style>
 </head>
 <body>
@@ -952,6 +1477,13 @@
       stop: svgIco('<rect x="5" y="5" width="14" height="14" rx="2"/>', 16),
       zoomIn: svgIco('<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/>', 16),
       zoomOut: svgIco('<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/>', 16),
+      home: svgIco('<path d="M3 9.5 12 3l9 6.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1z"/>', 18),
+      flame: svgIco('<path d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2.5 1.2-4.4 2.2-5.7-.1 1.5.8 2.7 1.8 2.7C11.4 7 11 4.5 12 2z"/>', 16),
+      volOn: svgIco('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>', 16),
+      volOff: svgIco('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>', 16),
+      bolt: svgIco('<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>', 16),
+      trophy: svgIco('<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>', 17),
+      activity: svgIco('<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>', 17),
     };
 
     const FILE_CATEGORIES = ["كتب دراسية", "مذكرات وشرح", "امتحانات سابقة", "مراجعات نهائية", "عروض تقديمية وفيديوهات"];
@@ -991,7 +1523,7 @@
       bulkSchoolId: null, bulkRows: [],
       studentStatsCache: { userId: null, points: 0, rank: "#—", loadedAt: 0 },
       aiMode: "explain", aiSubject: "عام", aiMessages: [], aiLoadedUserId: null,
-      aiQuota: { remaining: null, limit: null }, aiGeneratedMcqs: [], aiSettingsOpen: false, aiPendingFile: null, aiLoadingFile: null, aiLoadedPdf: null, aiTone: "egyptian", aiQuizCount: 5, aiQuizDiff: "medium", aiDraftPrompt: "", studentMyGradeId: "", adminStuSearch: "", adminStaffSearch: "",
+      aiQuota: { remaining: null, limit: null }, aiGeneratedMcqs: [], aiSettingsOpen: false, aiPendingFile: null, aiLoadingFile: null, aiLoadedPdf: null, aiTone: "egyptian", aiQuizCount: 5, aiQuizDiff: "medium", aiDraftPrompt: "", studentMyGradeId: "", adminStuSearch: "", adminStaffSearch: "", apploMuted: false, apploCollapsed: false,
     };
 
     function showToast(msg, isError = false) {
@@ -1622,13 +2154,18 @@
     }
 
     function renderBottomNav() {
+      const tabIco = {
+        overview: ICO.home, schools: ICO.school, global_news: ICO.bell, global_db: ICO.users, status: ICO.activity,
+        curriculum: ICO.book, exams: ICO.clipboard, community: ICO.trophy, staff: ICO.users, students: ICO.user,
+        lessons: ICO.layers, assignments: ICO.check, timetable: ICO.calendar, library: ICO.book, announcements: ICO.bell,
+      };
       let tabs = [], cur = "";
       if (STATE.route === "super_admin") { tabs = SUPER_TABS; cur = STATE.section; }
       else if (STATE.route === "school_admin") { tabs = ADMIN_TABS; cur = STATE.schoolTab; }
       else if (STATE.route === "assistant_portal") { tabs = getAssistantTabs(); cur = STATE.assistantTab; }
       else if (STATE.route === "teacher_portal") { tabs = TEACHER_TABS; cur = STATE.teacherTab; }
       else if (STATE.route === "student_portal") { tabs = STUDENT_TABS; cur = STATE.studentTab; }
-      $("bottomNav").innerHTML = tabs.map((t) => `<button type="button" class="bottom-tab ${cur === t.id ? "active" : ""}" data-btab="${t.id}">${t.ar}</button>`).join("");
+      $("bottomNav").innerHTML = tabs.map((t) => `<button type="button" class="bottom-tab ${cur === t.id ? "active" : ""}" data-btab="${t.id}">${tabIco[t.id] || ICO.spark}<span>${t.ar}</span></button>`).join("");
       $("bottomNav").querySelectorAll("[data-btab]").forEach((b) => b.addEventListener("click", () => {
         resetSubViews(); const v = b.getAttribute("data-btab");
         if (STATE.route === "super_admin") { STATE.superManagedSchool = null; STATE.section = v; }
@@ -1643,43 +2180,436 @@
     // =========================================================================
     // 0. الصفحة التعريفية الاحترافية (Landing Page)
     // =========================================================================
-    function renderLanding() {
+    // =========================================================================
+    // 0A. محرك الشخصية التفاعلية «أبلو» (Applo) — رفيق الاختبارات والتحفيز الذكي
+    // =========================================================================
+    try { STATE.apploMuted = localStorage.getItem("applix_applo_muted") === "1"; } catch (_) {}
+    let _apploAudioCtx = null;
+    const _apploLastPick = {};
+
+    const APPLO_LINES = {
+      landing_intro: [
+        "أهلًا بيك في APPLIX! أنا أبلو، رفيقك الذكي في الاختبارات والمذاكرة. اضغط على أي زر تحت وشوف تفاعلي!",
+      ],
+      start_exam: [
+        "جاهز يا بطل؟ خُد نفس عميق وركّز، وأنا معاك سؤال بسؤال لحد خط النهاية!",
+        "سمّي الله وابدأ بهدوء! كل سؤال له حل سهل لو قرأته للآخر.",
+        "بالتوفيق! نظّم وقتك، وابدأ بالأسئلة السهلة عشان تجمع ثقة ودرجات بسرعة."
+      ],
+      saved_answer: [
+        "تمام! إجابة محفوظة تلقائيًا — كمّل بنفس التركيز ده!",
+        "حلو جدًا، خطوة كمان لقدام! يلا على السؤال اللي بعده.",
+        "أمان يا بطل، اتسجّلت إجابتك — خليك واثق في نفسك!",
+        "ممتاز إنك بتجاوب بالهدوء ده — كمّل!"
+      ],
+      milestone_25: [
+        "خلصت ربع الاختبار بالفعل! إيقاعك ممتاز جدًا، كمّل على كده."
+      ],
+      milestone_50: [
+        "نص الطريق خلص خلاص! فاضل نص سهل إن شاء الله — عاش!"
+      ],
+      milestone_75: [
+        "قرّبت جدًا من خط النهاية! ركّز في الأسئلة الباقية وهتقفلها بإذن الله."
+      ],
+      last_question: [
+        "ده آخر سؤال! راجع إجاباتك بسرعة لو معاك وقت، وبعدين اضغط تسليم بثقة."
+      ],
+      jump_skip: [
+        "عادي تعدّي سؤال وترجعله بعدين — المهم ما تضيّعش وقتك عليه!"
+      ],
+      urgent_2m: [
+        "تنبيه لطيف: باقي أقل من دقيقتين! لو فيه أسئلة فاضية، راجعها دلوقتي بهدوء."
+      ],
+      urgent_1m: [
+        "باقي أقل من دقيقة واحدة! اختار إجابات الأسئلة المتبقية عشان ما يضيعش عليك أي سؤال."
+      ],
+      finish_perfect: [
+        "الدرجة النهائية! أداء أسطوري بكل معنى الكلمة — تستاهل ألف تحية!"
+      ],
+      finish_high: [
+        "عاش جدًا يا بطل! نتيجة ممتازة وتفرّح — بص على المراجعة عشان تقفّل 100% المرة الجاية."
+      ],
+      finish_mid: [
+        "مجهود كويس! عندك أساس حلو، والمراجعة اللي تحت هتخلّيك أقوى بكتير في الامتحان الجاي."
+      ],
+      finish_low: [
+        "ولا تزعل أبدًا، كلنا بنتعلّم من الأخطاء! افتح التفسير تحت وافهم الفكرة واحدة واحدة وهتعوّضها بسهولة."
+      ],
+      quiz_start: [
+        "تحدّي جديد! اختار الإجابة الصح وهشجّعك مع كل خطوة."
+      ],
+      quiz_correct: [
+        "عاش! إجابة صح من أول مرة!",
+        "يا سلام عليك! دماغك شغّالة زي الفل!",
+        "صح يا بطل! كمّل بنفس الفورمة دي!",
+        "ممتاز! المعلومة ثبتت خلاص."
+      ],
+      quiz_streak: [
+        "الله أكبر! إجابات صح ورا بعض — إنت في الفورمة العالية!",
+        "متتالية نارية! كمّل عشان تكسر رقمك القياسي!",
+        "تركيز عالي جدًا! ولا غلطة في آخر أسئلة!"
+      ],
+      quiz_wrong: [
+        "ولا يهمك خالص! اقرأ التفسير السريع ده وهتلقطها فورًا.",
+        "قريب جدًا! الغلطة هنا بتثبّت الصح في دماغك عشان ما تغلطش في الامتحان.",
+        "بسيطة! ركّز في المعلومة اللي تحت وكمّل السؤال اللي بعده."
+      ],
+      tap_cheer: [
+        "أنت قدّها وقدود! استمر خطوة بخطوة وهتوصل.",
+        "كل دقيقة مذاكرة النهارده بتوفّر عليك توتر بكرة!",
+        "خذ رشفة مية، ركّز، وإنت هتكسب التحدّي ده!",
+        "أنا مبرمج إني أشجّعك في كل سؤال — يلا نكمّل!"
+      ],
+      home_welcome: [
+        "جاهز نتعلّم حاجة جديدة النهارده؟ اختار اختبارًا أو اسألني في المعلم الذكي!",
+        "خطوة صغيرة كل يوم بتعمل فرق كبير في درجاتك — يلا نبدأ!"
+      ]
+    };
+
+    function pickApploLine(key) {
+      const list = APPLO_LINES[key] || APPLO_LINES.tap_cheer;
+      if (list.length === 1) return list[0];
+      let idx = Math.floor(Math.random() * list.length);
+      if (idx === _apploLastPick[key]) idx = (idx + 1) % list.length;
+      _apploLastPick[key] = idx;
+      return list[idx];
+    }
+
+    function playApploSfx(type = "tap") {
+      if (STATE.apploMuted) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!_apploAudioCtx) _apploAudioCtx = new AC();
+        if (_apploAudioCtx.state === "suspended") _apploAudioCtx.resume();
+        const now = _apploAudioCtx.currentTime;
+        const tone = (freq, start, dur, vol = 0.08, wave = "sine") => {
+          const osc = _apploAudioCtx.createOscillator();
+          const gain = _apploAudioCtx.createGain();
+          osc.type = wave;
+          osc.frequency.setValueAtTime(freq, now + start);
+          gain.gain.setValueAtTime(0.0001, now + start);
+          gain.gain.exponentialRampToValueAtTime(vol, now + start + 0.018);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
+          osc.connect(gain); gain.connect(_apploAudioCtx.destination);
+          osc.start(now + start); osc.stop(now + start + dur + 0.02);
+        };
+        if (type === "tap") { tone(520, 0, 0.09, 0.055, "triangle"); tone(680, 0.05, 0.08, 0.04, "sine"); }
+        else if (type === "correct") { tone(523.25, 0, 0.14, 0.08, "triangle"); tone(659.25, 0.1, 0.22, 0.09, "sine"); }
+        else if (type === "streak") { tone(523.25, 0, 0.12, 0.08, "triangle"); tone(659.25, 0.09, 0.14, 0.08, "triangle"); tone(783.99, 0.18, 0.26, 0.1, "sine"); }
+        else if (type === "wrong") { tone(290, 0, 0.14, 0.055, "sine"); tone(235, 0.11, 0.2, 0.045, "sine"); }
+        else if (type === "urgent") { tone(740, 0, 0.09, 0.045, "square"); tone(740, 0.13, 0.09, 0.045, "square"); }
+        else if (type === "finish") {
+          tone(523.25, 0, 0.16, 0.09, "triangle");
+          tone(659.25, 0.11, 0.16, 0.09, "triangle");
+          tone(783.99, 0.22, 0.18, 0.09, "triangle");
+          tone(1046.5, 0.34, 0.42, 0.11, "sine");
+        }
+      } catch (_) {}
+    }
+
+    function fireApploConfetti(power = 70) {
+      try {
+        const cv = document.createElement("canvas");
+        cv.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:200;";
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cv.width = Math.round(window.innerWidth * dpr);
+        cv.height = Math.round(window.innerHeight * dpr);
+        document.body.appendChild(cv);
+        const ctx = cv.getContext("2d");
+        ctx.scale(dpr, dpr);
+        const W = window.innerWidth, H = window.innerHeight;
+        const colors = ["#19e2ca", "#2593ff", "#fbbf24", "#10b981", "#a78bfa", "#f87171", "#f8fafc"];
+        const pieces = Array.from({ length: power }, () => ({
+          x: W * (0.25 + Math.random() * 0.5),
+          y: H * (0.28 + Math.random() * 0.12),
+          vx: (Math.random() - 0.5) * 11,
+          vy: -(6 + Math.random() * 9),
+          g: 0.28 + Math.random() * 0.12,
+          s: 6 + Math.random() * 6,
+          r: Math.random() * Math.PI * 2,
+          vr: (Math.random() - 0.5) * 0.22,
+          c: colors[Math.floor(Math.random() * colors.length)],
+          a: 1,
+        }));
+        let frame = 0;
+        const tick = () => {
+          frame++;
+          ctx.clearRect(0, 0, W, H);
+          let alive = 0;
+          for (const p of pieces) {
+            p.vy += p.g; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+            if (frame > 55) p.a = Math.max(0, p.a - 0.025);
+            if (p.a > 0 && p.y < H + 30) {
+              alive++;
+              ctx.save();
+              ctx.globalAlpha = p.a;
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.r);
+              ctx.fillStyle = p.c;
+              ctx.fillRect(-p.s / 2, -p.s / 3, p.s, p.s * 0.6);
+              ctx.restore();
+            }
+          }
+          if (alive > 0 && frame < 140) requestAnimationFrame(tick);
+          else cv.remove();
+        };
+        requestAnimationFrame(tick);
+      } catch (_) {}
+    }
+
+    function getApploSvg(mood = "idle", size = 56) {
+      const m = mood || "idle";
+      const isJoy = m === "cheer" || m === "proud" || m === "streak";
+      const isUrg = m === "urgent";
+      const isThink = m === "think";
+      const isEnc = m === "encourage";
+      const isSad = m === "sad";
+      const gid = "apG_" + Math.random().toString(36).slice(2, 7);
+
+      const eyes = isJoy
+        ? `<path d="M35 48 Q40 41 45 48" stroke="#19e2ca" stroke-width="3.4" stroke-linecap="round" fill="none"/><path d="M55 48 Q60 41 65 48" stroke="#19e2ca" stroke-width="3.4" stroke-linecap="round" fill="none"/>`
+        : isUrg
+        ? `<circle cx="40" cy="46" r="5.5" fill="#fbbf24"/><circle cx="60" cy="46" r="5.5" fill="#fbbf24"/><circle cx="41" cy="45" r="2.2" fill="#061326"/><circle cx="61" cy="45" r="2.2" fill="#061326"/>`
+        : isThink
+        ? `<circle cx="41" cy="45" r="4" fill="#19e2ca"/><circle cx="61" cy="45" r="4" fill="#19e2ca"/><line x1="34" y1="38" x2="45" y2="39" stroke="#7dd3fc" stroke-width="2.2" stroke-linecap="round"/><line x1="55" y1="37" x2="66" y2="35" stroke="#7dd3fc" stroke-width="2.2" stroke-linecap="round"/>`
+        : isSad
+        ? `<circle cx="40" cy="48" r="3.8" fill="#60b2ff"/><circle cx="60" cy="48" r="3.8" fill="#60b2ff"/><line x1="34" y1="41" x2="44" y2="38" stroke="#60b2ff" stroke-width="2.2" stroke-linecap="round"/><line x1="66" y1="41" x2="56" y2="38" stroke="#60b2ff" stroke-width="2.2" stroke-linecap="round"/>`
+        : `<circle cx="40" cy="46" r="4.6" fill="#19e2ca"/><circle cx="60" cy="46" r="4.6" fill="#19e2ca"/><circle cx="41.6" cy="44.4" r="1.7" fill="#ffffff"/><circle cx="61.6" cy="44.4" r="1.7" fill="#ffffff"/>`;
+
+      const mouth = isJoy
+        ? `<path d="M41 55 Q50 65 59 55 Z" fill="#19e2ca"/><path d="M44 58 Q50 63 56 58" fill="#ffffff" opacity=".45"/>`
+        : isUrg
+        ? `<ellipse cx="50" cy="58" rx="4.5" ry="5.5" fill="none" stroke="#fbbf24" stroke-width="2.6"/>`
+        : isThink
+        ? `<line x1="45" y1="57" x2="56" y2="56" stroke="#7dd3fc" stroke-width="2.6" stroke-linecap="round"/>`
+        : isSad
+        ? `<path d="M43 59 Q50 54 57 59" stroke="#60b2ff" stroke-width="2.6" stroke-linecap="round" fill="none"/>`
+        : isEnc
+        ? `<path d="M42 55 Q50 62 58 55" stroke="#34d399" stroke-width="2.8" stroke-linecap="round" fill="none"/>`
+        : `<path d="M42 55 Q50 61 58 55" stroke="#19e2ca" stroke-width="2.8" stroke-linecap="round" fill="none"/>`;
+
+      const antColor = isUrg ? "#ef4444" : (m === "streak" || m === "proud") ? "#fbbf24" : "#19e2ca";
+      const extras = m === "proud"
+        ? `<g class="applo-sparkles"><polygon points="50,6 28,17 50,24 72,17" fill="#0f294a" stroke="#fbbf24" stroke-width="1.8"/><circle cx="50" cy="14" r="2.2" fill="#fbbf24"/><path d="M70 18 L73 27" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/></g>`
+        : m === "streak"
+        ? `<g class="applo-aura"><circle cx="50" cy="50" r="44" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="6 5" opacity=".75"/></g><g class="applo-sparkles"><polygon points="15,24 18,31 25,33 18,35 15,42 12,35 5,33 12,31" fill="#fbbf24"/><polygon points="86,18 88,23 93,25 88,27 86,32 84,27 79,25 84,23" fill="#19e2ca"/></g>`
+        : m === "cheer"
+        ? `<g class="applo-sparkles"><polygon points="16,20 19,26 25,28 19,30 16,36 13,30 7,28 13,26" fill="#fbbf24"/><polygon points="84,18 87,24 93,26 87,28 84,34 81,28 75,26 81,24" fill="#19e2ca"/></g>`
+        : m === "think"
+        ? `<g class="applo-dots"><circle cx="80" cy="24" r="3" fill="#7dd3fc"/><circle cx="88" cy="16" r="4.5" fill="#19e2ca"/></g>`
+        : m === "urgent"
+        ? `<g class="applo-sparkles"><rect x="81" y="13" width="5" height="13" rx="2.5" fill="#ef4444"/><circle cx="83.5" cy="31" r="2.6" fill="#ef4444"/></g>`
+        : "";
+
+      return `<svg class="applo-svg applo-mood-${esc(m)}" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">
+        <defs>
+          <linearGradient id="${gid}B" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#19e2ca"/><stop offset="52%" stop-color="#1a8cff"/><stop offset="100%" stop-color="#5b4eff"/>
+          </linearGradient>
+          <linearGradient id="${gid}V" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#071528"/><stop offset="100%" stop-color="#0d2948"/>
+          </linearGradient>
+        </defs>
+        ${extras}
+        <g class="applo-body">
+          <line x1="50" y1="22" x2="50" y2="11" stroke="${antColor}" stroke-width="3.2" stroke-linecap="round"/>
+          <circle class="applo-ant-orb" cx="50" cy="10" r="5" fill="${antColor}"/>
+          <rect x="13" y="42" width="11" height="18" rx="5.5" fill="#1678e6" stroke="#19e2ca" stroke-width="1.6"/>
+          <rect x="76" y="42" width="11" height="18" rx="5.5" fill="#1678e6" stroke="#19e2ca" stroke-width="1.6"/>
+          <g class="applo-arm-l"><ellipse cx="21" cy="68" rx="7" ry="12" transform="rotate(22 21 68)" fill="url(#${gid}B)"/></g>
+          <g class="applo-arm-r"><ellipse cx="79" cy="68" rx="7" ry="12" transform="rotate(-22 79 68)" fill="url(#${gid}B)"/></g>
+          <rect x="26" y="64" width="48" height="25" rx="12" fill="url(#${gid}B)"/>
+          <circle cx="50" cy="77" r="6" fill="rgba(255,255,255,.22)"/><circle cx="50" cy="77" r="3" fill="#19e2ca"/>
+          <rect x="19" y="21" width="62" height="48" rx="22" fill="url(#${gid}B)" stroke="rgba(255,255,255,.25)" stroke-width="1.5"/>
+          <rect x="26" y="30" width="48" height="33" rx="14" fill="url(#${gid}V)" stroke="rgba(25,226,202,.42)" stroke-width="1.4"/>
+          <circle cx="33" cy="54" r="3.2" fill="#f472b6" opacity=".48"/>
+          <circle cx="67" cy="54" r="3.2" fill="#f472b6" opacity=".48"/>
+          <g class="applo-eyes">${eyes}</g>
+          ${mouth}
+        </g>
+      </svg>`;
+    }
+
+    function renderApploBarHtml({ id = "apploCoachBar", mood = "idle", text = "", streak = 0, compact = false, showTools = true }) {
+      const sz = compact ? 50 : 62;
+      const lbl = mood === "streak" ? "أبلو · نار!" : mood === "proud" ? "أبلو · فخور بيك!" : mood === "urgent" ? "أبلو · الوقت!" : "أبلو · رفيقك الذكي";
+      return `<div class="applo-bar mood-${esc(mood)} ${STATE.apploCollapsed && compact ? "collapsed" : ""}" id="${esc(id)}" data-applo-mood="${esc(mood)}" data-compact="${compact ? "1" : "0"}">
+        <button type="button" class="applo-avatar-btn" data-applo-tap="${esc(id)}" title="اضغط على أبلو للتشجيع">${getApploSvg(mood, sz)}</button>
+        <div class="applo-bubble-wrap">
+          <div class="applo-bubble" id="${esc(id)}Text">${esc(text)}</div>
+          <div class="applo-meta-row">
+            <span class="applo-name-tag">${ICO.spark} ${lbl}</span>
+            ${streak >= 2 ? `<span class="applo-streak-pill">${ICO.flame} ${streak} صح ورا بعض</span>` : ""}
+          </div>
+        </div>
+        ${showTools ? `<div class="applo-tools">
+          <button type="button" class="applo-mini-btn" data-applo-mute="${esc(id)}" title="${STATE.apploMuted ? "تشغيل الصوت" : "كتم الصوت"}">${STATE.apploMuted ? ICO.volOff : ICO.volOn}</button>
+          ${compact ? `<button type="button" class="applo-mini-btn" data-applo-fold="${esc(id)}" title="${STATE.apploCollapsed ? "إظهار رسالة أبلو" : "تصغير أبلو"}">${STATE.apploCollapsed ? "+" : "—"}</button>` : ""}
+        </div>` : ""}
+      </div>`;
+    }
+
+    function bindApploBar(id = "apploCoachBar", customTapFn = null) {
+      const bar = $(id);
+      if (!bar) return;
+      const tapBtn = bar.querySelector(`[data-applo-tap="${id}"]`);
+      const muteBtn = bar.querySelector(`[data-applo-mute="${id}"]`);
+      const foldBtn = bar.querySelector(`[data-applo-fold="${id}"]`);
+      if (tapBtn) {
+        tapBtn.addEventListener("click", () => {
+          const svg = tapBtn.querySelector(".applo-svg");
+          if (svg) {
+            svg.classList.remove("applo-pop-now");
+            void svg.offsetWidth;
+            svg.classList.add("applo-pop-now");
+          }
+          playApploSfx("tap");
+          if (typeof customTapFn === "function") customTapFn();
+          else updateApploBar(id, "cheer", pickApploLine("tap_cheer"));
+        });
+      }
+      if (muteBtn) {
+        muteBtn.addEventListener("click", () => {
+          STATE.apploMuted = !STATE.apploMuted;
+          try { localStorage.setItem("applix_applo_muted", STATE.apploMuted ? "1" : "0"); } catch (_) {}
+          muteBtn.innerHTML = STATE.apploMuted ? ICO.volOff : ICO.volOn;
+          muteBtn.title = STATE.apploMuted ? "تشغيل الصوت" : "كتم الصوت";
+          if (!STATE.apploMuted) playApploSfx("tap");
+          showToast(STATE.apploMuted ? "تم كتم أصوات أبلو." : "تم تشغيل أصوات أبلو.");
+        });
+      }
+      if (foldBtn) {
+        foldBtn.addEventListener("click", () => {
+          STATE.apploCollapsed = !STATE.apploCollapsed;
+          bar.classList.toggle("collapsed", STATE.apploCollapsed);
+          foldBtn.textContent = STATE.apploCollapsed ? "+" : "—";
+        });
+      }
+    }
+
+    function updateApploBar(id, mood, text, streak = null) {
+      const bar = $(id);
+      if (!bar) return;
+      bar.className = `applo-bar mood-${mood} ${STATE.apploCollapsed && bar.dataset.compact === "1" ? "collapsed" : ""}`;
+      bar.setAttribute("data-applo-mood", mood);
+      const tapBtn = bar.querySelector(`[data-applo-tap="${id}"]`);
+      if (tapBtn) tapBtn.innerHTML = getApploSvg(mood, bar.dataset.compact === "1" ? 50 : 62);
+      const txtEl = $(`${id}Text`);
+      if (txtEl && text) {
+        txtEl.style.animation = "none";
+        void txtEl.offsetWidth;
+        txtEl.style.animation = "";
+        txtEl.textContent = text;
+      }
+      const tag = bar.querySelector(".applo-name-tag");
+      if (tag) {
+        const lbl = mood === "streak" ? "أبلو · نار!" : mood === "proud" ? "أبلو · فخور بيك!" : mood === "urgent" ? "أبلو · الوقت!" : "أبلو · رفيقك الذكي";
+        tag.innerHTML = `${ICO.spark} ${lbl}`;
+      }
+      if (streak !== null) {
+        const row = bar.querySelector(".applo-meta-row");
+        if (row) {
+          const oldPill = row.querySelector(".applo-streak-pill");
+          if (oldPill) oldPill.remove();
+          if (streak >= 2) row.insertAdjacentHTML("beforeend", `<span class="applo-streak-pill">${ICO.flame} ${streak} صح ورا بعض</span>`);
+        }
+      }
+    }
+
+        function renderLanding() {
       const schoolsCount = STATE.schools.filter((s) => s.status === "active").length || 1;
       $("mainView").innerHTML = `
-        <section class="landing-hero">
-          <div class="ax-orbit-stage">
+        <section class="landing-hero-v2 reveal-up">
+          <div class="landing-badge-row">
+            <span class="hero-live-chip"><span class="dot-live"></span>الجيل الجديد من منصات التعليم التطبيقي</span>
+          </div>
+          <div class="ax-orbit-stage-v2">
             <div class="orbit-ring"></div>
             <div class="orbit-ring-inner"></div>
-            <div class="ax-core">${DEFAULT_APPLIX_SVG.replace('width="24" height="24"', 'width="60" height="60"')}</div>
+            <div class="orbit-chip c1">${ICO.trophy}</div>
+            <div class="orbit-chip c2">${ICO.spark}</div>
+            <div class="orbit-chip c3">${ICO.mic}</div>
+            <div class="ax-core">${DEFAULT_APPLIX_SVG.replace('width="24" height="24"', 'width="58" height="58"')}</div>
           </div>
-          <span class="chip chip-teal">منظومة إدارة مدارس التكنولوجيا التطبيقية</span>
-          <h1 class="hero-title">منصة <span class="gradient-text en-font">APPLIX</span> الذكية للتعليم التطبيقي</h1>
+          <h1 class="hero-title-v2">تعلّم بذكاء مع منصة <span class="gradient-text-v2 en-font">APPLIX</span></h1>
           <p class="hero-desc">
-            بيئة رقمية موحّدة تجمع المدارس والطلاب والمدرسين والإدارة في منصة واحدة بهوية مخصصة لكل مدرسة،
-            مع إدارة ذكية للمناهج والاختبارات الآمنة، توليد الحسابات الجماعي، ونظام التميز ولوحة الشرف.
+            تجربة تعليمية متكاملة بواجهة عصرية تجمع المناهج، الاختبارات الآمنة بمدرّب تفاعلي يشجّعك،
+            المعلم الذكي بالعامية المصرية، بطاقات المراجعة، والبودكاست التعليمي — بهوية مخصصة لكل مدرسة.
           </p>
           <div class="hero-cta">
-            <button type="button" class="btn btn-primary" id="landingGoLoginBtn">دخول بوابة المدارس</button>
+            <button type="button" class="btn btn-primary" id="landingGoLoginBtn">${ICO.bolt} دخول بوابة المدارس</button>
           </div>
         </section>
 
-        <div class="stats-grid" style="margin:18px 0 22px;">
-          <div class="stat-card"><div><div class="stat-val" style="color:var(--accent-teal);">100%</div><div class="stat-lbl">هوية مخصصة لكل مدرسة</div></div></div>
-          <div class="stat-card"><div><div class="stat-val">${schoolsCount}+</div><div class="stat-lbl">مدارس متصلة</div></div></div>
-          <div class="stat-card"><div><div class="stat-val">3×3</div><div class="stat-lbl">استيراد وتصدير Excel/Word/PDF</div></div></div>
-          <div class="stat-card"><div><div class="stat-val en-font">PWA</div><div class="stat-lbl">تطبيق موبايل سريع ومستقل</div></div></div>
+        <div class="stats-grid reveal-up" style="margin-bottom:18px;animation-delay:.06s;">
+          <div class="stat-card"><div><div class="stat-val" style="color:var(--accent-teal);">100%</div><div class="stat-lbl">هوية مخصصة لكل مدرسة</div></div><div class="bento-ico" style="width:40px;height:40px;">${ICO.school}</div></div>
+          <div class="stat-card"><div><div class="stat-val">${schoolsCount}+</div><div class="stat-lbl">مدارس متصلة</div></div><div class="bento-ico blue" style="width:40px;height:40px;">${ICO.users}</div></div>
+          <div class="stat-card"><div><div class="stat-val">AI+</div><div class="stat-lbl">معلم ذكي وبودكاست</div></div><div class="bento-ico violet" style="width:40px;height:40px;">${ICO.spark}</div></div>
+          <div class="stat-card"><div><div class="stat-val en-font">PWA</div><div class="stat-lbl">سريع ومثبّت على موبايلك</div></div><div class="bento-ico gold" style="width:40px;height:40px;">${ICO.bolt}</div></div>
         </div>
 
-        <div class="grid-3">
-          <article class="feature-card"><div class="feature-ico">${ICO.school}</div><h3>هوية مزدوجة ذكية</h3><p>شعار APPLIX ثابت في الشريط العلوي، وشعار مدرستك يتألق داخل الحلقات الدوّارة بتكيّف تلقائي للدائري والمربع بدون قص.</p></article>
-          <article class="feature-card"><div class="feature-ico">${ICO.layers}</div><h3>توليد الحسابات الجماعي</h3><p>ارفع كشف الطلاب بصيغة Excel أو Word أو PDF، والمنصة تولّد الـ ID وكلمات المرور وتصدّرها فورًا بنفس الصيغ الثلاث.</p></article>
-          <article class="feature-card"><div class="feature-ico">${ICO.user}</div><h3>ملف شخصي موحّد للجميع</h3><p>تحكم كامل لكل طالب ومدرس ومدير وسوبر أدمن في صورته الشخصية، اسمه بالإنجليزية، وتغيير كلمة مروره بأمان.</p></article>
-          <article class="feature-card"><div class="feature-ico">${ICO.shield}</div><h3>اختبارات محمية وعزل كامل</h3><p>تصحيح خادمي آمن للاختبارات، خلط تلقائي للأسئلة، وحماية كاملة لبيانات كل مدرسة بسياسات RLS.</p></article>
-          <article class="feature-card"><div class="feature-ico">${ICO.award}</div><h3>نظام التميز ولوحة الشرف</h3><p>احتساب تلقائي لنقاط التفوق، شارات تكريم، ومعرض مشروعات تطبيقي يعرض إبداعات الطلاب.</p></article>
-          <article class="feature-card"><div class="feature-ico">${ICO.spark}</div><h3>مساعد APPLIX الذكي (AI)</h3><p>معلّم ذكي يشرح الدروس التخصصية للطلاب خطوة بخطوة، ومولّد اختبارات MCQ ذكي للمدرسين بضغطة زر.</p></article>
+        <section class="applo-showcase reveal-up" style="margin-bottom:18px;animation-delay:.1s;">
+          <div class="row-between">
+            <div>
+              <span class="chip chip-teal" style="margin-bottom:6px;">جديد في APPLIX</span>
+              <h2 style="margin:0;font-size:1.25rem;font-weight:900;">قابل «أبلو» — رفيقك التحفيزي داخل الاختبارات!</h2>
+              <div class="text-xs muted">يتفاعل معاك خطوة بخطوة، يشجّعك في الأسئلة، يحسب المتتاليات، ويحتفل معاك بالنتيجة.</div>
+            </div>
+          </div>
+          ${renderApploBarHtml({ id: "landingApplo", mood: "idle", text: pickApploLine("landing_intro"), streak: 3, compact: false, showTools: true })}
+          <div class="applo-demo-btns">
+            <button type="button" class="applo-demo-chip active" data-applo-demo="cheer">جاوبت صح</button>
+            <button type="button" class="applo-demo-chip" data-applo-demo="streak">3 صح ورا بعض</button>
+            <button type="button" class="applo-demo-chip" data-applo-demo="think">بفكّر في السؤال</button>
+            <button type="button" class="applo-demo-chip" data-applo-demo="urgent">الوقت بيخلص</button>
+            <button type="button" class="applo-demo-chip" data-applo-demo="proud">خلّصت الامتحان</button>
+          </div>
+        </section>
+
+        <div class="bento-grid reveal-up" style="animation-delay:.14s;">
+          <article class="bento-card spotlight bento-span-2">
+            <div class="bento-ico">${ICO.spark}</div>
+            <h3>استوديو المعلم الذكي — شرح مصري + بطاقات + ورقة ليلة الامتحان</h3>
+            <p>ارفع أي درس أو PDF وخد شرح مبسّط بالمصري مع جداول مقارنة، اختبارات تفاعلية بتفسيرات فورية، بطاقات تقليب ذكية (Flashcards)، ورقة مراجعة ليلة الامتحان قابلة للتحميل PDF، وبودكاست صوتي.</p>
+          </article>
+          <article class="bento-card">
+            <div class="bento-ico gold">${ICO.trophy}</div>
+            <h3>نظام التميز ولوحة الشرف</h3>
+            <p>نقاط تلقائية عند حل الاختبارات وتسليم الواجبات ونشر المشروعات مع شارات تكريم.</p>
+          </article>
+          <article class="bento-card">
+            <div class="bento-ico blue">${ICO.shield}</div>
+            <h3>اختبارات آمنة ومراجعة تلقائية</h3>
+            <p>تصحيح خادمي محمي، خلط أسئلة تلقائي، وإظهار الأخطاء والإجابة الصحيحة والتفسير فور إعلان النتيجة.</p>
+          </article>
+          <article class="bento-card">
+            <div class="bento-ico violet">${ICO.layers}</div>
+            <h3>توليد الحسابات الجماعي</h3>
+            <p>ارفع كشف الطلاب بصيغة Excel أو Word أو PDF وصدّر بطاقات الدخول فورًا بنفس الصيغ.</p>
+          </article>
+          <article class="bento-card">
+            <div class="bento-ico">${ICO.school}</div>
+            <h3>هوية مخصصة لكل مدرسة</h3>
+            <p>شعار مدرستك داخل الحلقات الدوّارة بتكيّف تلقائي للدائري والمربع بدون قص أو تشويه.</p>
+          </article>
         </div>`;
 
       $("landingGoLoginBtn").addEventListener("click", () => { STATE.route = "login"; render(); });
+      bindApploBar("landingApplo", () => {
+        playApploSfx("correct");
+        updateApploBar("landingApplo", "cheer", pickApploLine("tap_cheer"), 3);
+      });
+      document.querySelectorAll("[data-applo-demo]").forEach((btn) => btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-applo-demo]").forEach((x) => x.classList.remove("active"));
+        btn.classList.add("active");
+        const m = btn.getAttribute("data-applo-demo");
+        if (m === "cheer") { playApploSfx("correct"); updateApploBar("landingApplo", "cheer", pickApploLine("quiz_correct"), 2); }
+        else if (m === "streak") { playApploSfx("streak"); fireApploConfetti(32); updateApploBar("landingApplo", "streak", pickApploLine("quiz_streak"), 5); }
+        else if (m === "think") { playApploSfx("tap"); updateApploBar("landingApplo", "think", "خُد وقتك وفكّر كويس... أنا متأكد إنك عارف الفكرة!", 0); }
+        else if (m === "urgent") { playApploSfx("urgent"); updateApploBar("landingApplo", "urgent", pickApploLine("urgent_1m"), 0); }
+        else if (m === "proud") { playApploSfx("finish"); fireApploConfetti(68); updateApploBar("landingApplo", "proud", pickApploLine("finish_perfect"), 5); }
+      }));
     }
 
     // =========================================================================
@@ -1687,8 +2617,8 @@
     // =========================================================================
     function renderLogin() {
       const isSuper = isSuperAdminRoute();
-      $("mainView").innerHTML = `<div class="auth-box"><section class="card ${isSuper ? "card-gold" : ""} stack" style="${isSuper ? "" : "border-color:var(--accent-teal-border);"}">
-        <div style="text-align:center;">
+      $("mainView").innerHTML = `<div class="auth-box reveal-up"><section class="card auth-spotlight ${isSuper ? "card-gold" : ""} stack" style="${isSuper ? "" : "border-color:var(--accent-teal-border);"}">
+        <div style="text-align:center;"><div class="auth-emblem-mini">${DEFAULT_APPLIX_SVG.replace('width="24" height="24"', 'width="36" height="36"')}</div>
           <span class="chip ${isSuper ? "chip-warn" : "chip-teal"}" style="margin-bottom:8px;">${isSuper ? "بوابة السوبر أدمن الخاصة" : "بوابة المدارس (طلاب / مدرسون / إدارة)"}</span>
           <h1 style="margin:0;font-size:1.45rem;font-weight:900;">تسجيل الدخول — APPLIX</h1>
           <div class="text-xs muted">${isSuper ? "أدخل البريد الإداري وكلمة المرور" : "أدخل الـ ID وكلمة المرور للدخول مباشرة إلى مدرستك"}</div>
@@ -2215,15 +3145,20 @@
     async function callApplixAI(payload) {
       const { data: { session } } = await sb.auth.getSession();
       if (!session) throw new Error("انتهت الجلسة، يرجى تسجيل الدخول مرة أخرى.");
-      const res = await fetch(`${SUPABASE_URL}/functions/v1/${AI_FUNCTION_NAME}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-          apikey: SUPABASE_PUBLISHABLE_KEY,
-        },
-        body: JSON.stringify(payload),
-      });
+      let res;
+      try {
+        res = await fetch(`${SUPABASE_URL}/functions/v1/${AI_FUNCTION_NAME}`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.access_token}`,
+            apikey: SUPABASE_PUBLISHABLE_KEY,
+          },
+          body: JSON.stringify(payload),
+        });
+      } catch (_) {
+        throw new Error("انقطع الاتصال بالخادم أو استغرق الطلب وقتًا طويلًا — تأكد من الإنترنت وأعد المحاولة.");
+      }
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (res.status === 404) {
@@ -2464,7 +3399,7 @@
       const hasAudio = Boolean(msg.audioUrl);
       const isMp3 = String(msg.audioMime || "").includes("mpeg") || msg.ttsProvider === "elevenlabs";
       const dlExt = isMp3 ? "mp3" : "wav";
-      const provBadge = msg.ttsProvider === "elevenlabs" ? "صوت مصري (ElevenLabs) ✓" : hasAudio ? "صوت جاهز ✓" : "النص الحواري محفوظ";
+      const provBadge = hasAudio ? (msg.ttsProvider === "elevenlabs" ? "صوت مصري (ElevenLabs) ✓" : "صوت جاهز (Gemini) ✓") : "النص الحواري محفوظ";
       return `<div class="ai-studio-card" data-podcast-idx="${msgIdx}">
         <div class="studio-head">
           <span class="studio-badge">${ICO.mic} بودكاست APPLIX المصري</span>
@@ -2481,10 +3416,13 @@
             <button type="button" class="btn btn-outline btn-sm mono" data-pod-speed="${msgIdx}">السرعة: 1x</button>
             <a class="btn btn-teal btn-sm" href="${esc(msg.audioUrl)}" download="APPLIX-Podcast-${msgIdx + 1}.${dlExt}" style="text-decoration:none;">${ICO.download} تحميل الحلقة (.${dlExt})</a>
           </div>
+          ${msg.fallbackReason ? `<div class="text-xs muted" style="font-size:.7rem;">تم التحوّل تلقائيًا لصوت Gemini بسبب: ${esc(msg.fallbackReason)}</div>` : ""}
         </div>` : `
         <div class="podcast-audio-box">
-          ${msg.audioError ? `<div class="text-xs" style="color:#fca5a5;">ملاحظة الصوت: ${esc(msg.audioError)}</div>` : `<div class="text-xs muted">تم تحميل نص الحلقة من السجل — اضغط لتوليد الصوت المصري للاستماع أو التحميل.</div>`}
-          <button type="button" class="btn btn-teal btn-sm" data-pod-regen="${msgIdx}">${ICO.mic} توليد الصوت المصري الآن</button>
+          ${msg.audioLoading
+            ? `<div class="row" style="justify-content:space-between;"><span class="text-xs" style="color:var(--accent-teal);font-weight:800;">جارٍ تسجيل الصوت المصري الآن...</span><div class="ai-typing"><span></span><span></span><span></span></div></div>`
+            : `${msg.audioError ? `<div class="text-xs" style="color:#fca5a5;">ملاحظة الصوت: ${esc(msg.audioError)}</div>` : `<div class="text-xs muted">تم تحميل نص الحلقة من السجل — اضغط لتوليد الصوت المصري للاستماع أو التحميل.</div>`}
+               <button type="button" class="btn btn-teal btn-sm" data-pod-regen="${msgIdx}">${ICO.mic} توليد الصوت المصري الآن</button>`}
         </div>`}
         <details>
           <summary class="text-xs" style="cursor:pointer;font-weight:800;color:var(--accent-teal);">عرض النص الحواري للحلقة (${turns.length} فقرات)</summary>
@@ -2502,6 +3440,7 @@
       const quiz = msg.quiz || {};
       const qs = Array.isArray(quiz.questions) ? quiz.questions : [];
       if (!msg.quizAnswers) msg.quizAnswers = {};
+      if (!Array.isArray(msg.quizOrder)) msg.quizOrder = [];
       const ansCount = Object.keys(msg.quizAnswers).length;
       let correctCount = 0;
       const wrongQs = [];
@@ -2509,14 +3448,38 @@
         if (msg.quizAnswers[qi] === q.correct_index) correctCount += 1;
         else if (typeof msg.quizAnswers[qi] === "number") wrongQs.push({ q, chosen: msg.quizAnswers[qi] });
       });
+      let streak = 0;
+      for (let k = msg.quizOrder.length - 1; k >= 0; k--) {
+        const qi = msg.quizOrder[k];
+        if (msg.quizAnswers[qi] === qs[qi]?.correct_index) streak++;
+        else break;
+      }
       const done = qs.length > 0 && ansCount === qs.length;
+      const pctDone = qs.length ? Math.round((correctCount / qs.length) * 100) : 0;
+      let apploMood = "think", apploText = msg.apploNote || pickApploLine("quiz_start");
+      if (done) {
+        if (pctDone === 100) { apploMood = "proud"; apploText = pickApploLine("finish_perfect"); }
+        else if (pctDone >= 75) { apploMood = "cheer"; apploText = pickApploLine("finish_high"); }
+        else if (pctDone >= 50) { apploMood = "encourage"; apploText = pickApploLine("finish_mid"); }
+        else { apploMood = "encourage"; apploText = pickApploLine("finish_low"); }
+      } else if (ansCount > 0) {
+        const lastQi = msg.quizOrder[msg.quizOrder.length - 1];
+        const lastRight = msg.quizAnswers[lastQi] === qs[lastQi]?.correct_index;
+        if (lastRight && streak >= 3) { apploMood = "streak"; }
+        else if (lastRight) { apploMood = "cheer"; }
+        else { apploMood = "encourage"; }
+      }
 
       return `<div class="ai-studio-card" data-aiquiz-idx="${msgIdx}">
         <div class="studio-head">
           <span class="studio-badge">${ICO.clipboard} اختبار تفاعلي فوري — APPLIX AI</span>
-          <span class="chip ${done ? (correctCount >= Math.ceil(qs.length / 2) ? "chip-ok" : "chip-danger") : "chip-teal"} mono">${correctCount} / ${qs.length}</span>
+          <div class="row" style="gap:6px;">
+            ${streak >= 2 ? `<span class="applo-streak-pill">${ICO.flame} ${streak}</span>` : ""}
+            <span class="chip ${done ? (correctCount >= Math.ceil(qs.length / 2) ? "chip-ok" : "chip-danger") : "chip-teal"} mono">${correctCount} / ${qs.length}</span>
+          </div>
         </div>
         <strong style="font-size:1rem;">${esc(quiz.title || "اختبار مراجعة تفاعلي")}</strong>
+        ${renderApploBarHtml({ id: `quizApplo_${msgIdx}`, mood: apploMood, text: apploText, streak, compact: true, showTools: true })}
         <div class="stack" style="gap:10px;">
           ${qs.map((q, qi) => {
             const chosen = msg.quizAnswers[qi];
@@ -2650,6 +3613,7 @@
               msg.audioUrl = pcmBase64ToWavBlobUrl(res.audio_base64, res.audio_mime);
               msg.audioMime = res.audio_mime || "";
               msg.ttsProvider = res.tts_provider || "";
+              msg.fallbackReason = res.fallback_reason || "";
               msg.audioError = null;
               if (STATE.aiQuota.remaining !== null && $("aiQuotaChip")) {
                 $("aiQuotaChip").textContent = `${STATE.aiQuota.remaining}/${STATE.aiQuota.limit}`;
@@ -2666,14 +3630,42 @@
         }
       });
 
-      // 2) Interactive AI Quiz Controls
+      // 2) Interactive AI Quiz Controls + Applo Coach Reactions
+      document.querySelectorAll("[data-aiquiz-idx]").forEach((el) => {
+        const mIdx = Number(el.getAttribute("data-aiquiz-idx"));
+        bindApploBar(`quizApplo_${mIdx}`);
+      });
+
       document.querySelectorAll("[data-aiq-pick]").forEach((btn) => btn.addEventListener("click", () => {
         const [mIdx, qIdx, oIdx] = btn.getAttribute("data-aiq-pick").split(":").map(Number);
         const msg = STATE.aiMessages[mIdx];
         if (!msg?.quiz) return;
         if (!msg.quizAnswers) msg.quizAnswers = {};
+        if (!Array.isArray(msg.quizOrder)) msg.quizOrder = [];
         if (typeof msg.quizAnswers[qIdx] === "number") return;
         msg.quizAnswers[qIdx] = oIdx;
+        msg.quizOrder.push(qIdx);
+        const qs = msg.quiz.questions || [];
+        const isRight = oIdx === qs[qIdx]?.correct_index;
+        let streak = 0;
+        for (let k = msg.quizOrder.length - 1; k >= 0; k--) {
+          const qi = msg.quizOrder[k];
+          if (msg.quizAnswers[qi] === qs[qi]?.correct_index) streak++;
+          else break;
+        }
+        const done = Object.keys(msg.quizAnswers).length === qs.length;
+        if (done) {
+          const cor = qs.filter((q, i) => msg.quizAnswers[i] === q.correct_index).length;
+          const pct = Math.round((cor / Math.max(1, qs.length)) * 100);
+          playApploSfx(pct >= 50 ? "finish" : "wrong");
+          if (pct >= 75) fireApploConfetti(pct === 100 ? 90 : 48);
+        } else if (isRight) {
+          if (streak >= 3) { playApploSfx("streak"); fireApploConfetti(22); msg.apploNote = pickApploLine("quiz_streak"); }
+          else { playApploSfx("correct"); msg.apploNote = pickApploLine("quiz_correct"); }
+        } else {
+          playApploSfx("wrong");
+          msg.apploNote = pickApploLine("quiz_wrong");
+        }
         if (typeof onRefreshFeed === "function") onRefreshFeed();
       }));
 
@@ -2682,6 +3674,9 @@
         const msg = STATE.aiMessages[mIdx];
         if (!msg) return;
         msg.quizAnswers = {};
+        msg.quizOrder = [];
+        msg.apploNote = pickApploLine("quiz_start");
+        playApploSfx("tap");
         if (typeof onRefreshFeed === "function") onRefreshFeed();
       }));
 
@@ -3346,6 +4341,7 @@
             school_name: school?.name_ar || "منصة APPLIX",
             message: text,
             history: histPayload,
+            ...(m === "podcast" ? { skip_audio: true } : {}),
           };
           if (att) {
             reqPayload.attachment = {
@@ -3358,6 +4354,7 @@
 
           const data = await callApplixAI(reqPayload);
           const audioUrl = data.audio_base64 ? pcmBase64ToWavBlobUrl(data.audio_base64, data.audio_mime) : "";
+          const needsAudioStep = Boolean(data.podcast && !audioUrl && !data.audio_error);
           const aiMsg = {
             role: "assistant",
             text: data.reply || "",
@@ -3370,6 +4367,7 @@
             audioMime: data.audio_mime || "",
             ttsProvider: data.tts_provider || "",
             audioError: data.audio_error || null,
+            audioLoading: needsAudioStep,
             subject: STATE.aiSubject,
             createdAt: new Date().toISOString(),
           };
@@ -3377,6 +4375,35 @@
           chatBox.innerHTML = renderFeedHtml();
           bindFeedEvents();
           chatBox.scrollTop = chatBox.scrollHeight;
+
+          // Step 2 for Podcast: synthesize Egyptian audio in a separate fast request so it never times out
+          if (needsAudioStep && aiMsg.podcast?.turns?.length) {
+            callApplixAI({
+              mode: "synthesize_podcast_audio",
+              subject_name: STATE.aiSubject,
+              turns: aiMsg.podcast.turns,
+            }).then((aRes) => {
+              aiMsg.audioLoading = false;
+              if (aRes.audio_base64) {
+                aiMsg.audioUrl = pcmBase64ToWavBlobUrl(aRes.audio_base64, aRes.audio_mime);
+                aiMsg.audioMime = aRes.audio_mime || "";
+                aiMsg.ttsProvider = aRes.tts_provider || "";
+                aiMsg.fallbackReason = aRes.fallback_reason || "";
+                aiMsg.audioError = null;
+                showToast(aRes.fallback_reason ? "تم التحوّل تلقائيًا لصوت Gemini — الحلقة جاهزة!" : "تم تسجيل حلقة البودكاست بالصوت المصري ✓");
+              } else {
+                aiMsg.audioError = aRes.audio_error || "تعذر استلام الصوت.";
+              }
+              if (STATE.aiQuota.remaining !== null && $("aiQuotaChip")) {
+                $("aiQuotaChip").textContent = `${STATE.aiQuota.remaining}/${STATE.aiQuota.limit}`;
+              }
+              if ($("aiChatBox")) refreshFeed();
+            }).catch((aErr) => {
+              aiMsg.audioLoading = false;
+              aiMsg.audioError = aErr.message || "تعذر توليد الصوت المصري.";
+              if ($("aiChatBox")) refreshFeed();
+            });
+          }
 
           if (STATE.aiQuota.remaining !== null && $("aiQuotaChip")) {
             $("aiQuotaChip").textContent = `${STATE.aiQuota.remaining}/${STATE.aiQuota.limit}`;
@@ -4228,6 +5255,10 @@
       const st = STATE.activeStudentAttempt;
       const { exam, attempt, questions, optionsByQ, answers } = st;
       if (typeof st.currentIdx !== "number") st.currentIdx = 0;
+      if (!st.apploMood) st.apploMood = "idle";
+      if (!st.apploMsg) st.apploMsg = pickApploLine("start_exam");
+      if (!st.milestones) st.milestones = {};
+      if (!st.urgentFlags) st.urgentFlags = {};
       clearExamTimer();
 
       const total = questions.length;
@@ -4246,12 +5277,22 @@
           const { data, error } = await sb.rpc("submit_and_grade_exam_attempt", { p_attempt_id: attempt.id });
           if (error) throw error;
           STATE.activeStudentAttempt = null; STATE.studentExamSubTab = "results";
+          const pct = Number(data?.percentage || 0);
+          const resMood = !data?.is_released ? "proud" : pct === 100 ? "proud" : pct >= 75 ? "cheer" : "encourage";
+          const resLine = !data?.is_released
+            ? "عاش إنك خلّصت الاختبار! إجاباتك اتسلّمت بأمان، وهتظهر النتيجة ومراجعة الأخطاء في موعد الإعلان."
+            : pct === 100 ? pickApploLine("finish_perfect")
+            : pct >= 75 ? pickApploLine("finish_high")
+            : pct >= 50 ? pickApploLine("finish_mid")
+            : pickApploLine("finish_low");
+
           $("mainView").innerHTML = `
-            <section class="card stack" style="max-width:740px;margin:18px auto;text-align:center;border-color:var(--accent-teal-border);">
+            <section class="card stack reveal-up" style="max-width:740px;margin:18px auto;text-align:center;border-color:var(--accent-teal-border);">
               <span class="chip chip-ok" style="margin-inline:auto;">تم التسليم والتصحيح ✓ (+نقاط تلقائية)</span>
               <h1 style="margin:0;font-size:1.35rem;">${esc(exam.title)}</h1>
+              ${renderApploBarHtml({ id: "examDoneApplo", mood: resMood, text: resLine, compact: false, showTools: true })}
               ${data?.is_released
-                ? `<div style="font-size:2.1rem;font-weight:900;color:var(--accent-teal);" class="mono">${data.raw_score}/${data.max_score} (${data.percentage}%)</div>
+                ? `<div style="font-size:2.2rem;font-weight:900;color:var(--accent-teal);" class="mono">${data.raw_score}/${data.max_score} (${data.percentage}%)</div>
                    <div id="autoExamMistakesWrap" class="stack" style="margin-top:8px;text-align:start;">
                      <div class="notice">جارٍ تحليل إجاباتك وتجهيز الأخطاء والتفسير تلقائيًا...</div>
                      ${skeletonHtml(2, false)}
@@ -4260,6 +5301,14 @@
               <button type="button" class="btn btn-primary" id="doneExB">العودة لقائمة النتائج</button>
             </section>`;
           $("doneExB").addEventListener("click", () => render());
+          bindApploBar("examDoneApplo");
+          if (data?.is_released) {
+            if (pct >= 75) { playApploSfx("finish"); fireApploConfetti(pct === 100 ? 110 : 60); }
+            else if (pct >= 50) { playApploSfx("correct"); fireApploConfetti(28); }
+            else { playApploSfx("tap"); }
+          } else {
+            playApploSfx("finish");
+          }
           syncChrome();
           if (data?.is_released && $("autoExamMistakesWrap")) {
             loadAndRenderExamMistakes({ containerEl: $("autoExamMistakesWrap"), attemptId: attempt.id, examId: exam.id, examTitle: exam.title });
@@ -4287,13 +5336,15 @@
             <div class="exam-timer-val mono" id="exCnt">--:--</div>
           </div>
 
-          <div class="progress-track" style="height:7px;margin-bottom:10px;"><div class="progress-fill" style="width:${pct}%;"></div></div>
+          ${renderApploBarHtml({ id: "examCoachApplo", mood: st.apploMood, text: st.apploMsg, compact: true, showTools: true })}
+
+          <div class="progress-track" style="height:8px;margin-bottom:10px;"><div class="progress-fill" style="width:${pct}%;"></div></div>
 
           <div class="exam-q-nav" id="examQNav">
             ${questions.map((qq, qi) => `<button type="button" class="exam-q-pill ${qi === idx ? "current" : answers[qq.id] ? "answered" : ""}" data-qjump="${qi}">${qi + 1}</button>`).join("")}
           </div>
 
-          <section class="card exam-step-card">
+          <section class="card exam-step-card reveal-up">
             <div class="row-between">
               <span class="chip chip-blue">سؤال ${idx + 1} من ${total}</span>
               <span class="chip chip-teal">${q.marks} درجة</span>
@@ -4318,29 +5369,72 @@
               : `<button type="button" class="btn btn-primary" id="stepNextBtn">التالي ←</button>`}
           </div>`;
 
-        // Auto-scroll current question pill into view
+        bindApploBar("examCoachApplo", () => {
+          const line = pickApploLine("tap_cheer");
+          st.apploMood = "cheer"; st.apploMsg = line;
+          updateApploBar("examCoachApplo", "cheer", line);
+        });
+
         const curPill = $("examQNav")?.querySelector(".current");
         if (curPill) curPill.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
 
         document.querySelectorAll("[data-qjump]").forEach((b) => b.addEventListener("click", () => {
-          st.currentIdx = Number(b.getAttribute("data-qjump"));
+          const target = Number(b.getAttribute("data-qjump"));
+          if (target !== idx && !answers[q.id]) {
+            st.apploMood = "think";
+            st.apploMsg = pickApploLine("jump_skip");
+          } else if (target === total - 1) {
+            st.apploMood = "cheer";
+            st.apploMsg = pickApploLine("last_question");
+          }
+          st.currentIdx = target;
           drawStep();
         }));
         if ($("stepPrevBtn")) $("stepPrevBtn").addEventListener("click", () => { st.currentIdx = Math.max(0, idx - 1); drawStep(); });
-        if ($("stepNextBtn")) $("stepNextBtn").addEventListener("click", () => { st.currentIdx = Math.min(total - 1, idx + 1); drawStep(); });
+        if ($("stepNextBtn")) $("stepNextBtn").addEventListener("click", () => {
+          if (!answers[q.id]) { st.apploMood = "think"; st.apploMsg = pickApploLine("jump_skip"); }
+          else if (idx + 1 === total - 1) { st.apploMood = "cheer"; st.apploMsg = pickApploLine("last_question"); }
+          st.currentIdx = Math.min(total - 1, idx + 1);
+          drawStep();
+        });
         if ($("stepFinishBtn")) $("stepFinishBtn").addEventListener("click", () => submit(false));
         if ($("subExNow")) $("subExNow").addEventListener("click", () => submit(false));
 
         document.querySelectorAll("input[data-qid]").forEach((r) => r.addEventListener("change", async () => {
           const qid = r.getAttribute("data-qid"), oid = r.value;
+          const wasAnswered = Boolean(answers[qid]);
           answers[qid] = oid;
           document.querySelectorAll(`[data-qw="${qid}"]`).forEach((l) => l.classList.toggle("selected", l.querySelector("input").value === oid));
-          if ($("subExNow")) $("subExNow").textContent = `إنهاء وتسليم (${cnt()}/${total})`;
+          const answeredNow = cnt();
+          const ratio = answeredNow / Math.max(1, total);
+          if ($("subExNow")) $("subExNow").textContent = `إنهاء وتسليم (${answeredNow}/${total})`;
+
+          // Dynamic encouraging Applo reactions (never reveals right/wrong during real exams!)
+          if (!wasAnswered) {
+            if (total >= 4 && ratio >= 0.75 && !st.milestones.m75) {
+              st.milestones.m75 = true; st.apploMood = "streak"; st.apploMsg = pickApploLine("milestone_75");
+              playApploSfx("streak");
+            } else if (total >= 4 && ratio >= 0.5 && !st.milestones.m50) {
+              st.milestones.m50 = true; st.apploMood = "cheer"; st.apploMsg = pickApploLine("milestone_50");
+              playApploSfx("correct");
+            } else if (total >= 4 && ratio >= 0.25 && !st.milestones.m25) {
+              st.milestones.m25 = true; st.apploMood = "cheer"; st.apploMsg = pickApploLine("milestone_25");
+              playApploSfx("correct");
+            } else if (answeredNow === total) {
+              st.apploMood = "proud"; st.apploMsg = "جاوبت كل الأسئلة! راجع سريع لو تحب، وبعدين سلّم بثقة!";
+              playApploSfx("streak");
+            } else {
+              st.apploMood = "cheer"; st.apploMsg = pickApploLine("saved_answer");
+              playApploSfx("tap");
+            }
+            updateApploBar("examCoachApplo", st.apploMood, st.apploMsg);
+          }
+
           const { error } = await sb.from("exam_answers").upsert(
             { attempt_id: attempt.id, question_id: qid, selected_option_id: oid, saved_at: new Date().toISOString() },
             { onConflict: "attempt_id,question_id" }
           );
-          if ($("exSavedH")) $("exSavedH").textContent = error ? "تعذر الحفظ — تحقق من الشبكة" : `تم الحفظ تلقائيًا ✓ (${cnt()}/${total})`;
+          if ($("exSavedH")) $("exSavedH").textContent = error ? "تعذر الحفظ — تحقق من الشبكة" : `تم الحفظ تلقائيًا ✓ (${answeredNow}/${total})`;
         }));
       };
 
@@ -4352,6 +5446,17 @@
         if (el) {
           el.textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
           el.classList.toggle("low", s <= 60);
+        }
+        if (s <= 120 && s > 60 && !st.urgentFlags.u2m) {
+          st.urgentFlags.u2m = true;
+          st.apploMood = "urgent"; st.apploMsg = pickApploLine("urgent_2m");
+          updateApploBar("examCoachApplo", "urgent", st.apploMsg);
+        }
+        if (s <= 60 && s > 0 && !st.urgentFlags.u1m) {
+          st.urgentFlags.u1m = true;
+          st.apploMood = "urgent"; st.apploMsg = pickApploLine("urgent_1m");
+          playApploSfx("urgent");
+          updateApploBar("examCoachApplo", "urgent", st.apploMsg);
         }
         if (s <= 0) submit(true);
       };
@@ -5040,7 +6145,7 @@
       $("mainView").innerHTML = `<div class="notice">جارٍ تحميل دروسك...</div>`;
       const [taR, cur] = await Promise.all([sb.from("teacher_assignments").select("id, grade_id, subject_id").eq("teacher_membership_id", m.id), loadCurriculum(sid)]);
       const myTA = taR.data || [], mySubIds = new Set(myTA.map((t) => t.subject_id)), myLessons = cur.lessons.filter((l) => mySubIds.has(l.subject_id) || l.created_by === STATE.session.user.id);
-      $("mainView").innerHTML = `<section class="card stack" style="margin-bottom:14px;border-color:var(--accent-teal-border);"><div class="row-between"><div><span class="chip chip-teal">بوابة المدرس</span><h1 style="margin:6px 0 2px;font-size:1.3rem;">مرحبًا، ${esc(STATE.profileRecord?.full_name_ar || "")}</h1></div><div class="row" style="gap:6px;"><button type="button" class="btn btn-teal btn-sm" id="tAi">${ICO.spark} المساعد الذكي</button><button type="button" class="btn btn-outline btn-sm" id="tLib">المكتبة</button><button type="button" class="btn btn-outline btn-sm" id="tAnn">إعلاناتي</button></div></div></section>${myTA.length ? `<section class="card stack" style="margin-bottom:14px;"><strong>رفع درس لموادي</strong><form id="tLesF" class="stack"><div class="grid-2"><select id="tTa" class="input">${myTA.map((t, i) => `<option value="${i}">${esc(cur.subjects.find((x) => x.id === t.subject_id)?.name_ar)} — ${esc(cur.grades.find((x) => x.id === t.grade_id)?.name_ar)}</option>`).join("")}</select><select id="tCat" class="input">${FILE_CATEGORIES.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select></div><input id="tTi" class="input" required placeholder="عنوان الدرس *" /><input id="tFl" type="file" class="input" accept="${ACCEPTED_EXT}" required /><button type="submit" class="btn btn-primary" id="tBtn">نشر الدرس</button></form></section>` : `<div class="notice notice-warn" style="margin-bottom:14px;">لم تُسنَد لك مواد بعد.</div>`}<section class="card stack"><strong>دروسي (${myLessons.length})</strong><div class="grid-2">${myLessons.map((l) => `<div class="file-card"><div class="file-card-body"><strong>${esc(l.title)}</strong><div class="row-between" style="margin-top:auto;padding-top:8px;">${l.file_path ? `<div class="row" style="gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-outline btn-sm" data-preview-path="${esc(l.file_path)}" data-preview-name="${esc(l.file_name || l.title)}" data-preview-mime="${esc(l.file_type || "")}">${ICO.eye} معاينة</button><button type="button" class="btn btn-primary btn-sm" data-dl-kind="lesson" data-dl-id="${esc(l.id)}" data-dl-path="${esc(l.file_path)}" data-dl-name="${esc(l.file_name || "file")}">⬇ تحميل</button></div>` : ""}${l.created_by === STATE.session.user.id ? `<button type="button" class="btn btn-danger btn-sm" data-dtl="${esc(l.id)}">حذف</button>` : ""}</div></div></div>`).join("") || `<div class="text-xs muted">لا توجد دروس.</div>`}</div></section>`;
+      $("mainView").innerHTML = `<section class="card stack reveal-up" style="margin-bottom:14px;border-color:var(--accent-teal-border);background:radial-gradient(circle at 90% 10%, rgba(25,226,202,.15), transparent 55%), var(--bg-surface);"><div class="row-between"><div><span class="chip chip-teal">بوابة المدرس</span><h1 style="margin:6px 0 2px;font-size:1.35rem;font-weight:900;">مرحبًا، ${esc(STATE.profileRecord?.full_name_ar || "")}</h1></div><div class="row" style="gap:6px;"><button type="button" class="btn btn-teal btn-sm" id="tAi">${ICO.spark} المساعد الذكي</button><button type="button" class="btn btn-outline btn-sm" id="tLib">المكتبة</button><button type="button" class="btn btn-outline btn-sm" id="tAnn">إعلاناتي</button></div></div></section>${myTA.length ? `<section class="card stack" style="margin-bottom:14px;"><strong>رفع درس لموادي</strong><form id="tLesF" class="stack"><div class="grid-2"><select id="tTa" class="input">${myTA.map((t, i) => `<option value="${i}">${esc(cur.subjects.find((x) => x.id === t.subject_id)?.name_ar)} — ${esc(cur.grades.find((x) => x.id === t.grade_id)?.name_ar)}</option>`).join("")}</select><select id="tCat" class="input">${FILE_CATEGORIES.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select></div><input id="tTi" class="input" required placeholder="عنوان الدرس *" /><input id="tFl" type="file" class="input" accept="${ACCEPTED_EXT}" required /><button type="submit" class="btn btn-primary" id="tBtn">نشر الدرس</button></form></section>` : `<div class="notice notice-warn" style="margin-bottom:14px;">لم تُسنَد لك مواد بعد.</div>`}<section class="card stack"><strong>دروسي (${myLessons.length})</strong><div class="grid-2">${myLessons.map((l) => `<div class="file-card"><div class="file-card-body"><strong>${esc(l.title)}</strong><div class="row-between" style="margin-top:auto;padding-top:8px;">${l.file_path ? `<div class="row" style="gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-outline btn-sm" data-preview-path="${esc(l.file_path)}" data-preview-name="${esc(l.file_name || l.title)}" data-preview-mime="${esc(l.file_type || "")}">${ICO.eye} معاينة</button><button type="button" class="btn btn-primary btn-sm" data-dl-kind="lesson" data-dl-id="${esc(l.id)}" data-dl-path="${esc(l.file_path)}" data-dl-name="${esc(l.file_name || "file")}">⬇ تحميل</button></div>` : ""}${l.created_by === STATE.session.user.id ? `<button type="button" class="btn btn-danger btn-sm" data-dtl="${esc(l.id)}">حذف</button>` : ""}</div></div></div>`).join("") || `<div class="text-xs muted">لا توجد دروس.</div>`}</div></section>`;
       $("tAi").addEventListener("click", () => { STATE.route = "ai_assistant"; render(); });
       $("tLib").addEventListener("click", () => { STATE.teacherTab = "library"; render(); });
       $("tAnn").addEventListener("click", () => { STATE.teacherTab = "announcements"; render(); });
@@ -5207,11 +6312,15 @@
           </div>` : ""}
         </section>
 
-        <div class="quick-nav-strip">
-          <button type="button" class="quick-nav-tile featured" id="sOpenAiBtn">${ICO.spark}<span>المعلم الذكي</span></button>
-          <button type="button" class="quick-nav-tile" id="sQuickExams">${ICO.clipboard}<span>الاختبارات</span></button>
-          <button type="button" class="quick-nav-tile" id="sQuickAss">${ICO.check}<span>الواجبات</span></button>
-          <button type="button" class="quick-nav-tile" id="sGoLib">${ICO.book}<span>المكتبة</span></button>
+        <div class="reveal-up" style="margin-bottom:14px;">
+          ${renderApploBarHtml({ id: "homeApplo", mood: "idle", text: `أهلًا يا ${nameAr.split(" ")[0] || "بطل"}! ${pickApploLine("home_welcome")}`, compact: true, showTools: true })}
+        </div>
+
+        <div class="quick-nav-strip reveal-up" style="animation-delay:.05s;">
+          <button type="button" class="quick-nav-tile featured" id="sOpenAiBtn"><span class="qnt-ico">${ICO.spark}</span><span>المعلم الذكي</span></button>
+          <button type="button" class="quick-nav-tile exams" id="sQuickExams"><span class="qnt-ico">${ICO.clipboard}</span><span>الاختبارات</span></button>
+          <button type="button" class="quick-nav-tile tasks" id="sQuickAss"><span class="qnt-ico">${ICO.check}</span><span>الواجبات</span></button>
+          <button type="button" class="quick-nav-tile lib" id="sGoLib"><span class="qnt-ico">${ICO.book}</span><span>المكتبة</span></button>
         </div>
 
         ${anns.length ? `<section class="card stack" style="margin-bottom:14px;border-color:rgba(245,158,11,.45);"><div class="row-between"><strong>أحدث الإعلانات</strong><button type="button" class="btn btn-outline btn-sm" id="sAllAnn">الكل (${anns.length})</button></div>${anns.slice(0, 2).map((a) => `<div class="notice notice-warn"><strong>${esc(a.title)}</strong><div>${esc(a.body)}</div></div>`).join("")}</section>` : ""}
@@ -5233,6 +6342,7 @@
             : `<div class="grid-2">${visibleGrades.map((g, i) => { const gF = lessons.filter((l) => (l.grade_id || subjects.find((s) => s.id === l.subject_id)?.grade_id) === g.id); return `<article class="grade-card" data-og="${esc(g.id)}"><div class="grade-num">${i + 1}</div><h3 class="grade-title">${esc(g.name_ar)}</h3><p class="grade-desc">${esc(subjects.filter((s) => s.grade_id === g.id).map((s) => s.name_ar).join("، ") || "المواد والمذكرات")}</p><div class="grade-foot"><span>${gF.length} ملف</span><span>تصفح ←</span></div></article>`; }).join("") || `<div class="notice">لم تُضَف صفوف بعد.</div>`}</div>`}
         </section>`;
 
+      bindApploBar("homeApplo");
       $("sOpenAiBtn").addEventListener("click", () => { STATE.route = "ai_assistant"; render(); });
       $("sQuickExams").addEventListener("click", () => { STATE.studentTab = "exams"; render(); });
       $("sQuickAss").addEventListener("click", () => { STATE.studentTab = "assignments"; render(); });
