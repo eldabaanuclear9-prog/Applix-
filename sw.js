@@ -1,4 +1,5 @@
-const CACHE_NAME = "applix-pwa-v12";
+const CACHE_NAME = "applix-pwa-v13";
+const SUPABASE_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -17,9 +18,11 @@ self.addEventListener("message", (event) => {
 });
 
 self.addEventListener("install", (event) => {
-  self.skipWaiting();
+  // كل ملف لوحده: فشل ملف واحد ما يوقفش تخزين الباقي
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)).catch(() => {})
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled([...CORE_ASSETS, SUPABASE_LIB].map((url) => cache.add(url)))
+    )
   );
 });
 
@@ -31,11 +34,31 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// بنخزن الردود الناجحة فقط (مش 404 أو 500)
+function saveToCache(key, res) {
+  if (!res.ok) return;
+  const copy = res.clone();
+  caches.open(CACHE_NAME).then((c) => c.put(key, copy)).catch(() => {});
+}
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.hostname.includes("supabase.co")) return;
+
+  // مكتبة Supabase من الـ CDN: الشبكة أولاً ثم النسخة المخزنة، عشان التطبيق يفتح أوفلاين
+  if (url.href === SUPABASE_LIB) {
+    event.respondWith(
+      fetch(SUPABASE_LIB, { mode: "cors" })
+        .then((res) => {
+          saveToCache(SUPABASE_LIB, res);
+          return res;
+        })
+        .catch(() => caches.match(SUPABASE_LIB).then((r) => r || Response.error()))
+    );
+    return;
+  }
+
   if (url.origin !== self.location.origin) return;
 
   // Network-first for HTML navigations so updates appear immediately and super.html never falls back to index.html
@@ -44,11 +67,10 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
+          saveToCache(req, res);
           return res;
         })
-        .catch(() => caches.match(req).then((r) => r || caches.match(fallbackPage)))
+        .catch(() => caches.match(req).then((r) => r || caches.match(fallbackPage)).then((r) => r || Response.error()))
     );
     return;
   }
@@ -58,11 +80,10 @@ self.addEventListener("fetch", (event) => {
     caches.match(req).then((cached) => {
       const netFetch = fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
+          saveToCache(req, res);
           return res;
         })
-        .catch(() => cached);
+        .catch(() => cached || Response.error());
       return cached || netFetch;
     })
   );

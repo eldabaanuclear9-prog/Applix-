@@ -1533,8 +1533,35 @@
       el.className = "toast" + (isError ? " err" : "");
       el.textContent = msg;
       wrap.appendChild(el);
-      setTimeout(() => el.remove(), 3500);
+      setTimeout(() => el.remove(), isError ? 6000 : 3500);
     }
+
+    // أي عملية حفظ/حذف تفشل لازم المستخدم يعرف، والخطوات اللي بعدها تقف
+    class DbError extends Error {
+      constructor(error) { super(error?.message || "db error"); this.name = "DbError"; }
+    }
+    const must = async (query) => {
+      const res = await query;
+      if (res?.error) throw new DbError(res.error);
+      return res;
+    };
+    window.addEventListener("unhandledrejection", (e) => {
+      if (e.reason?.name !== "DbError") return;
+      e.preventDefault();
+      console.error(e.reason);
+      showToast(navigator.onLine ? "العملية ما تمتش. حاول تاني، ولو اتكررت تأكد إن عندك صلاحية." : "مفيش اتصال بالإنترنت، العملية ما تمتش.", true);
+      document.querySelectorAll('#mainView button[type="submit"]:disabled, #mainView input[type="checkbox"]:disabled').forEach((el) => {
+        el.disabled = false;
+        if (el.type === "checkbox") el.checked = !el.checked;
+      });
+    });
+    // منع التسليم المكرر لو المستخدم داس على الزرار مرتين
+    const lastSubmit = new WeakMap();
+    document.addEventListener("submit", (e) => {
+      const now = Date.now();
+      if (now - (lastSubmit.get(e.target) || 0) < 1000) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      lastSubmit.set(e.target, now);
+    }, true);
 
     const $ = (id) => document.getElementById(id);
 
@@ -1596,6 +1623,23 @@
 
     const isSuperAdminRoute = () => Boolean(window.APPLIX_SUPER_PORTAL) || window.location.pathname.toLowerCase().endsWith("/super.html") || (window.location.hash || "").toLowerCase().includes("super-admin") || new URLSearchParams(window.location.search).get("portal") === "super";
     const esc = (s) => String(s ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+
+    // تنضيف HTML الناتج من ملفات المستخدمين (Word / Excel) قبل عرضه
+    const sanitizeDocHtml = (html) => {
+      const doc = new DOMParser().parseFromString(String(html || ""), "text/html");
+      doc.querySelectorAll("script,style,iframe,frame,object,embed,form,input,button,textarea,select,link,meta,base,svg,math,template,noscript").forEach((el) => el.remove());
+      doc.body.querySelectorAll("*").forEach((el) => {
+        Array.from(el.attributes).forEach((a) => {
+          const n = a.name.toLowerCase(), v = a.value.replace(/[\u0000-\u0020]/g, "");
+          const ok = n === "href" ? /^(https?:|mailto:|tel:|#)/i.test(v)
+            : n === "src" ? /^data:image\/(png|jpe?g|gif|webp|bmp);/i.test(v)
+            : ["alt", "title", "dir", "colspan", "rowspan", "id", "start"].includes(n);
+          if (!ok) el.removeAttribute(a.name);
+        });
+        if (el.tagName === "A" && /^https?:/i.test(el.getAttribute("href") || "")) { el.setAttribute("target", "_blank"); el.setAttribute("rel", "noopener noreferrer"); }
+      });
+      return doc.body.innerHTML;
+    };
     const idToInternalEmail = (rawId) => `${String(rawId || "").trim().toLowerCase().replace(/[^a-z0-9._-]/g, "")}@${SCHOOL_EMAIL_DOMAIN}`;
     const shuffleArray = (arr) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const formatLocalDT = (d) => { const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
@@ -1656,7 +1700,7 @@
         if (id && kind === "library") sb.rpc("increment_library_download", { p_lib_id: id }).then(() => {});
         else if (id && kind === "lesson") sb.rpc("increment_lesson_download", { p_lesson_id: id }).then(() => {});
         window.location.assign(data.signedUrl);
-      } catch (err) { alert(err.message || "خطأ أثناء التحميل."); }
+      } catch (err) { showToast(err.message || "خطأ أثناء التحميل.", true); }
       finally { setTimeout(() => { btnEl.disabled = false; btnEl.textContent = orig; }, 900); }
     }
 
@@ -1940,7 +1984,7 @@
           if (signal.aborted) return;
           if (!window.mammoth) await loadLib("mammoth");
           const res = await window.mammoth.convertToHtml({ arrayBuffer: await blob.arrayBuffer() });
-          stage.innerHTML = `<div class="preview-doc-paper" dir="auto">${res.value || "<p>الملف فارغ.</p>"}</div>`;
+          stage.innerHTML = `<div class="preview-doc-paper" dir="auto">${sanitizeDocHtml(res.value) || "<p>الملف فارغ.</p>"}</div>`;
           return;
         }
 
@@ -1954,7 +1998,7 @@
           if (!window.XLSX) await loadLib("xlsx");
           const wb = XLSX.read(await blob.arrayBuffer(), { type: "array" });
           const htmlTbl = XLSX.utils.sheet_to_html(wb.Sheets[wb.SheetNames[0]]);
-          stage.innerHTML = `<div class="preview-doc-paper" dir="auto">${htmlTbl}</div>`;
+          stage.innerHTML = `<div class="preview-doc-paper" dir="auto">${sanitizeDocHtml(htmlTbl)}</div>`;
           return;
         }
 
@@ -2032,6 +2076,13 @@
         sb.from("school_memberships").select("id, school_id, role, membership_status, schools(*)").eq("user_id", uid).eq("membership_status", "active"),
       ]);
       STATE.userRecord = uR.data || null; STATE.profileRecord = pR.data || null; STATE.memberships = mR.data || [];
+      const u = STATE.userRecord, schoolStatus = STATE.memberships[0]?.schools?.status;
+      if (u && (u.global_status !== "active" || (!u.is_super_admin && schoolStatus && schoolStatus !== "active"))) {
+        await sb.auth.signOut();
+        STATE.session = null; STATE.userRecord = null; STATE.profileRecord = null; STATE.memberships = [];
+        showToast("تم إيقاف الحساب أو المدرسة مؤقتًا. تواصل مع الإدارة.", true);
+        return;
+      }
       const ast = STATE.memberships.find((m) => m.role === "assistant_admin");
       if (ast) {
         const { data: perms } = await sb.from("permission_assignments").select("permission_key").eq("membership_id", ast.id);
@@ -2056,7 +2107,7 @@
       const dot = $("cloudStatusDot"), lbl = $("cloudStatusLabel");
       dot.className = "status-dot";
       if (!navigator.onLine) { dot.classList.add("err"); lbl.textContent = "غير متصل"; }
-      else if (STATE.dbStatus.state === "connected") { dot.classList.add("ok"); lbl.textContent = window.innerWidth < 480 ? `متصل · ${STATE.dbStatus.latencyMs}ms` : `Supabase متصل · ${STATE.dbStatus.latencyMs}ms`; }
+      else if (STATE.dbStatus.state === "connected") { dot.classList.add("ok"); lbl.textContent = "متصل"; }
       else if (STATE.dbStatus.state === "error") { dot.classList.add("err"); lbl.textContent = "تعذر الاتصال"; }
       else lbl.textContent = "جارٍ الفحص...";
     }
@@ -2544,9 +2595,8 @@
 
         <div class="stats-grid reveal-up" style="margin-bottom:18px;animation-delay:.06s;">
           <div class="stat-card"><div><div class="stat-val" style="color:var(--accent-teal);">100%</div><div class="stat-lbl">هوية مخصصة لكل مدرسة</div></div><div class="bento-ico" style="width:40px;height:40px;">${ICO.school}</div></div>
-          <div class="stat-card"><div><div class="stat-val">${schoolsCount}+</div><div class="stat-lbl">مدارس متصلة</div></div><div class="bento-ico blue" style="width:40px;height:40px;">${ICO.users}</div></div>
+          <div class="stat-card"><div><div class="stat-val" dir="ltr">${schoolsCount}</div><div class="stat-lbl">مدارس متصلة</div></div><div class="bento-ico blue" style="width:40px;height:40px;">${ICO.users}</div></div>
           <div class="stat-card"><div><div class="stat-val">AI+</div><div class="stat-lbl">معلم ذكي وبودكاست</div></div><div class="bento-ico violet" style="width:40px;height:40px;">${ICO.spark}</div></div>
-          <div class="stat-card"><div><div class="stat-val en-font">PWA</div><div class="stat-lbl">سريع ومثبّت على موبايلك</div></div><div class="bento-ico gold" style="width:40px;height:40px;">${ICO.bolt}</div></div>
         </div>
 
         <section class="applo-showcase reveal-up" style="margin-bottom:18px;animation-delay:.1s;">
@@ -4617,7 +4667,7 @@
             if (error) { $("awMsg").className = "notice notice-danger"; $("awMsg").textContent = error.message; $("awMsg").hidden = false; return; }
             renderCommunityHub(schoolId, school, opts);
           });
-          document.querySelectorAll("[data-del-aw]").forEach((b) => b.addEventListener("click", async () => { await sb.from("student_badges").delete().eq("id", b.getAttribute("data-del-aw")); renderCommunityHub(schoolId, school, opts); }));
+          document.querySelectorAll("[data-del-aw]").forEach((b) => b.addEventListener("click", async () => { if (!confirm("متأكد إنك عايز تحذف؟ مش هتقدر ترجّعه.")) return; await must(sb.from("student_badges").delete().eq("id", b.getAttribute("data-del-aw"))); renderCommunityHub(schoolId, school, opts); }));
         }
         return;
       }
@@ -4705,8 +4755,8 @@
             } catch (err) { msg.className = "notice notice-danger"; msg.textContent = err.message; msg.hidden = false; btn.disabled = false; }
           });
         }
-        document.querySelectorAll("[data-tog-pr]").forEach((b) => b.addEventListener("click", async () => { await sb.from("student_projects").update({ is_published: b.getAttribute("data-next-pub") === "true" }).eq("id", b.getAttribute("data-tog-pr")); renderCommunityHub(schoolId, school, opts); }));
-        document.querySelectorAll("[data-del-pr]").forEach((b) => b.addEventListener("click", async () => { if (!confirm("حذف هذا المشروع؟")) return; await sb.from("student_projects").delete().eq("id", b.getAttribute("data-del-pr")); renderCommunityHub(schoolId, school, opts); }));
+        document.querySelectorAll("[data-tog-pr]").forEach((b) => b.addEventListener("click", async () => { await must(sb.from("student_projects").update({ is_published: b.getAttribute("data-next-pub") === "true" }).eq("id", b.getAttribute("data-tog-pr"))); renderCommunityHub(schoolId, school, opts); }));
+        document.querySelectorAll("[data-del-pr]").forEach((b) => b.addEventListener("click", async () => { if (!confirm("حذف هذا المشروع؟")) return; await must(sb.from("student_projects").delete().eq("id", b.getAttribute("data-del-pr"))); renderCommunityHub(schoolId, school, opts); }));
         return;
       }
 
@@ -4747,7 +4797,7 @@
             ratings: { explanation: Number(f.querySelector(".ev-exp").value), interaction: Number(f.querySelector(".ev-int").value), commitment: Number(f.querySelector(".ev-com").value) },
             comment: f.querySelector(".ev-cmt").value.trim() || null,
           }, { onConflict: "school_id,teacher_membership_id,student_user_id" });
-          if (error) { alert(error.message); btn.disabled = false; return; }
+          if (error) { showToast(error.message, true); btn.disabled = false; return; }
           renderCommunityHub(schoolId, school, opts);
         }));
       } else {
@@ -5092,7 +5142,7 @@
           renderExamQuestionBuilder(schoolId, school, examId, opts);
         } catch (err) { msg.className = "notice notice-danger"; msg.textContent = err.message; msg.hidden = false; btn.disabled = false; }
       });
-      document.querySelectorAll("[data-dq]").forEach((b) => b.addEventListener("click", async () => { await sb.from("exam_questions").update({ is_active: false }).eq("id", b.getAttribute("data-dq")); renderExamQuestionBuilder(schoolId, school, examId, opts); }));
+      document.querySelectorAll("[data-dq]").forEach((b) => b.addEventListener("click", async () => { if (!confirm("متأكد إنك عايز تحذف؟ مش هتقدر ترجّعه.")) return; await must(sb.from("exam_questions").update({ is_active: false }).eq("id", b.getAttribute("data-dq"))); renderExamQuestionBuilder(schoolId, school, examId, opts); }));
       if ($("pubExBtn")) $("pubExBtn").addEventListener("click", async () => {
         const btn = $("pubExBtn"), msg = $("exPubMsg");
         const showPubErr = (txt) => {
@@ -5121,7 +5171,7 @@
           }
           if (res.error) throw res.error;
           if (!res.data) {
-            throw new Error("رفضت سياسة الأمان (RLS) في Supabase تحديث حالة الاختبار — شغّل كود SQL الخاص بسياسة تحديث exams.");
+            throw new Error("رفضت سياسة الأمان (RLS) في Supabase تحديث حالة الاختبار. تواصل مع مسؤول المنصة.");
           }
           showToast("تم اعتماد ونشر الاختبار بنجاح! أصبح متاحًا الآن للطلاب.");
           renderExamQuestionBuilder(schoolId, school, examId, opts);
@@ -5202,7 +5252,7 @@
       if ($("backSuperBtn")) $("backSuperBtn").addEventListener("click", () => { STATE.superManagedSchool = null; STATE.route = "super_admin"; STATE.section = "schools"; render(); });
       document.querySelectorAll("[data-oex]").forEach((b) => b.addEventListener("click", () => { STATE.activeExamBuilderId = b.getAttribute("data-oex"); render(); }));
       document.querySelectorAll("[data-rex]").forEach((b) => b.addEventListener("click", () => { STATE.activeExamResultsId = b.getAttribute("data-rex"); render(); }));
-      document.querySelectorAll("[data-dex]").forEach((b) => b.addEventListener("click", async () => { if (!confirm("حذف الاختبار؟")) return; await sb.from("exams").delete().eq("id", b.getAttribute("data-dex")); renderStaffExamsManager(schoolId, school, opts); }));
+      document.querySelectorAll("[data-dex]").forEach((b) => b.addEventListener("click", async () => { if (!confirm("حذف الاختبار؟")) return; await must(sb.from("exams").delete().eq("id", b.getAttribute("data-dex"))); renderStaffExamsManager(schoolId, school, opts); }));
       if ($("cExF")) $("cExF").addEventListener("submit", async (e) => {
         e.preventDefault(); const btn = $("exBtn"), msg = $("exMsg"); btn.disabled = true; msg.hidden = true;
         try {
@@ -5248,7 +5298,7 @@
         const optionsByQ = {}; orderedQ.forEach((q) => { const s = attempt.option_order_snapshot?.[q.id]; optionsByQ[q.id] = Array.isArray(s) && s.length ? s.map((id) => oMap.get(id)).filter(Boolean) : allOptions.filter((o) => o.question_id === q.id); });
         STATE.activeStudentAttempt = { exam, attempt, questions: orderedQ, optionsByQ, answers };
         render();
-      } catch (err) { alert(err.message || String(err)); STATE.activeStudentAttempt = null; render(); }
+      } catch (err) { showToast(err.message || String(err), true); STATE.activeStudentAttempt = null; render(); }
     }
 
     function renderActiveStudentExamRunner() {
@@ -5264,6 +5314,8 @@
       const total = questions.length;
       const cnt = () => Object.keys(answers).length;
       let busy = false;
+      let retryAt = 0;
+      let resumeTimer = () => {};
 
       const submit = async (auto = false) => {
         if (busy) return;
@@ -5276,6 +5328,7 @@
         try {
           const { data, error } = await sb.rpc("submit_and_grade_exam_attempt", { p_attempt_id: attempt.id });
           if (error) throw error;
+          clearExamTimer();
           STATE.activeStudentAttempt = null; STATE.studentExamSubTab = "results";
           const pct = Number(data?.percentage || 0);
           const resMood = !data?.is_released ? "proud" : pct === 100 ? "proud" : pct >= 75 ? "cheer" : "encourage";
@@ -5315,6 +5368,8 @@
           }
         } catch (err) {
           busy = false;
+          retryAt = Date.now() + 15000;
+          resumeTimer();
           if ($("exSubFb")) { $("exSubFb").className = "notice notice-danger"; $("exSubFb").textContent = err.message; $("exSubFb").hidden = false; }
           if (subBtn) { subBtn.disabled = false; subBtn.textContent = "إعادة محاولة التسليم"; }
         }
@@ -5458,7 +5513,12 @@
           playApploSfx("urgent");
           updateApploBar("examCoachApplo", "urgent", st.apploMsg);
         }
-        if (s <= 0) submit(true);
+        if (s <= 0 && Date.now() >= retryAt) submit(true);
+      };
+      resumeTimer = () => {
+        if (STATE.activeStudentAttempt !== st) return;
+        clearExamTimer();
+        ACTIVE_EXAM_TIMER = setInterval(tick, 1000);
       };
       tick();
       ACTIVE_EXAM_TIMER = setInterval(tick, 1000);
@@ -5704,17 +5764,17 @@
       }
 
       document.querySelectorAll("[data-ms]").forEach((b) => b.addEventListener("click", () => { STATE.superManagedSchool = STATE.schools.find((x) => x.id === b.getAttribute("data-ms")); STATE.route = "school_admin"; STATE.schoolTab = "curriculum"; render(); }));
-      document.querySelectorAll("[data-ts]").forEach((b) => b.addEventListener("click", async () => { await sb.from("schools").update({ status: b.getAttribute("data-nx") }).eq("id", b.getAttribute("data-ts")); invalidateSchoolCaches(); renderSuperSchools(); }));
-      document.querySelectorAll("[data-es]").forEach((b) => b.addEventListener("click", async () => { const s = STATE.schools.find((x) => x.id === b.getAttribute("data-es")); const n = prompt("الاسم بالعربية:", s.name_ar); if (!n?.trim()) return; await sb.from("schools").update({ name_ar: n.trim() }).eq("id", s.id); invalidateSchoolCaches(); renderSuperSchools(); }));
+      document.querySelectorAll("[data-ts]").forEach((b) => b.addEventListener("click", async () => { await must(sb.from("schools").update({ status: b.getAttribute("data-nx") }).eq("id", b.getAttribute("data-ts"))); invalidateSchoolCaches(); renderSuperSchools(); }));
+      document.querySelectorAll("[data-es]").forEach((b) => b.addEventListener("click", async () => { const s = STATE.schools.find((x) => x.id === b.getAttribute("data-es")); const n = prompt("الاسم بالعربية:", s.name_ar); if (!n?.trim()) return; await must(sb.from("schools").update({ name_ar: n.trim() }).eq("id", s.id)); invalidateSchoolCaches(); renderSuperSchools(); }));
       $("cAdmF").addEventListener("submit", async (e) => { e.preventDefault(); const btn = $("aBtn"), msg = $("aMsg"); btn.disabled = true; try { const r = await callManageAccounts({ action: "create_school_admin", school_id: $("aSch").value, full_name_ar: $("aNm").value.trim(), platform_code: $("aCd").value.trim(), password: $("aPs").value }); msg.className = "notice notice-ok"; msg.textContent = `تم إنشاء المدير: ${r.platform_code}`; msg.hidden = false; invalidateSchoolCaches(); setTimeout(renderSuperSchools, 800); } catch (err) { msg.className = "notice notice-danger"; msg.textContent = err.message; msg.hidden = false; btn.disabled = false; } });
-      $("addSchF").addEventListener("submit", async (e) => { e.preventDefault(); const { data: c, error } = await sb.from("schools").insert({ slug: $("nSl").value.trim().toLowerCase(), name_ar: $("nAr").value.trim(), name_en: $("nEn").value.trim(), status: "active", logo_shape: "circle", created_by: STATE.session.user.id }).select("id").single(); if (error) { alert(error.message); return; } await sb.from("school_settings").insert({ school_id: c.id }); invalidateSchoolCaches(); renderSuperSchools(); });
+      $("addSchF").addEventListener("submit", async (e) => { e.preventDefault(); const { data: c, error } = await sb.from("schools").insert({ slug: $("nSl").value.trim().toLowerCase(), name_ar: $("nAr").value.trim(), name_en: $("nEn").value.trim(), status: "active", logo_shape: "circle", created_by: STATE.session.user.id }).select("id").single(); if (error) { showToast(error.message, true); return; } await must(sb.from("school_settings").insert({ school_id: c.id })); invalidateSchoolCaches(); renderSuperSchools(); });
     }
 
     async function renderSuperGlobalNews() {
       const { data } = await sb.from("announcements").select("id, title, body").eq("scope", "global").order("created_at", { ascending: false });
       $("mainView").innerHTML = `<h1 style="margin:4px 0 14px;font-size:1.3rem;">الإعلانات العامة</h1><section class="card stack" style="margin-bottom:14px;"><form id="gnF" class="stack"><input id="gnT" class="input" required placeholder="العنوان" /><textarea id="gnB" class="input" required placeholder="النص..."></textarea><button type="submit" class="btn btn-primary">نشر لجميع المدارس</button></form></section><section class="card stack">${(data || []).map((a) => `<div class="notice notice-warn row-between"><div><strong>${esc(a.title)}</strong><div>${esc(a.body)}</div></div><button type="button" class="btn btn-danger btn-sm" data-dgn="${esc(a.id)}">حذف</button></div>`).join("") || `<div class="text-xs muted">لا توجد إعلانات عامة.</div>`}</section>`;
-      $("gnF").addEventListener("submit", async (e) => { e.preventDefault(); await sb.from("announcements").insert({ school_id: null, scope: "global", title: $("gnT").value.trim(), body: $("gnB").value.trim(), published_by: STATE.session.user.id }); invalidateSchoolCaches(); renderSuperGlobalNews(); });
-      document.querySelectorAll("[data-dgn]").forEach((b) => b.addEventListener("click", async () => { await sb.from("announcements").delete().eq("id", b.getAttribute("data-dgn")); invalidateSchoolCaches(); renderSuperGlobalNews(); }));
+      $("gnF").addEventListener("submit", async (e) => { e.preventDefault(); await must(sb.from("announcements").insert({ school_id: null, scope: "global", title: $("gnT").value.trim(), body: $("gnB").value.trim(), published_by: STATE.session.user.id })); invalidateSchoolCaches(); renderSuperGlobalNews(); });
+      document.querySelectorAll("[data-dgn]").forEach((b) => b.addEventListener("click", async () => { if (!confirm("متأكد إنك عايز تحذف؟ مش هتقدر ترجّعه.")) return; await must(sb.from("announcements").delete().eq("id", b.getAttribute("data-dgn"))); invalidateSchoolCaches(); renderSuperGlobalNews(); }));
     }
 
     async function renderSuperGlobalDb() {
@@ -5759,12 +5819,12 @@
         }).join("");
       };
       $("mainView").innerHTML = `${isSuperManaging ? `<div style="margin-bottom:10px;"><button type="button" class="btn btn-outline btn-sm" id="backSuperBtn">← السوبر أدمن</button></div>` : ""}<h1 style="margin:4px 0 12px;font-size:1.3rem;">الجدول الدراسي</h1>${canManage ? `<section class="card stack" style="margin-bottom:14px;"><form id="attF" class="grid-3"><select id="ttD" class="input">${DAYS_AR.map((d) => `<option value="${d.v}">${d.label}</option>`).join("")}</select><select id="ttG" class="input" required>${cur.grades.map((g) => `<option value="${esc(g.id)}">${esc(g.name_ar)}</option>`).join("")}</select><select id="ttSp" class="input"><option value="">عام</option>${cur.specs.map((sp) => `<option value="${esc(sp.id)}">${esc(sp.name_ar)}</option>`).join("")}</select><select id="ttSu" class="input" required>${cur.subjects.map((s) => `<option value="${esc(s.id)}">${esc(s.name_ar)}</option>`).join("")}</select><select id="ttT" class="input"><option value="">بدون مدرس</option>${teachers.map((t) => `<option value="${esc(t.id)}">${esc(t.users?.profiles?.full_name_ar || "")}</option>`).join("")}</select><input id="ttR" class="input" placeholder="القاعة" /><input id="ttS" class="input mono" type="time" value="08:00" required /><input id="ttE" class="input mono" type="time" value="08:45" required /><button type="submit" class="btn btn-primary" ${cur.subjects.length ? "" : "disabled"}>إضافة حصة</button></form></section>` : ""}${!teacherMembershipId ? `<div class="grid-2" style="margin-bottom:12px;"><select id="ttFG" class="input"><option value="all">كل الصفوف</option>${cur.grades.map((g) => `<option value="${esc(g.id)}" ${STATE.ttGradeFilter === g.id ? "selected" : ""}>${esc(g.name_ar)}</option>`).join("")}</select><select id="ttFSp" class="input"><option value="all">كل التخصصات</option>${cur.specs.map((sp) => `<option value="${esc(sp.id)}" ${STATE.ttSpecFilter === sp.id ? "selected" : ""}>${esc(sp.name_ar)}</option>`).join("")}</select></div>` : ""}<div id="ttW">${draw()}</div>`;
-      const bindD = () => document.querySelectorAll("[data-dtt]").forEach((b) => b.addEventListener("click", async () => { await sb.from("timetables").delete().eq("id", b.getAttribute("data-dtt")); invalidateSchoolCaches(); renderTimetableView(schoolId, school, opts); }));
+      const bindD = () => document.querySelectorAll("[data-dtt]").forEach((b) => b.addEventListener("click", async () => { if (!confirm("متأكد إنك عايز تحذف؟ مش هتقدر ترجّعه.")) return; await must(sb.from("timetables").delete().eq("id", b.getAttribute("data-dtt"))); invalidateSchoolCaches(); renderTimetableView(schoolId, school, opts); }));
       bindD();
       if ($("backSuperBtn")) $("backSuperBtn").addEventListener("click", () => { STATE.superManagedSchool = null; STATE.route = "super_admin"; STATE.section = "schools"; render(); });
       if ($("ttFG")) $("ttFG").addEventListener("change", (e) => { STATE.ttGradeFilter = e.target.value; $("ttW").innerHTML = draw(); bindD(); });
       if ($("ttFSp")) $("ttFSp").addEventListener("change", (e) => { STATE.ttSpecFilter = e.target.value; $("ttW").innerHTML = draw(); bindD(); });
-      if (canManage && $("attF")) $("attF").addEventListener("submit", async (e) => { e.preventDefault(); await sb.from("timetables").insert({ school_id: schoolId, grade_id: $("ttG").value, specialization_id: $("ttSp").value || null, subject_id: $("ttSu").value, teacher_membership_id: $("ttT").value || null, day_of_week: Number($("ttD").value), start_time: $("ttS").value, end_time: $("ttE").value, room_label: $("ttR").value.trim() || null }); invalidateSchoolCaches(); renderTimetableView(schoolId, school, opts); });
+      if (canManage && $("attF")) $("attF").addEventListener("submit", async (e) => { e.preventDefault(); await must(sb.from("timetables").insert({ school_id: schoolId, grade_id: $("ttG").value, specialization_id: $("ttSp").value || null, subject_id: $("ttSu").value, teacher_membership_id: $("ttT").value || null, day_of_week: Number($("ttD").value), start_time: $("ttS").value, end_time: $("ttE").value, room_label: $("ttR").value.trim() || null })); invalidateSchoolCaches(); renderTimetableView(schoolId, school, opts); });
     }
 
     async function renderTeacherAssignments(schoolId, school, tm) {
@@ -5783,9 +5843,9 @@
         <section class="card stack" style="margin-bottom:14px;">${!myTA.length ? `<div class="notice notice-warn">لم تُسنَد لك مواد بعد.</div>` : `<form id="cAssF" class="stack"><div class="grid-2"><select id="aK" class="input"><option value="assignment">واجب</option><option value="project">مشروع</option></select><select id="aTa" class="input">${myTA.map((t, i) => `<option value="${i}">${esc(cur.subjects.find((x) => x.id === t.subject_id)?.name_ar)} — ${esc(cur.grades.find((x) => x.id === t.grade_id)?.name_ar)}</option>`).join("")}</select></div><div class="grid-2"><input id="aTi" class="input" required placeholder="العنوان *" /><input id="aDu" class="input mono" type="datetime-local" required /></div><textarea id="aDs" class="input" placeholder="التعليمات..."></textarea><input id="aFi" type="file" class="input" accept="${ACCEPTED_EXT}" /><button type="submit" class="btn btn-primary" id="aSb">نشر الواجب</button></form>`}</section>
         <section class="card stack">${myAss.map((a) => { const aS = subs.filter((s) => s.assignment_id === a.id); return `<div class="notice stack" style="background:var(--bg-elevated);border-color:var(--border-subtle);"><div class="row-between"><strong>${esc(a.title)}</strong><button type="button" class="btn btn-danger btn-sm" data-da="${esc(a.id)}">حذف</button></div><details><summary style="cursor:pointer;color:var(--accent-teal);font-weight:800;">التسليمات (${aS.length})</summary><div class="stack" style="margin-top:8px;">${aS.map((s) => { const st = students.find((x) => x.user_id === s.student_user_id), rv = revs.find((r) => r.submission_id === s.id); return `<div class="card stack" style="padding:12px;"><div class="row-between"><strong>${esc(st?.users?.profiles?.full_name_ar || "طالب")}</strong><span class="chip ${rv ? "chip-ok" : "chip-warn"}">${rv ? esc(rv.evaluation_label) : "قيد المراجعة"}</span></div><div class="row" style="flex-wrap:wrap;gap:6px;">${(s.file_ids || []).map((fid) => { const fm = fmMap.get(fid); return fm ? `<button type="button" class="btn btn-primary btn-sm" data-dl-kind="other" data-dl-path="${esc(fm.object_key)}" data-dl-name="${esc(fm.original_filename)}">⬇ ${esc(fm.original_filename)}</button>` : ""; }).join("")}</div><form class="grid-3 rvF" data-rs="${esc(s.id)}"><select class="input rL"><option value="ممتاز">ممتاز</option><option value="جيد جدًا">جيد جدًا</option><option value="جيد">جيد</option><option value="يحتاج تحسين">يحتاج تحسين</option></select><input class="input rFb" value="${esc(rv?.feedback || "")}" placeholder="ملاحظات..." /><button type="submit" class="btn btn-teal btn-sm">حفظ</button></form></div>`; }).join("") || `<div class="text-xs muted">لا توجد تسليمات.</div>`}</div></details></div>`; }).join("") || `<div class="text-xs muted">لا توجد واجبات.</div>`}</section>`;
       bindDownloadButtons();
-      if ($("cAssF")) $("cAssF").addEventListener("submit", async (e) => { e.preventDefault(); $("aSb").disabled = true; try { const ta = myTA[Number($("aTa").value)], f = $("aFi").files[0]; let aid = null; if (f) { const p = `${schoolId}/assignments/${Date.now()}.${(f.name.split(".").pop() || "bin").replace(/[^a-zA-Z0-9]/g, "")}`; const { mimeType } = await uploadFileResumable({ file: f, objectPath: p }); const { data: fm } = await sb.from("file_metadata").insert({ school_id: schoolId, storage_provider: "supabase", bucket: "applix-files", object_key: p, original_filename: f.name, mime_type: mimeType, size_bytes: f.size, owner_context: "assignment", uploaded_by: STATE.session.user.id, is_deleted: false }).select("id").single(); aid = fm?.id || null; } await sb.from("assignments").insert({ school_id: schoolId, subject_id: ta.subject_id, grade_id: ta.grade_id, specialization_id: ta.specialization_id || null, assignment_kind: $("aK").value, title: $("aTi").value.trim(), description: $("aDs").value.trim() || null, due_at: new Date($("aDu").value).toISOString(), attachment_file_id: aid, created_by: STATE.session.user.id }); renderTeacherAssignments(schoolId, school, tm); } catch (err) { alert(err.message); $("aSb").disabled = false; } });
-      document.querySelectorAll("[data-da]").forEach((b) => b.addEventListener("click", async () => { await sb.from("assignments").delete().eq("id", b.getAttribute("data-da")); renderTeacherAssignments(schoolId, school, tm); }));
-      document.querySelectorAll(".rvF").forEach((f) => f.addEventListener("submit", async (e) => { e.preventDefault(); const sid = f.getAttribute("data-rs"); await sb.from("submission_reviews").delete().eq("submission_id", sid); await sb.from("submission_reviews").insert({ submission_id: sid, reviewed_by: STATE.session.user.id, evaluation_label: f.querySelector(".rL").value, feedback: f.querySelector(".rFb").value.trim() || null }); await sb.from("submissions").update({ status: "reviewed" }).eq("id", sid); renderTeacherAssignments(schoolId, school, tm); }));
+      if ($("cAssF")) $("cAssF").addEventListener("submit", async (e) => { e.preventDefault(); $("aSb").disabled = true; try { const ta = myTA[Number($("aTa").value)], f = $("aFi").files[0]; let aid = null; if (f) { const p = `${schoolId}/assignments/${Date.now()}.${(f.name.split(".").pop() || "bin").replace(/[^a-zA-Z0-9]/g, "")}`; const { mimeType } = await uploadFileResumable({ file: f, objectPath: p }); const { data: fm } = await must(sb.from("file_metadata").insert({ school_id: schoolId, storage_provider: "supabase", bucket: "applix-files", object_key: p, original_filename: f.name, mime_type: mimeType, size_bytes: f.size, owner_context: "assignment", uploaded_by: STATE.session.user.id, is_deleted: false }).select("id").single()); aid = fm?.id || null; } await must(sb.from("assignments").insert({ school_id: schoolId, subject_id: ta.subject_id, grade_id: ta.grade_id, specialization_id: ta.specialization_id || null, assignment_kind: $("aK").value, title: $("aTi").value.trim(), description: $("aDs").value.trim() || null, due_at: new Date($("aDu").value).toISOString(), attachment_file_id: aid, created_by: STATE.session.user.id })); renderTeacherAssignments(schoolId, school, tm); } catch (err) { showToast(err.message, true); $("aSb").disabled = false; } });
+      document.querySelectorAll("[data-da]").forEach((b) => b.addEventListener("click", async () => { if (!confirm("متأكد إنك عايز تحذف؟ مش هتقدر ترجّعه.")) return; await must(sb.from("assignments").delete().eq("id", b.getAttribute("data-da"))); renderTeacherAssignments(schoolId, school, tm); }));
+      document.querySelectorAll(".rvF").forEach((f) => f.addEventListener("submit", async (e) => { e.preventDefault(); const sid = f.getAttribute("data-rs"); const { data: oldRv, error: oldErr } = await sb.from("submission_reviews").select("*").eq("submission_id", sid); if (oldErr) throw new DbError(oldErr); await must(sb.from("submission_reviews").delete().eq("submission_id", sid)); try { await must(sb.from("submission_reviews").insert({ submission_id: sid, reviewed_by: STATE.session.user.id, evaluation_label: f.querySelector(".rL").value, feedback: f.querySelector(".rFb").value.trim() || null })); } catch (e) { if (oldRv?.length) await sb.from("submission_reviews").insert(oldRv); throw e; } await sb.from("submissions").update({ status: "reviewed" }).eq("id", sid); renderTeacherAssignments(schoolId, school, tm); }));
     }
 
     async function renderStudentAssignments(schoolId, school) {
@@ -5802,14 +5862,14 @@
       bindDownloadButtons();
       document.querySelectorAll(".sSubF").forEach((f) => f.addEventListener("submit", async (e) => {
         e.preventDefault(); const btn = f.querySelector(".sBt"), file = f.querySelector(".sFl").files[0], notes = f.querySelector(".sNt").value.trim();
-        if (!file && !notes) { alert("أرفق ملفًا أو اكتب إجابتك."); return; }
+        if (!file && !notes) { showToast("أرفق ملفًا أو اكتب إجابتك.", true); return; }
         btn.disabled = true;
         try {
           const fids = [];
           if (file) { const p = `${schoolId}/submissions/${uid}/${Date.now()}.${(file.name.split(".").pop() || "bin").replace(/[^a-zA-Z0-9]/g, "")}`; const { mimeType } = await uploadFileResumable({ file, objectPath: p }); const { data: fm, error: fmE } = await sb.from("file_metadata").insert({ school_id: schoolId, storage_provider: "supabase", bucket: "applix-files", object_key: p, original_filename: file.name, mime_type: mimeType, size_bytes: file.size, owner_context: "submission", uploaded_by: uid, is_deleted: false }).select("id").single(); if (fmE) throw fmE; fids.push(fm.id); }
           const { error } = await sb.from("submissions").insert({ school_id: schoolId, assignment_id: f.getAttribute("data-sa"), student_user_id: uid, notes: notes || null, file_ids: fids, status: "submitted" });
           if (error) throw error; renderStudentAssignments(schoolId, school);
-        } catch (err) { alert(err.message); btn.disabled = false; }
+        } catch (err) { showToast(err.message, true); btn.disabled = false; }
       }));
     }
 
@@ -5823,12 +5883,12 @@
         return flt.map((it) => { const fm = it.file_metadata || {}; const subName = cur.subjects.find((s) => s.id === it.subject_id)?.name_ar || "عام"; const aiBtnHtml = fm.object_key && canOpenWithAi(fm.original_filename || it.title, fm.mime_type) ? `<button type="button" class="btn btn-ai-inline btn-sm" data-ask-ai-path="${esc(fm.object_key)}" data-ask-ai-name="${esc(fm.original_filename || it.title)}" data-ask-ai-mime="${esc(fm.mime_type || "")}" data-ask-ai-subject="${esc(subName)}">${ICO.spark} APPLIX AI</button>` : ""; return `<div class="file-card"><div class="file-card-body"><div class="row-between"><span class="chip chip-blue">${esc(fileTypeLabel(fm.original_filename, fm.mime_type))}</span><span class="text-xs muted mono">${esc(formatBytes(fm.size_bytes))}</span></div><strong>${esc(it.title)}</strong><div class="row-between" style="margin-top:auto;padding-top:8px;border-top:1px solid var(--border-subtle);flex-wrap:wrap;gap:6px;"><div class="row" style="gap:6px;flex-wrap:wrap;">${fm.object_key ? `<button type="button" class="btn btn-outline btn-sm" data-preview-path="${esc(fm.object_key)}" data-preview-name="${esc(fm.original_filename || it.title)}" data-preview-mime="${esc(fm.mime_type || "")}" data-preview-subject="${esc(subName)}">${ICO.eye} معاينة</button><button type="button" class="btn btn-primary btn-sm" data-dl-kind="library" data-dl-id="${esc(it.id)}" data-dl-path="${esc(fm.object_key)}" data-dl-name="${esc(fm.original_filename || it.title)}">⬇ تحميل</button>` : ""}${aiBtnHtml}</div>${canDelete ? `<button type="button" class="btn btn-danger btn-sm" data-dlib="${esc(it.id)}" data-dk="${esc(fm.object_key || "")}">حذف</button>` : ""}</div></div></div>`; }).join("") || `<div class="notice" style="grid-column:1 / -1;">لا توجد ملفات مطابقة.</div>`;
       };
       $("mainView").innerHTML = `${isSuperManaging ? `<div style="margin-bottom:10px;"><button type="button" class="btn btn-outline btn-sm" id="backSuperBtn">← السوبر أدمن</button></div>` : ""}<h1 style="margin:4px 0 12px;font-size:1.3rem;">المكتبة الرقمية (${lib.items.length})</h1>${canUpload ? `<details class="card" style="margin-bottom:14px;"><summary style="font-weight:800;cursor:pointer;color:var(--accent-teal);">إضافة ملف للمكتبة</summary><form id="aLibF" class="stack" style="margin-top:10px;"><input id="lTi" class="input" required placeholder="عنوان الملف *" /><select id="lGr" class="input"><option value="">كل الصفوف</option>${cur.grades.map((g) => `<option value="${esc(g.id)}">${esc(g.name_ar)}</option>`).join("")}</select><input id="lFl" type="file" class="input" accept="${ACCEPTED_EXT}" required /><div id="lPr" class="progress-box" hidden><div class="row-between text-xs"><span id="lPs">جارٍ الرفع...</span><strong class="mono" id="lPp">0%</strong></div><div class="progress-track"><div class="progress-fill" id="lPf"></div></div></div><button type="submit" class="btn btn-primary" id="lBt">رفع وحفظ</button></form></details>` : ""}<section class="card stack" style="margin-bottom:14px;"><div class="grid-2"><input id="lQ" class="input" type="search" value="${esc(STATE.libSearch)}" placeholder="ابحث في المكتبة..." /><select id="lFG" class="input"><option value="all">كل الصفوف</option>${cur.grades.map((g) => `<option value="${esc(g.id)}" ${STATE.libGradeFilter === g.id ? "selected" : ""}>${esc(g.name_ar)}</option>`).join("")}</select></div></section><div class="grid-2" id="lGrid">${draw()}</div>`;
-      const bindL = () => { bindDownloadButtons(); if (canDelete) document.querySelectorAll("[data-dlib]").forEach((b) => b.addEventListener("click", async () => { await sb.from("digital_library").delete().eq("id", b.getAttribute("data-dlib")); const k = b.getAttribute("data-dk"); if (k) await sb.storage.from("applix-files").remove([k]); invalidateSchoolCaches(); renderDigitalLibrary(schoolId, school, opts); })); };
+      const bindL = () => { bindDownloadButtons(); if (canDelete) document.querySelectorAll("[data-dlib]").forEach((b) => b.addEventListener("click", async () => { if (!confirm("متأكد إنك عايز تحذف؟ مش هتقدر ترجّعه.")) return; await must(sb.from("digital_library").delete().eq("id", b.getAttribute("data-dlib"))); const k = b.getAttribute("data-dk"); if (k) await sb.storage.from("applix-files").remove([k]); invalidateSchoolCaches(); renderDigitalLibrary(schoolId, school, opts); })); };
       bindL();
       if ($("backSuperBtn")) $("backSuperBtn").addEventListener("click", () => { STATE.superManagedSchool = null; STATE.route = "super_admin"; STATE.section = "schools"; render(); });
       $("lQ").addEventListener("input", (e) => { STATE.libSearch = e.target.value; $("lGrid").innerHTML = draw(); bindL(); });
       $("lFG").addEventListener("change", (e) => { STATE.libGradeFilter = e.target.value; $("lGrid").innerHTML = draw(); bindL(); });
-      if (canUpload && $("aLibF")) $("aLibF").addEventListener("submit", async (e) => { e.preventDefault(); const f = $("lFl").files[0]; if (!f) return; $("lBt").disabled = true; $("lPr").hidden = false; try { const p = `${schoolId}/library/${Date.now()}.${(f.name.split(".").pop() || "bin").replace(/[^a-zA-Z0-9]/g, "")}`; const { mimeType } = await uploadFileResumable({ file: f, objectPath: p, onStatus: (t) => { $("lPs").textContent = t; }, onProgress: (v) => { $("lPf").style.width = `${v}%`; $("lPp").textContent = `${v}%`; } }); const { data: fm, error: mE } = await sb.from("file_metadata").insert({ school_id: schoolId, storage_provider: "supabase", bucket: "applix-files", object_key: p, original_filename: f.name, mime_type: mimeType, size_bytes: f.size, owner_context: "digital_library", uploaded_by: STATE.session.user.id, is_deleted: false }).select("id").single(); if (mE) throw mE; await sb.from("digital_library").insert({ school_id: schoolId, file_id: fm.id, title: $("lTi").value.trim(), grade_id: $("lGr").value || null, tags: [], uploaded_by: STATE.session.user.id, is_visible: true, downloads_count: 0 }); invalidateSchoolCaches(); renderDigitalLibrary(schoolId, school, opts); } catch (err) { alert(err.message); $("lBt").disabled = false; } });
+      if (canUpload && $("aLibF")) $("aLibF").addEventListener("submit", async (e) => { e.preventDefault(); const f = $("lFl").files[0]; if (!f) return; $("lBt").disabled = true; $("lPr").hidden = false; try { const p = `${schoolId}/library/${Date.now()}.${(f.name.split(".").pop() || "bin").replace(/[^a-zA-Z0-9]/g, "")}`; const { mimeType } = await uploadFileResumable({ file: f, objectPath: p, onStatus: (t) => { $("lPs").textContent = t; }, onProgress: (v) => { $("lPf").style.width = `${v}%`; $("lPp").textContent = `${v}%`; } }); const { data: fm, error: mE } = await sb.from("file_metadata").insert({ school_id: schoolId, storage_provider: "supabase", bucket: "applix-files", object_key: p, original_filename: f.name, mime_type: mimeType, size_bytes: f.size, owner_context: "digital_library", uploaded_by: STATE.session.user.id, is_deleted: false }).select("id").single(); if (mE) throw mE; await must(sb.from("digital_library").insert({ school_id: schoolId, file_id: fm.id, title: $("lTi").value.trim(), grade_id: $("lGr").value || null, tags: [], uploaded_by: STATE.session.user.id, is_visible: true, downloads_count: 0 })); invalidateSchoolCaches(); renderDigitalLibrary(schoolId, school, opts); } catch (err) { showToast(err.message, true); $("lBt").disabled = false; } });
     }
 
     async function renderCurriculumManager(schoolId, school, opts) {
@@ -5880,10 +5940,10 @@
         $("lesF").addEventListener("change", () => { pPath = null; const f = $("lesF").files[0]; if (f) { $("fDrop").classList.add("has-file"); $("fDropTxt").textContent = `${f.name} (${formatBytes(f.size)})`; } });
         $("cDrop").addEventListener("click", () => $("lesCov").click());
         $("lesCov").addEventListener("change", () => { const f = $("lesCov").files[0]; if (f) { $("cDrop").classList.add("has-file"); $("cDropTxt").textContent = f.name; $("cPrev").src = URL.createObjectURL(f); $("cPrev").hidden = false; } });
-        $("agF").addEventListener("submit", async (e) => { e.preventDefault(); const n = $("agN").value.trim(); await sb.from("grades").insert({ school_id: schoolId, name_ar: n, name_en: n, sort_order: grades.length + 1 }); invalidateSchoolCaches(); renderCurriculumManager(schoolId, school, opts); });
-        $("aspF").addEventListener("submit", async (e) => { e.preventDefault(); const n = $("aspN").value.trim(); await sb.from("specializations").insert({ school_id: schoolId, grade_id: $("aspG").value || null, name_ar: n, name_en: n }); invalidateSchoolCaches(); renderCurriculumManager(schoolId, school, opts); });
-        $("asuF").addEventListener("submit", async (e) => { e.preventDefault(); const n = $("asuN").value.trim(); await sb.from("subjects").insert({ school_id: schoolId, grade_id: $("asuG").value, specialization_id: $("asuSp").value || null, name_ar: n, name_en: n, sort_order: subjects.length + 1 }); invalidateSchoolCaches(); renderCurriculumManager(schoolId, school, opts); });
-        $("auF").addEventListener("submit", async (e) => { e.preventDefault(); await sb.from("units").insert({ school_id: schoolId, subject_id: $("auSu").value, title: $("auT").value.trim(), sort_order: units.length + 1, created_by: STATE.session.user.id }); invalidateSchoolCaches(); renderCurriculumManager(schoolId, school, opts); });
+        $("agF").addEventListener("submit", async (e) => { e.preventDefault(); const n = $("agN").value.trim(); await must(sb.from("grades").insert({ school_id: schoolId, name_ar: n, name_en: n, sort_order: grades.length + 1 })); invalidateSchoolCaches(); renderCurriculumManager(schoolId, school, opts); });
+        $("aspF").addEventListener("submit", async (e) => { e.preventDefault(); const n = $("aspN").value.trim(); await must(sb.from("specializations").insert({ school_id: schoolId, grade_id: $("aspG").value || null, name_ar: n, name_en: n })); invalidateSchoolCaches(); renderCurriculumManager(schoolId, school, opts); });
+        $("asuF").addEventListener("submit", async (e) => { e.preventDefault(); const n = $("asuN").value.trim(); await must(sb.from("subjects").insert({ school_id: schoolId, grade_id: $("asuG").value, specialization_id: $("asuSp").value || null, name_ar: n, name_en: n, sort_order: subjects.length + 1 })); invalidateSchoolCaches(); renderCurriculumManager(schoolId, school, opts); });
+        $("auF").addEventListener("submit", async (e) => { e.preventDefault(); await must(sb.from("units").insert({ school_id: schoolId, subject_id: $("auSu").value, title: $("auT").value.trim(), sort_order: units.length + 1, created_by: STATE.session.user.id })); invalidateSchoolCaches(); renderCurriculumManager(schoolId, school, opts); });
         const run = async () => {
           const f = $("lesF").files[0], btn = $("lesBtn"), msg = $("lesMsg"), rBtn = $("lesRetry");
           if (!f) { msg.className = "notice notice-danger"; msg.textContent = "اختر ملفًا."; msg.hidden = false; return; }
@@ -5900,7 +5960,7 @@
         $("addLesF").addEventListener("submit", (e) => { e.preventDefault(); run(); });
         $("lesRetry").addEventListener("click", run);
       }
-      if (canDelete) document.querySelectorAll("[data-dles]").forEach((b) => b.addEventListener("click", async () => { await sb.from("lessons").delete().eq("id", b.getAttribute("data-dles")); const p = b.getAttribute("data-dp"); if (p) await sb.storage.from("applix-files").remove([p]); invalidateSchoolCaches(); renderCurriculumManager(schoolId, school, opts); }));
+      if (canDelete) document.querySelectorAll("[data-dles]").forEach((b) => b.addEventListener("click", async () => { if (!confirm("متأكد إنك عايز تحذف؟ مش هتقدر ترجّعه.")) return; await must(sb.from("lessons").delete().eq("id", b.getAttribute("data-dles"))); const p = b.getAttribute("data-dp"); if (p) await sb.storage.from("applix-files").remove([p]); invalidateSchoolCaches(); renderCurriculumManager(schoolId, school, opts); }));
     }
 
     async function handleSchoolAccountAction({ action, schoolId, userId, name, code, nextStatus, onDone }) {
@@ -5997,10 +6057,10 @@
         onDone: () => renderSchoolAdminStaff(schoolId, school, isSuper),
       })));
       if ($("cTchF")) $("cTchF").addEventListener("submit", async (e) => { e.preventDefault(); $("tBtn").disabled = true; try { const r = await callManageAccounts({ action: "create_teacher", school_id: schoolId, full_name_ar: $("tName").value.trim(), platform_code: $("tCode").value.trim(), password: $("tPass").value }); $("tMsg").className = "notice notice-ok"; $("tMsg").textContent = `تم: ${r.platform_code}`; $("tMsg").hidden = false; invalidateSchoolCaches(); setTimeout(() => renderSchoolAdminStaff(schoolId, school, isSuper), 700); } catch (err) { $("tMsg").className = "notice notice-danger"; $("tMsg").textContent = err.message; $("tMsg").hidden = false; $("tBtn").disabled = false; } });
-      if ($("taF")) $("taF").addEventListener("submit", async (e) => { e.preventDefault(); await sb.from("teacher_assignments").insert({ school_id: schoolId, teacher_membership_id: $("taT").value, grade_id: $("taG").value, specialization_id: $("taSp").value || null, subject_id: $("taSu").value }); invalidateSchoolCaches(); renderSchoolAdminStaff(schoolId, school, isSuper); });
-      document.querySelectorAll("[data-dta]").forEach((b) => b.addEventListener("click", async () => { await sb.from("teacher_assignments").delete().eq("id", b.getAttribute("data-dta")); invalidateSchoolCaches(); renderSchoolAdminStaff(schoolId, school, isSuper); }));
+      if ($("taF")) $("taF").addEventListener("submit", async (e) => { e.preventDefault(); await must(sb.from("teacher_assignments").insert({ school_id: schoolId, teacher_membership_id: $("taT").value, grade_id: $("taG").value, specialization_id: $("taSp").value || null, subject_id: $("taSu").value })); invalidateSchoolCaches(); renderSchoolAdminStaff(schoolId, school, isSuper); });
+      document.querySelectorAll("[data-dta]").forEach((b) => b.addEventListener("click", async () => { if (!confirm("متأكد إنك عايز تحذف؟ مش هتقدر ترجّعه.")) return; await must(sb.from("teacher_assignments").delete().eq("id", b.getAttribute("data-dta"))); invalidateSchoolCaches(); renderSchoolAdminStaff(schoolId, school, isSuper); }));
       if ($("cAstF")) $("cAstF").addEventListener("submit", async (e) => { e.preventDefault(); $("aBtn").disabled = true; try { const keys = Array.from(document.querySelectorAll(".aperm:checked")).map((x) => x.value); const r = await callManageAccounts({ action: "create_assistant_admin", school_id: schoolId, full_name_ar: $("aName").value.trim(), platform_code: $("aCode").value.trim(), password: $("aPass").value, permission_keys: keys }); $("aMsg").className = "notice notice-ok"; $("aMsg").textContent = `تم: ${r.platform_code}`; $("aMsg").hidden = false; invalidateSchoolCaches(); setTimeout(() => renderSchoolAdminStaff(schoolId, school, isSuper), 700); } catch (err) { $("aMsg").className = "notice notice-danger"; $("aMsg").textContent = err.message; $("aMsg").hidden = false; $("aBtn").disabled = false; } });
-      document.querySelectorAll("[data-pm]").forEach((chk) => chk.addEventListener("change", async () => { const mId = chk.getAttribute("data-pm"), k = chk.getAttribute("data-pk"); chk.disabled = true; if (chk.checked) await sb.from("permission_assignments").insert({ school_id: schoolId, membership_id: mId, permission_key: k, granted_by: STATE.session.user.id }); else await sb.from("permission_assignments").delete().eq("membership_id", mId).eq("permission_key", k); invalidateSchoolCaches(); chk.disabled = false; }));
+      document.querySelectorAll("[data-pm]").forEach((chk) => chk.addEventListener("change", async () => { const mId = chk.getAttribute("data-pm"), k = chk.getAttribute("data-pk"); chk.disabled = true; if (chk.checked) await must(sb.from("permission_assignments").insert({ school_id: schoolId, membership_id: mId, permission_key: k, granted_by: STATE.session.user.id })); else await must(sb.from("permission_assignments").delete().eq("membership_id", mId).eq("permission_key", k)); invalidateSchoolCaches(); chk.disabled = false; }));
     }
 
     async function renderStudentsManager(schoolId, school, opts) {
@@ -6098,8 +6158,8 @@
       const list = (data || []).filter((a) => !isTeacher || a.published_by === STATE.session.user.id);
       $("mainView").innerHTML = `${isSuperManaging ? `<div style="margin-bottom:10px;"><button type="button" class="btn btn-outline btn-sm" id="backSuperBtn">← السوبر أدمن</button></div>` : ""}<h1 style="margin:4px 0 12px;font-size:1.3rem;">الإعلانات</h1><section class="card stack" style="margin-bottom:14px;"><form id="annF" class="stack"><input id="annT" class="input" required placeholder="عنوان الإعلان" />${!isTeacher ? `<select id="annAud" class="input"><option value="all">لكل المدرسة</option><option value="students">للطلاب فقط</option><option value="teachers">للمدرسين فقط</option></select>` : `<input id="annAud" type="hidden" value="students" />`}<textarea id="annB" class="input" required placeholder="نص الإعلان..."></textarea><button type="submit" class="btn btn-primary">نشر الإعلان</button></form></section><section class="card stack">${list.map((a) => `<div class="notice notice-warn row-between"><div><strong>${esc(a.title)}</strong> <span class="chip chip-blue">${esc(AUDIENCE_LABELS[a.target_audience || "all"] || "عام")}</span><div>${esc(a.body)}</div></div>${canDelete ? `<button type="button" class="btn btn-danger btn-sm" data-dann="${esc(a.id)}">حذف</button>` : ""}</div>`).join("") || `<div class="text-xs muted">لا توجد إعلانات.</div>`}</section>`;
       if ($("backSuperBtn")) $("backSuperBtn").addEventListener("click", () => { STATE.superManagedSchool = null; STATE.route = "super_admin"; STATE.section = "schools"; render(); });
-      $("annF").addEventListener("submit", async (e) => { e.preventDefault(); await sb.from("announcements").insert({ school_id: schoolId, scope: "school_all", target_audience: $("annAud").value, title: $("annT").value.trim(), body: $("annB").value.trim(), published_by: STATE.session.user.id }); invalidateSchoolCaches(); renderAnnouncementsManager(schoolId, school, opts); });
-      document.querySelectorAll("[data-dann]").forEach((b) => b.addEventListener("click", async () => { await sb.from("announcements").delete().eq("id", b.getAttribute("data-dann")); invalidateSchoolCaches(); renderAnnouncementsManager(schoolId, school, opts); }));
+      $("annF").addEventListener("submit", async (e) => { e.preventDefault(); await must(sb.from("announcements").insert({ school_id: schoolId, scope: "school_all", target_audience: $("annAud").value, title: $("annT").value.trim(), body: $("annB").value.trim(), published_by: STATE.session.user.id })); invalidateSchoolCaches(); renderAnnouncementsManager(schoolId, school, opts); });
+      document.querySelectorAll("[data-dann]").forEach((b) => b.addEventListener("click", async () => { if (!confirm("متأكد إنك عايز تحذف؟ مش هتقدر ترجّعه.")) return; await must(sb.from("announcements").delete().eq("id", b.getAttribute("data-dann"))); invalidateSchoolCaches(); renderAnnouncementsManager(schoolId, school, opts); }));
     }
 
     // =========================================================================
@@ -6150,8 +6210,8 @@
       $("tLib").addEventListener("click", () => { STATE.teacherTab = "library"; render(); });
       $("tAnn").addEventListener("click", () => { STATE.teacherTab = "announcements"; render(); });
       bindDownloadButtons();
-      if ($("tLesF")) $("tLesF").addEventListener("submit", async (e) => { e.preventDefault(); const f = $("tFl").files[0]; if (!f) return; $("tBtn").disabled = true; try { const ta = myTA[Number($("tTa").value)], p = `${sid}/${Date.now()}.${(f.name.split(".").pop() || "bin").replace(/[^a-zA-Z0-9]/g, "")}`; const { mimeType } = await uploadFileResumable({ file: f, objectPath: p }); await sb.from("lessons").insert({ school_id: sid, grade_id: ta.grade_id, subject_id: ta.subject_id, title: $("tTi").value.trim(), category: $("tCat").value, file_path: p, file_name: f.name, file_type: mimeType, created_by: STATE.session.user.id, downloads_count: 0 }); invalidateSchoolCaches(); renderTeacherPortal(); } catch (err) { alert(err.message); $("tBtn").disabled = false; } });
-      document.querySelectorAll("[data-dtl]").forEach((b) => b.addEventListener("click", async () => { await sb.from("lessons").delete().eq("id", b.getAttribute("data-dtl")); invalidateSchoolCaches(); renderTeacherPortal(); }));
+      if ($("tLesF")) $("tLesF").addEventListener("submit", async (e) => { e.preventDefault(); const f = $("tFl").files[0]; if (!f) return; $("tBtn").disabled = true; try { const ta = myTA[Number($("tTa").value)], p = `${sid}/${Date.now()}.${(f.name.split(".").pop() || "bin").replace(/[^a-zA-Z0-9]/g, "")}`; const { mimeType } = await uploadFileResumable({ file: f, objectPath: p }); await must(sb.from("lessons").insert({ school_id: sid, grade_id: ta.grade_id, subject_id: ta.subject_id, title: $("tTi").value.trim(), category: $("tCat").value, file_path: p, file_name: f.name, file_type: mimeType, created_by: STATE.session.user.id, downloads_count: 0 })); invalidateSchoolCaches(); renderTeacherPortal(); } catch (err) { showToast(err.message, true); $("tBtn").disabled = false; } });
+      document.querySelectorAll("[data-dtl]").forEach((b) => b.addEventListener("click", async () => { if (!confirm("متأكد إنك عايز تحذف؟ مش هتقدر ترجّعه.")) return; await must(sb.from("lessons").delete().eq("id", b.getAttribute("data-dtl"))); invalidateSchoolCaches(); renderTeacherPortal(); }));
     }
 
     async function loadStudentScopedData(schoolId, myGradeId) {
@@ -6434,8 +6494,9 @@
       };
       if ($("pwaReloadNowBtn")) {
         $("pwaReloadNowBtn").addEventListener("click", () => {
-          if (pendingSw) pendingSw.postMessage({ type: "SKIP_WAITING" });
-          window.location.reload();
+          if (!pendingSw || pendingSw.state === "activated") return window.location.reload();
+          navigator.serviceWorker.addEventListener("controllerchange", () => window.location.reload(), { once: true });
+          pendingSw.postMessage({ type: "SKIP_WAITING" });
         });
       }
       window.addEventListener("load", () => {
