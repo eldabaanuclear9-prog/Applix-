@@ -279,6 +279,83 @@
 
 
     /* ================= SKELETON LOADERS & PWA UPDATE BAR ================= */
+
+    /* بطاقات تسليم الواجبات وملاحظات الطالب */
+    .sub-card {
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sub-note-box {
+      padding: 10px 13px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-teal-dim);
+      border: 1px solid var(--accent-teal-border);
+      border-inline-start: 3px solid var(--accent-teal);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .sub-note-lbl {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--accent-teal);
+    }
+    .sub-note-txt {
+      font-size: 0.9rem;
+      color: var(--text-primary);
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .sub-file-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+    }
+    .sub-file-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+    .sub-file-name {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 52vw;
+    }
+    .sub-details-summary {
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      border: 1px solid var(--accent-teal-border);
+      color: var(--accent-teal);
+      font-weight: 800;
+      font-size: 0.88rem;
+      list-style: none;
+    }
+    .sub-details-summary::-webkit-details-marker { display: none; }
+
     .skel-stack { display:flex; flex-direction:column; gap:12px; }
     .skel-card {
       height:92px; border-radius:16px;
@@ -4730,48 +4807,254 @@
     }
 
     async function renderTeacherAssignments(schoolId, school, tm) {
-      $("mainView").innerHTML = `<div class="notice">جارٍ تحميل الواجبات...</div>`;
-      const [cur, taR, assR, stuR] = await Promise.all([loadCurriculum(schoolId), sb.from("teacher_assignments").select("id, grade_id, subject_id, specialization_id").eq("teacher_membership_id", tm.id), sb.from("assignments").select("*, file_metadata(object_key, original_filename)").eq("school_id", schoolId).eq("created_by", STATE.session.user.id).order("created_at", { ascending: false }), sb.from("school_memberships").select("user_id, users(platform_code, profiles(full_name_ar))").eq("school_id", schoolId).eq("role", "student")]);
+      $("mainView").innerHTML = skeletonHtml(3, false);
+      const [cur, taR, assR, stuR] = await Promise.all([
+        loadCurriculum(schoolId),
+        sb.from("teacher_assignments").select("id, grade_id, subject_id, specialization_id").eq("teacher_membership_id", tm.id),
+        sb.from("assignments").select("*, file_metadata(object_key, original_filename, mime_type, size_bytes)").eq("school_id", schoolId).eq("created_by", STATE.session.user.id).order("created_at", { ascending: false }),
+        sb.from("school_memberships").select("user_id, users(platform_code, profiles(full_name_ar, avatar_path))").eq("school_id", schoolId).eq("role", "student"),
+      ]);
       const myTA = taR.data || [], myAss = assR.data || [], students = stuR.data || [], assIds = myAss.map((a) => a.id);
       let subs = [], revs = [], fmMap = new Map();
       if (assIds.length) {
         const { data: sd } = await sb.from("submissions").select("*").in("assignment_id", assIds).order("submitted_at", { ascending: false });
         subs = sd || [];
         const sIds = subs.map((s) => s.id), fIds = [...new Set(subs.flatMap((s) => Array.isArray(s.file_ids) ? s.file_ids : []))];
-        const [rR, fR] = await Promise.all([sIds.length ? sb.from("submission_reviews").select("*").in("submission_id", sIds) : Promise.resolve({ data: [] }), fIds.length ? sb.from("file_metadata").select("id, object_key, original_filename").in("id", fIds) : Promise.resolve({ data: [] })]);
+        const [rR, fR] = await Promise.all([
+          sIds.length ? sb.from("submission_reviews").select("*").in("submission_id", sIds) : Promise.resolve({ data: [] }),
+          fIds.length ? sb.from("file_metadata").select("id, object_key, original_filename, mime_type, size_bytes").in("id", fIds) : Promise.resolve({ data: [] }),
+        ]);
         revs = rR.data || []; (fR.data || []).forEach((f) => fmMap.set(f.id, f));
       }
-      $("mainView").innerHTML = `<h1 style="margin:4px 0 12px;font-size:1.3rem;">الواجبات والمشروعات</h1>
-        <section class="card stack" style="margin-bottom:14px;">${!myTA.length ? `<div class="notice notice-warn">لم تُسنَد لك مواد بعد.</div>` : `<form id="cAssF" class="stack"><div class="grid-2"><select id="aK" class="input"><option value="assignment">واجب</option><option value="project">مشروع</option></select><select id="aTa" class="input">${myTA.map((t, i) => `<option value="${i}">${esc(cur.subjects.find((x) => x.id === t.subject_id)?.name_ar)} — ${esc(cur.grades.find((x) => x.id === t.grade_id)?.name_ar)}</option>`).join("")}</select></div><div class="grid-2"><input id="aTi" class="input" required placeholder="العنوان *" /><input id="aDu" class="input mono" type="datetime-local" required /></div><textarea id="aDs" class="input" placeholder="التعليمات..."></textarea><input id="aFi" type="file" class="input" accept="${ACCEPTED_EXT}" /><button type="submit" class="btn btn-primary" id="aSb">نشر الواجب</button></form>`}</section>
-        <section class="card stack">${myAss.map((a) => { const aS = subs.filter((s) => s.assignment_id === a.id); return `<div class="notice stack" style="background:var(--bg-elevated);border-color:var(--border-subtle);"><div class="row-between"><strong>${esc(a.title)}</strong><button type="button" class="btn btn-danger btn-sm" data-da="${esc(a.id)}">حذف</button></div><details><summary style="cursor:pointer;color:var(--accent-teal);font-weight:800;">التسليمات (${aS.length})</summary><div class="stack" style="margin-top:8px;">${aS.map((s) => { const st = students.find((x) => x.user_id === s.student_user_id), rv = revs.find((r) => r.submission_id === s.id); return `<div class="card stack" style="padding:12px;"><div class="row-between"><strong>${esc(st?.users?.profiles?.full_name_ar || "طالب")}</strong><span class="chip ${rv ? "chip-ok" : "chip-warn"}">${rv ? esc(rv.evaluation_label) : "قيد المراجعة"}</span></div><div class="row" style="flex-wrap:wrap;gap:6px;">${(s.file_ids || []).map((fid) => { const fm = fmMap.get(fid); return fm ? `<button type="button" class="btn btn-primary btn-sm" data-dl-kind="other" data-dl-path="${esc(fm.object_key)}" data-dl-name="${esc(fm.original_filename)}">⬇ ${esc(fm.original_filename)}</button>` : ""; }).join("")}</div><form class="grid-3 rvF" data-rs="${esc(s.id)}"><select class="input rL"><option value="ممتاز">ممتاز</option><option value="جيد جدًا">جيد جدًا</option><option value="جيد">جيد</option><option value="يحتاج تحسين">يحتاج تحسين</option></select><input class="input rFb" value="${esc(rv?.feedback || "")}" placeholder="ملاحظات..." /><button type="submit" class="btn btn-teal btn-sm">حفظ</button></form></div>`; }).join("") || `<div class="text-xs muted">لا توجد تسليمات.</div>`}</div></details></div>`; }).join("") || `<div class="text-xs muted">لا توجد واجبات.</div>`}</section>`;
+
+      const evalChoices = ["ممتاز", "جيد جدًا", "جيد", "يحتاج تحسين"];
+      const renderFileItemHtml = (fm, subName = "عام") => {
+        if (!fm || !fm.object_key) return "";
+        const fType = fileTypeLabel(fm.original_filename, fm.mime_type);
+        const fSize = fm.size_bytes ? ` · ${formatBytes(fm.size_bytes)}` : "";
+        return `<div class="sub-file-row">
+          <div class="sub-file-meta">
+            <span class="chip chip-blue" style="flex-shrink:0;">${esc(fType)}</span>
+            <div style="min-width:0;">
+              <div class="sub-file-name" title="${esc(fm.original_filename)}">${esc(fm.original_filename)}</div>
+              <div class="text-xs muted mono">${esc(fType)}${esc(fSize)}</div>
+            </div>
+          </div>
+          <div class="row" style="gap:6px;flex-shrink:0;">
+            <button type="button" class="btn btn-teal btn-sm" data-preview-path="${esc(fm.object_key)}" data-preview-name="${esc(fm.original_filename)}" data-preview-mime="${esc(fm.mime_type || "")}" data-preview-subject="${esc(subName)}">${ICO.eye} معاينة</button>
+            <button type="button" class="btn btn-outline btn-sm" data-dl-kind="other" data-dl-path="${esc(fm.object_key)}" data-dl-name="${esc(fm.original_filename)}">${ICO.download} تحميل</button>
+          </div>
+        </div>`;
+      };
+
+      $("mainView").innerHTML = `
+        <div class="section-head">
+          <h1 style="margin:0;font-size:1.3rem;">الواجبات والمشروعات</h1>
+          <span class="chip chip-teal">${myAss.length} واجب · ${subs.length} تسليم</span>
+        </div>
+        <section class="card stack" style="margin-bottom:14px;">
+          ${!myTA.length ? `<div class="notice notice-warn">لم تُسنَد لك مواد بعد.</div>` : `
+          <form id="cAssF" class="stack">
+            <div class="grid-2">
+              <select id="aK" class="input"><option value="assignment">واجب</option><option value="project">مشروع</option></select>
+              <select id="aTa" class="input">${myTA.map((t, i) => `<option value="${i}">${esc(cur.subjects.find((x) => x.id === t.subject_id)?.name_ar)} — ${esc(cur.grades.find((x) => x.id === t.grade_id)?.name_ar)}</option>`).join("")}</select>
+            </div>
+            <div class="grid-2">
+              <input id="aTi" class="input" required placeholder="عنوان الواجب أو المشروع *" />
+              <input id="aDu" class="input mono" type="datetime-local" required />
+            </div>
+            <textarea id="aDs" class="input" placeholder="التعليمات المطلوبة من الطالب..."></textarea>
+            <input id="aFi" type="file" class="input" accept="${ACCEPTED_EXT}" />
+            <div id="cAssMsg" hidden></div>
+            <button type="submit" class="btn btn-primary" id="aSb">نشر الواجب</button>
+          </form>`}
+        </section>
+
+        <section class="stack">
+          ${myAss.map((a) => {
+            const aS = subs.filter((s) => s.assignment_id === a.id);
+            const unreviewedCnt = aS.filter((s) => !revs.some((r) => r.submission_id === s.id)).length;
+            const subName = cur.subjects.find((x) => x.id === a.subject_id)?.name_ar || "عام";
+            const gradeName = cur.grades.find((x) => x.id === a.grade_id)?.name_ar || "";
+            return `<section class="card stack">
+              <div class="row-between">
+                <div>
+                  <span class="chip ${a.assignment_kind === "project" ? "chip-warn" : "chip-blue"}">${a.assignment_kind === "project" ? "مشروع" : "واجب"}</span>
+                  <strong style="margin-inline-start:6px;font-size:1.02rem;">${esc(a.title)}</strong>
+                  <div class="text-xs muted">${esc(subName)}${gradeName ? " · " + esc(gradeName) : ""} · آخر موعد: ${new Date(a.due_at).toLocaleString("ar-EG")}</div>
+                </div>
+                <button type="button" class="btn btn-danger btn-sm" data-da="${esc(a.id)}">${ICO.trash} حذف</button>
+              </div>
+              ${a.description ? `<div class="text-xs muted">${esc(a.description)}</div>` : ""}
+              ${a.file_metadata?.object_key ? renderFileItemHtml(a.file_metadata, subName) : ""}
+              <details ${aS.length ? "open" : ""}>
+                <summary class="sub-details-summary">
+                  <span>${ICO.users} تسليمات الطلاب (${aS.length})</span>
+                  <span class="chip ${unreviewedCnt ? "chip-warn" : "chip-ok"}">${unreviewedCnt ? `${unreviewedCnt} بانتظار المراجعة` : aS.length ? "تمت المراجعة" : "لا توجد تسليمات بعد"}</span>
+                </summary>
+                <div class="stack" style="margin-top:12px;">
+                  ${aS.map((s) => {
+                    const st = students.find((x) => x.user_id === s.student_user_id);
+                    const rv = revs.find((r) => r.submission_id === s.id);
+                    const stuName = st?.users?.profiles?.full_name_ar || "طالب";
+                    const stuCode = st?.users?.platform_code || "";
+                    const avUrl = resolveAvatarUrl(st?.users?.profiles?.avatar_path || "");
+                    const initCh = stuName.trim().charAt(0).toUpperCase() || "ط";
+                    const fList = (Array.isArray(s.file_ids) ? s.file_ids : []).map((fid) => fmMap.get(fid)).filter(Boolean);
+                    const subTime = s.submitted_at ? new Date(s.submitted_at).toLocaleString("ar-EG") : "";
+                    return `<article class="sub-card">
+                      <div class="row-between">
+                        <div class="row" style="gap:10px;min-width:0;">
+                          ${avUrl ? `<img class="stu-av-mini" src="${esc(avUrl)}" alt="${esc(stuName)}" />` : `<span class="stu-av-mini">${esc(initCh)}</span>`}
+                          <div style="min-width:0;">
+                            <strong style="display:block;font-size:.95rem;">${esc(stuName)} ${stuCode ? `<span class="code-chip" style="font-size:.72rem;margin-inline-start:4px;">${esc(stuCode)}</span>` : ""}</strong>
+                            ${subTime ? `<div class="text-xs muted">تم التسليم: ${esc(subTime)}</div>` : ""}
+                          </div>
+                        </div>
+                        <span class="chip ${rv ? "chip-ok" : "chip-warn"}">${rv ? esc(rv.evaluation_label) : "قيد المراجعة"}</span>
+                      </div>
+
+                      ${s.notes ? `<div class="sub-note-box"><div class="sub-note-lbl">ملاحظات وإجابة الطالب:</div><div class="sub-note-txt">${esc(s.notes)}</div></div>` : ""}
+
+                      ${fList.length ? `<div class="stack" style="gap:8px;">${fList.map((fm) => renderFileItemHtml(fm, subName)).join("")}</div>` : (!s.notes ? `<div class="text-xs muted">لم يُرفق الطالب ملفًا أو ملاحظات.</div>` : "")}
+
+                      <form class="grid-3 rvF" data-rs="${esc(s.id)}" style="padding-top:8px;border-top:1px solid var(--border-subtle);">
+                        <select class="input rL">${evalChoices.map((opt) => `<option value="${opt}" ${(rv?.evaluation_label || "ممتاز") === opt ? "selected" : ""}>${opt}</option>`).join("")}</select>
+                        <input class="input rFb" value="${esc(rv?.feedback || "")}" placeholder="ملاحظة المدرس للطالب..." />
+                        <button type="submit" class="btn btn-teal btn-sm rBtn">${rv ? "تحديث التقييم" : "حفظ التقييم"}</button>
+                      </form>
+                    </article>`;
+                  }).join("") || `<div class="text-xs muted" style="padding:8px 4px;">لم يُسلّم أي طالب هذا الواجب بعد.</div>`}
+                </div>
+              </details>
+            </section>`;
+          }).join("") || `<section class="card"><div class="text-xs muted">لا توجد واجبات منشورة بعد.</div></section>`}
+        </section>`;
+
       bindDownloadButtons();
-      if ($("cAssF")) $("cAssF").addEventListener("submit", async (e) => { e.preventDefault(); $("aSb").disabled = true; try { const ta = myTA[Number($("aTa").value)], f = $("aFi").files[0]; let aid = null; if (f) { const p = `${schoolId}/assignments/${Date.now()}.${(f.name.split(".").pop() || "bin").replace(/[^a-zA-Z0-9]/g, "")}`; const { mimeType } = await uploadFileResumable({ file: f, objectPath: p }); const { data: fm } = await must(sb.from("file_metadata").insert({ school_id: schoolId, storage_provider: "supabase", bucket: "applix-files", object_key: p, original_filename: f.name, mime_type: mimeType, size_bytes: f.size, owner_context: "assignment", uploaded_by: STATE.session.user.id, is_deleted: false }).select("id").single()); aid = fm?.id || null; } await must(sb.from("assignments").insert({ school_id: schoolId, subject_id: ta.subject_id, grade_id: ta.grade_id, specialization_id: ta.specialization_id || null, assignment_kind: $("aK").value, title: $("aTi").value.trim(), description: $("aDs").value.trim() || null, due_at: new Date($("aDu").value).toISOString(), attachment_file_id: aid, created_by: STATE.session.user.id })); renderTeacherAssignments(schoolId, school, tm); } catch (err) { showToast(err.message, true); $("aSb").disabled = false; } });
-      document.querySelectorAll("[data-da]").forEach((b) => b.addEventListener("click", async () => { if (!confirm("متأكد إنك عايز تحذف؟ مش هتقدر ترجّعه.")) return; await must(sb.from("assignments").delete().eq("id", b.getAttribute("data-da"))); renderTeacherAssignments(schoolId, school, tm); }));
-      document.querySelectorAll(".rvF").forEach((f) => f.addEventListener("submit", async (e) => { e.preventDefault(); const sid = f.getAttribute("data-rs"); const { data: oldRv, error: oldErr } = await sb.from("submission_reviews").select("*").eq("submission_id", sid); if (oldErr) throw new DbError(oldErr); await must(sb.from("submission_reviews").delete().eq("submission_id", sid)); try { await must(sb.from("submission_reviews").insert({ submission_id: sid, reviewed_by: STATE.session.user.id, evaluation_label: f.querySelector(".rL").value, feedback: f.querySelector(".rFb").value.trim() || null })); } catch (e) { if (oldRv?.length) await sb.from("submission_reviews").insert(oldRv); throw e; } await sb.from("submissions").update({ status: "reviewed" }).eq("id", sid); renderTeacherAssignments(schoolId, school, tm); }));
+      if ($("cAssF")) $("cAssF").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const btn = $("aSb"), msg = $("cAssMsg");
+        btn.disabled = true; btn.textContent = "جارٍ النشر..."; msg.hidden = true;
+        try {
+          const ta = myTA[Number($("aTa").value)], f = $("aFi").files[0];
+          let aid = null;
+          if (f) {
+            const p = `${schoolId}/assignments/${Date.now()}.${(f.name.split(".").pop() || "bin").replace(/[^a-zA-Z0-9]/g, "")}`;
+            const { mimeType } = await uploadFileResumable({ file: f, objectPath: p });
+            const { data: fm } = await must(sb.from("file_metadata").insert({ school_id: schoolId, storage_provider: "supabase", bucket: "applix-files", object_key: p, original_filename: f.name, mime_type: mimeType, size_bytes: f.size, owner_context: "assignment", uploaded_by: STATE.session.user.id, is_deleted: false }).select("id").single());
+            aid = fm?.id || null;
+          }
+          await must(sb.from("assignments").insert({ school_id: schoolId, subject_id: ta.subject_id, grade_id: ta.grade_id, specialization_id: ta.specialization_id || null, assignment_kind: $("aK").value, title: $("aTi").value.trim(), description: $("aDs").value.trim() || null, due_at: new Date($("aDu").value).toISOString(), attachment_file_id: aid, created_by: STATE.session.user.id }));
+          showToast("تم نشر الواجب بنجاح.");
+          renderTeacherAssignments(schoolId, school, tm);
+        } catch (err) {
+          msg.className = "notice notice-danger"; msg.textContent = err.message || String(err); msg.hidden = false;
+          showToast(err.message || "تعذر نشر الواجب.", true);
+          btn.disabled = false; btn.textContent = "نشر الواجب";
+        }
+      });
+      document.querySelectorAll("[data-da]").forEach((b) => b.addEventListener("click", async () => {
+        if (!confirm("متأكد إنك عايز تحذف الواجب؟ مش هتقدر ترجّعه.")) return;
+        await must(sb.from("assignments").delete().eq("id", b.getAttribute("data-da")));
+        showToast("تم حذف الواجب.");
+        renderTeacherAssignments(schoolId, school, tm);
+      }));
+      document.querySelectorAll(".rvF").forEach((f) => f.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const sid = f.getAttribute("data-rs"), btn = f.querySelector(".rBtn");
+        btn.disabled = true; btn.textContent = "جارٍ الحفظ...";
+        try {
+          const { data: oldRv, error: oldErr } = await sb.from("submission_reviews").select("*").eq("submission_id", sid);
+          if (oldErr) throw new DbError(oldErr);
+          await must(sb.from("submission_reviews").delete().eq("submission_id", sid));
+          try {
+            await must(sb.from("submission_reviews").insert({ submission_id: sid, reviewed_by: STATE.session.user.id, evaluation_label: f.querySelector(".rL").value, feedback: f.querySelector(".rFb").value.trim() || null }));
+          } catch (insErr) {
+            if (oldRv?.length) await sb.from("submission_reviews").insert(oldRv);
+            throw insErr;
+          }
+          await sb.from("submissions").update({ status: "reviewed" }).eq("id", sid);
+          showToast("تم حفظ التقييم بنجاح.");
+          renderTeacherAssignments(schoolId, school, tm);
+        } catch (err) {
+          showToast(err.message || "تعذر حفظ التقييم.", true);
+          btn.disabled = false; btn.textContent = "حفظ التقييم";
+        }
+      }));
     }
 
     async function renderStudentAssignments(schoolId, school) {
-      $("mainView").innerHTML = `<div class="notice">جارٍ تحميل الواجبات...</div>`;
+      $("mainView").innerHTML = skeletonHtml(3, false);
       const uid = STATE.session.user.id;
-      const [cur, aR, sR] = await Promise.all([loadCurriculum(schoolId), sb.from("assignments").select("*, file_metadata(object_key, original_filename)").eq("school_id", schoolId).order("due_at"), sb.from("submissions").select("*").eq("school_id", schoolId).eq("student_user_id", uid)]);
+      const [cur, aR, sR] = await Promise.all([
+        loadCurriculum(schoolId),
+        sb.from("assignments").select("*, file_metadata(object_key, original_filename, mime_type, size_bytes)").eq("school_id", schoolId).order("due_at"),
+        sb.from("submissions").select("*").eq("school_id", schoolId).eq("student_user_id", uid),
+      ]);
       const ass = aR.data || [], subs = sR.data || [], sIds = subs.map((s) => s.id);
-      const revR = sIds.length ? await sb.from("submission_reviews").select("*").in("submission_id", sIds) : { data: [] };
+      const myFids = [...new Set(subs.flatMap((s) => Array.isArray(s.file_ids) ? s.file_ids : []))];
+      const [revR, myFmR] = await Promise.all([
+        sIds.length ? sb.from("submission_reviews").select("*").in("submission_id", sIds) : Promise.resolve({ data: [] }),
+        myFids.length ? sb.from("file_metadata").select("id, object_key, original_filename, mime_type, size_bytes").in("id", myFids) : Promise.resolve({ data: [] }),
+      ]);
       const revs = revR.data || [];
+      const myFmMap = new Map((myFmR.data || []).map((f) => [f.id, f]));
+
       $("mainView").innerHTML = `<h1 style="margin:4px 0 12px;font-size:1.3rem;">الواجبات والمشروعات (+10 نقاط لكل تسليم)</h1><div class="stack">${ass.map((a) => {
         const ms = subs.find((s) => s.assignment_id === a.id), rv = ms ? revs.find((r) => r.submission_id === ms.id) : null;
-        return `<section class="card stack"><div class="row-between"><div><span class="chip ${a.assignment_kind === "project" ? "chip-warn" : "chip-blue"}">${a.assignment_kind === "project" ? "مشروع" : "واجب"}</span> <strong>${esc(a.title)}</strong><div class="text-xs muted">${esc(cur.subjects.find((x) => x.id === a.subject_id)?.name_ar || "")} · آخر موعد: ${new Date(a.due_at).toLocaleString("ar-EG")}</div></div><span class="chip ${rv ? "chip-ok" : ms ? "chip-teal" : "chip-warn"}">${rv ? esc(rv.evaluation_label) : ms ? "تم التسليم ✓" : "لم يُسلّم"}</span></div>${a.description ? `<div class="text-xs">${esc(a.description)}</div>` : ""}${a.file_metadata?.object_key ? `<div class="row" style="gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-outline btn-sm" data-preview-path="${esc(a.file_metadata.object_key)}" data-preview-name="${esc(a.file_metadata.original_filename)}">${ICO.eye} معاينة المرفق</button><button type="button" class="btn btn-primary btn-sm" data-dl-kind="other" data-dl-path="${esc(a.file_metadata.object_key)}" data-dl-name="${esc(a.file_metadata.original_filename)}">⬇ تحميل المرفق</button></div>` : ""}${rv ? `<div class="notice notice-ok"><strong>تقييم المدرس: ${esc(rv.evaluation_label)}</strong>${rv.feedback ? `<div>${esc(rv.feedback)}</div>` : ""}</div>` : ""}${!ms ? `<form class="stack sSubF" data-sa="${esc(a.id)}"><textarea class="input sNt" placeholder="ملاحظاتك مع الحل..."></textarea><input type="file" class="input sFl" accept="${ACCEPTED_EXT}" /><button type="submit" class="btn btn-primary btn-sm sBt">تسليم الحل</button></form>` : ""}</section>`;
+        const subName = cur.subjects.find((x) => x.id === a.subject_id)?.name_ar || "عام";
+        const myFiles = ms && Array.isArray(ms.file_ids) ? ms.file_ids.map((fid) => myFmMap.get(fid)).filter(Boolean) : [];
+        return `<section class="card stack">
+          <div class="row-between">
+            <div>
+              <span class="chip ${a.assignment_kind === "project" ? "chip-warn" : "chip-blue"}">${a.assignment_kind === "project" ? "مشروع" : "واجب"}</span>
+              <strong style="margin-inline-start:6px;">${esc(a.title)}</strong>
+              <div class="text-xs muted">${esc(subName)} · آخر موعد: ${new Date(a.due_at).toLocaleString("ar-EG")}</div>
+            </div>
+            <span class="chip ${rv ? "chip-ok" : ms ? "chip-teal" : "chip-warn"}">${rv ? esc(rv.evaluation_label) : ms ? "تم التسليم ✓" : "لم يُسلّم"}</span>
+          </div>
+          ${a.description ? `<div class="text-xs">${esc(a.description)}</div>` : ""}
+          ${a.file_metadata?.object_key ? `<div class="row" style="gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-outline btn-sm" data-preview-path="${esc(a.file_metadata.object_key)}" data-preview-name="${esc(a.file_metadata.original_filename)}" data-preview-mime="${esc(a.file_metadata.mime_type || "")}" data-preview-subject="${esc(subName)}">${ICO.eye} معاينة المرفق</button><button type="button" class="btn btn-primary btn-sm" data-dl-kind="other" data-dl-path="${esc(a.file_metadata.object_key)}" data-dl-name="${esc(a.file_metadata.original_filename)}">${ICO.download} تحميل المرفق</button></div>` : ""}
+          ${rv ? `<div class="notice notice-ok"><strong>تقييم المدرس: ${esc(rv.evaluation_label)}</strong>${rv.feedback ? `<div>${esc(rv.feedback)}</div>` : ""}</div>` : ""}
+          ${ms ? `<div class="sub-card" style="background:var(--bg-elevated);">
+            <div class="row-between"><strong class="text-xs" style="color:var(--accent-teal);">${ICO.check} ما قمت بتسليمه</strong><span class="text-xs muted">${ms.submitted_at ? new Date(ms.submitted_at).toLocaleString("ar-EG") : ""}</span></div>
+            ${ms.notes ? `<div class="sub-note-box"><div class="sub-note-lbl">ملاحظاتك المُرسَلة:</div><div class="sub-note-txt">${esc(ms.notes)}</div></div>` : ""}
+            ${myFiles.map((fm) => `<div class="sub-file-row" style="background:var(--bg-surface);">
+              <div class="sub-file-meta"><span class="chip chip-blue" style="flex-shrink:0;">${esc(fileTypeLabel(fm.original_filename, fm.mime_type))}</span><span class="sub-file-name">${esc(fm.original_filename)}</span></div>
+              <div class="row" style="gap:6px;flex-shrink:0;">
+                <button type="button" class="btn btn-teal btn-sm" data-preview-path="${esc(fm.object_key)}" data-preview-name="${esc(fm.original_filename)}" data-preview-mime="${esc(fm.mime_type || "")}" data-preview-subject="${esc(subName)}">${ICO.eye} معاينة</button>
+                <button type="button" class="btn btn-outline btn-sm" data-dl-kind="other" data-dl-path="${esc(fm.object_key)}" data-dl-name="${esc(fm.original_filename)}">${ICO.download} تحميل</button>
+              </div>
+            </div>`).join("")}
+          </div>` : `<form class="stack sSubF" data-sa="${esc(a.id)}"><textarea class="input sNt" placeholder="اكتب ملاحظاتك أو إجابتك مع الحل..."></textarea><input type="file" class="input sFl" accept="${ACCEPTED_EXT}" /><div class="sErr" hidden></div><button type="submit" class="btn btn-primary btn-sm sBt">تسليم الحل</button></form>`}
+        </section>`;
       }).join("") || `<div class="notice">لا توجد واجبات حاليًا.</div>`}</div>`;
+
       bindDownloadButtons();
       document.querySelectorAll(".sSubF").forEach((f) => f.addEventListener("submit", async (e) => {
-        e.preventDefault(); const btn = f.querySelector(".sBt"), file = f.querySelector(".sFl").files[0], notes = f.querySelector(".sNt").value.trim();
-        if (!file && !notes) { showToast("أرفق ملفًا أو اكتب إجابتك.", true); return; }
-        btn.disabled = true;
+        e.preventDefault();
+        const btn = f.querySelector(".sBt"), errBox = f.querySelector(".sErr"), file = f.querySelector(".sFl").files[0], notes = f.querySelector(".sNt").value.trim();
+        if (!file && !notes) { showToast("أرفق ملفًا أو اكتب إجابتك أولًا.", true); return; }
+        btn.disabled = true; btn.textContent = "جارٍ رفع وتسليم الحل..."; errBox.hidden = true;
         try {
           const fids = [];
-          if (file) { const p = `${schoolId}/submissions/${uid}/${Date.now()}.${(file.name.split(".").pop() || "bin").replace(/[^a-zA-Z0-9]/g, "")}`; const { mimeType } = await uploadFileResumable({ file, objectPath: p }); const { data: fm, error: fmE } = await sb.from("file_metadata").insert({ school_id: schoolId, storage_provider: "supabase", bucket: "applix-files", object_key: p, original_filename: file.name, mime_type: mimeType, size_bytes: file.size, owner_context: "submission", uploaded_by: uid, is_deleted: false }).select("id").single(); if (fmE) throw fmE; fids.push(fm.id); }
+          if (file) {
+            const p = `${schoolId}/submissions/${uid}/${Date.now()}.${(file.name.split(".").pop() || "bin").replace(/[^a-zA-Z0-9]/g, "")}`;
+            const { mimeType } = await uploadFileResumable({ file, objectPath: p });
+            const { data: fm, error: fmE } = await sb.from("file_metadata").insert({ school_id: schoolId, storage_provider: "supabase", bucket: "applix-files", object_key: p, original_filename: file.name, mime_type: mimeType, size_bytes: file.size, owner_context: "submission", uploaded_by: uid, is_deleted: false }).select("id").single();
+            if (fmE) throw fmE;
+            fids.push(fm.id);
+          }
           const { error } = await sb.from("submissions").insert({ school_id: schoolId, assignment_id: f.getAttribute("data-sa"), student_user_id: uid, notes: notes || null, file_ids: fids, status: "submitted" });
-          if (error) throw error; renderStudentAssignments(schoolId, school);
-        } catch (err) { showToast(err.message, true); btn.disabled = false; }
+          if (error) throw error;
+          showToast("تم تسليم الواجب بنجاح!");
+          renderStudentAssignments(schoolId, school);
+        } catch (err) {
+          errBox.className = "notice notice-danger"; errBox.textContent = err.message || String(err); errBox.hidden = false;
+          showToast(err.message || "تعذر تسليم الحل.", true);
+          btn.disabled = false; btn.textContent = "تسليم الحل";
+        }
       }));
     }
 
