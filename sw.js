@@ -1,4 +1,4 @@
-const CACHE_NAME = "applix-pwa-v17";
+const CACHE_NAME = "applix-pwa-v18";
 const FONT_CACHE = "applix-fonts-v2";
 const SUPABASE_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
 const CORE_ASSETS = [
