@@ -1,4 +1,4 @@
-const CACHE_NAME = "applix-pwa-v16";
+const CACHE_NAME = "applix-pwa-v17";
 const FONT_CACHE = "applix-fonts-v2";
 const SUPABASE_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
 const CORE_ASSETS = [
@@ -9,7 +9,8 @@ const CORE_ASSETS = [
   "./manifest-super.json",
   "./icon.svg",
   "./icon-super-192.png",
-  "./icon-super-512.png"
+  "./icon-super-512.png",
+  "./certificate-template.jpg"
 ];
 
 self.addEventListener("message", (event) => {

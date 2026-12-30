@@ -38,8 +38,8 @@
   </script>
     <link rel="preconnect" href="https://ytwfccmnkxhwqekayehb.supabase.co" crossorigin />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=IBM+Plex+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
-  <noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=IBM+Plex+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" /></noscript>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Cinzel:wght@700;800&family=Great+Vibes&family=IBM+Plex+Mono:wght@400;600&family=Playfair+Display:ital,wght@0,700;1,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Cinzel:wght@700;800&family=Great+Vibes&family=IBM+Plex+Mono:wght@400;600&family=Playfair+Display:ital,wght@0,700;1,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" /></noscript>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -1554,6 +1554,75 @@
       grid-column: 1 / -1;
     }
 
+  
+    /* === APPLIX Celebration & Certificates Studio v12 === */
+    .celeb-banner {
+      padding: 16px 16px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(24, 210, 189, 0.18), rgba(26, 140, 255, 0.18));
+      border: 1.5px solid rgba(245, 158, 11, 0.58);
+      box-shadow: 0 12px 32px rgba(245, 158, 11, 0.18);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      animation: fadeUp 260ms cubic-bezier(.22, 1, .36, 1);
+    }
+    .celeb-banner-title {
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: #fbbf24;
+    }
+    [data-theme="light"] .celeb-banner-title { color: #b45309; }
+    .cert-unlock-banner {
+      width: 100%;
+      max-width: 680px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(24, 210, 189, 0.15));
+      border: 1.5px solid rgba(245, 158, 11, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      text-align: start;
+    }
+    .cert-canvas-wrap {
+      width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 2px solid rgba(245, 158, 11, 0.5);
+      background: #071526;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42);
+    }
+    .cert-canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .cert-modal-card {
+      width: min(100%, 860px);
+      max-height: 92vh;
+      overflow-y: auto;
+      border-radius: 22px;
+      padding: 18px;
+      background: var(--bg-surface-solid);
+      border: 1.5px solid rgba(245, 158, 11, 0.52);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .proj-grade-form {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
   </style>
 </head>
 <body>
@@ -1606,6 +1675,7 @@
   <nav class="bottom-nav" id="bottomNav" hidden aria-label="التنقل السريع"></nav>
   <div id="filePreviewModal" class="preview-modal" hidden role="dialog" aria-modal="true"></div>
   <div id="examConfirmModal" class="ex-confirm-backdrop" hidden role="dialog" aria-modal="true"></div>
+  <div id="certPreviewModal" class="ex-confirm-backdrop" hidden role="dialog" aria-modal="true"></div>
   <div id="pwaUpdateBar" class="pwa-update-bar" hidden>
     <div style="font-size:.82rem;font-weight:800;">تحديث جديد متاح لمنصة APPLIX</div>
     <button type="button" class="btn btn-teal btn-sm" id="pwaReloadNowBtn">تحديث الآن</button>
@@ -2518,7 +2588,7 @@
       const t = [];
       if (STATE.assistantPermissions.has("manage_content") || STATE.assistantPermissions.has("delete_files")) t.push({ id: "curriculum", ar: "المناهج" }, { id: "library", ar: "المكتبة" });
       if (STATE.assistantPermissions.has("view_students")) t.push({ id: "students", ar: "الطلاب" });
-      t.push({ id: "exams", ar: "الدرجات" });
+      t.push({ id: "exams", ar: "الدرجات" }, { id: "community", ar: "التميز" });
       if (STATE.assistantPermissions.has("manage_announcements")) t.push({ id: "announcements", ar: "الإعلانات" });
       return t;
     }
@@ -4938,24 +5008,397 @@
       });
     }
 
+
     // =========================================================================
-    // 3. المرحلة 6: التميز والمجتمع (لوحة الشرف + الشارات + معرض المشروعات + تقييم المدرسين)
+    // 2B. محرك الاحتفالية (Confetti + نجوم متطايرة) ومولّد شهادات التقدير التلقائي
+    // =========================================================================
+    const CERT_TEMPLATE_SRC = "./certificate-template.jpg";
+
+    function fireExamCelebration(power = 110) {
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      try {
+        const cv = document.createElement("canvas");
+        cv.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:220;";
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        cv.width = Math.round(window.innerWidth * dpr);
+        cv.height = Math.round(window.innerHeight * dpr);
+        document.body.appendChild(cv);
+        const ctx = cv.getContext("2d");
+        ctx.scale(dpr, dpr);
+        const W = window.innerWidth, H = window.innerHeight;
+        const colors = ["#fbbf24", "#18d2bd", "#1a8cff", "#10b981", "#f472b6", "#a78bfa", "#fde68a", "#ffffff"];
+        const pieces = [];
+        const spawnBurst = (ox, oy, count, spreadX, upMin, upMax) => {
+          for (let i = 0; i < count; i++) {
+            const shapePick = Math.random();
+            pieces.push({
+              x: ox + (Math.random() - 0.5) * 30,
+              y: oy + (Math.random() - 0.5) * 20,
+              vx: (Math.random() - 0.5) * spreadX,
+              vy: -(upMin + Math.random() * (upMax - upMin)),
+              g: 0.19 + Math.random() * 0.12,
+              drag: 0.992,
+              s: 6 + Math.random() * 7,
+              r: Math.random() * Math.PI * 2,
+              vr: (Math.random() - 0.5) * 0.24,
+              wobble: Math.random() * Math.PI * 2,
+              vw: 0.08 + Math.random() * 0.08,
+              c: colors[Math.floor(Math.random() * colors.length)],
+              shape: shapePick < 0.28 ? "star" : shapePick < 0.55 ? "circle" : "ribbon",
+              a: 1,
+            });
+          }
+        };
+        const half = Math.max(30, Math.round(power * 0.45));
+        spawnBurst(W * 0.5, H * 0.34, Math.round(power * 0.55), 14, 7, 14);
+        spawnBurst(W * 0.08, H * 0.62, half, 12, 10, 17);
+        spawnBurst(W * 0.92, H * 0.62, half, 12, 10, 17);
+        pieces.slice(Math.round(power * 0.55), Math.round(power * 0.55) + half).forEach((p) => { p.vx = Math.abs(p.vx) + 2.5; });
+        pieces.slice(Math.round(power * 0.55) + half).forEach((p) => { p.vx = -Math.abs(p.vx) - 2.5; });
+
+        const drawStar = (x, y, rad, rot, fill) => {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(rot);
+          ctx.fillStyle = fill;
+          ctx.beginPath();
+          for (let k = 0; k < 5; k++) {
+            const a1 = (k * 2 * Math.PI) / 5 - Math.PI / 2;
+            const a2 = a1 + Math.PI / 5;
+            ctx.lineTo(Math.cos(a1) * rad, Math.sin(a1) * rad);
+            ctx.lineTo(Math.cos(a2) * rad * 0.46, Math.sin(a2) * rad * 0.46);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        };
+
+        let frame = 0;
+        const tick = () => {
+          frame++;
+          ctx.clearRect(0, 0, W, H);
+          let alive = 0;
+          for (const p of pieces) {
+            p.vx *= p.drag;
+            p.vy += p.g;
+            p.wobble += p.vw;
+            p.x += p.vx + Math.sin(p.wobble) * 0.7;
+            p.y += p.vy;
+            p.r += p.vr;
+            if (frame > 105) p.a = Math.max(0, p.a - 0.018);
+            if (p.a > 0 && p.y < H + 40) {
+              alive++;
+              ctx.save();
+              ctx.globalAlpha = p.a;
+              if (p.shape === "star") {
+                drawStar(p.x, p.y, p.s * 0.85, p.r, p.c);
+              } else if (p.shape === "circle") {
+                ctx.fillStyle = p.c;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.s * 0.42, 0, Math.PI * 2);
+                ctx.fill();
+              } else {
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.r);
+                ctx.fillStyle = p.c;
+                ctx.fillRect(-p.s * 0.55, -p.s * 0.28, p.s * 1.1, p.s * 0.56);
+              }
+              ctx.restore();
+            }
+          }
+          if (alive > 0 && frame < 210) requestAnimationFrame(tick);
+          else cv.remove();
+        };
+        requestAnimationFrame(tick);
+      } catch (_) {}
+    }
+
+    async function loadCertImageSafe(src) {
+      if (!src) return null;
+      const loadUrl = (url, useCors) => new Promise((resolve, reject) => {
+        const im = new Image();
+        if (useCors) im.crossOrigin = "anonymous";
+        im.onload = () => resolve(im);
+        im.onerror = reject;
+        im.src = url;
+      });
+      if (src.startsWith("data:") || src.startsWith("blob:")) {
+        return loadUrl(src, false).catch(() => null);
+      }
+      try {
+        const res = await fetch(src, { mode: "cors" });
+        if (res.ok) {
+          const blob = await res.blob();
+          const objUrl = URL.createObjectURL(blob);
+          try {
+            const im = await loadUrl(objUrl, false);
+            URL.revokeObjectURL(objUrl);
+            return im;
+          } catch (_) {
+            URL.revokeObjectURL(objUrl);
+          }
+        }
+      } catch (_) {}
+      return loadUrl(src, true).catch(() => null);
+    }
+
+    function formatCertDateEn(dateVal) {
+      try {
+        const d = dateVal ? new Date(dateVal) : new Date();
+        if (Number.isNaN(d.getTime())) return new Date().toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+        return d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+      } catch (_) {
+        return "";
+      }
+    }
+
+    async function renderCertificateToCanvas(canvas, { studentNameEn, school, issuedAt }) {
+      if (!canvas) return;
+      const W = 1536, H = 1024;
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext("2d");
+
+      if (document.fonts && document.fonts.ready) {
+        try {
+          await Promise.race([
+            Promise.all([
+              document.fonts.ready,
+              document.fonts.load('700 60px "Playfair Display"').catch(() => {}),
+              document.fonts.load('700 22px "Cinzel"').catch(() => {}),
+              document.fonts.load('400 34px "Great Vibes"').catch(() => {}),
+            ]),
+            new Promise((r) => setTimeout(r, 1400)),
+          ]);
+        } catch (_) {}
+      }
+
+      const tplImg = await loadCertImageSafe(CERT_TEMPLATE_SRC);
+      if (tplImg) {
+        ctx.drawImage(tplImg, 0, 0, W, H);
+      } else {
+        const grad = ctx.createLinearGradient(0, 0, W, H);
+        grad.addColorStop(0, "#081c38");
+        grad.addColorStop(1, "#0d2e57");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      const schoolNameEn = String(school?.name_en || school?.name_ar || "Applied Technology School").trim();
+      const logoShape = (school?.logo_shape || "circle") === "square" ? "square" : "circle";
+
+      const cx = 1331, cy = 134, rInner = 81;
+      let logoImg = null;
+      if (school?.logo_path) {
+        const logoUrl = await resolveSchoolLogoUrl(school.logo_path);
+        if (logoUrl) logoImg = await loadCertImageSafe(logoUrl);
+      }
+      ctx.save();
+      if (logoImg && logoImg.naturalWidth > 0) {
+        if (logoShape === "square") {
+          const box = 118, rad = 16;
+          const x0 = cx - box / 2, y0 = cy - box / 2;
+          ctx.beginPath();
+          ctx.moveTo(x0 + rad, y0);
+          ctx.arcTo(x0 + box, y0, x0 + box, y0 + box, rad);
+          ctx.arcTo(x0 + box, y0 + box, x0, y0 + box, rad);
+          ctx.arcTo(x0, y0 + box, x0, y0, rad);
+          ctx.arcTo(x0, y0, x0 + box, y0, rad);
+          ctx.closePath();
+          ctx.clip();
+          const ratio = Math.min(box / logoImg.naturalWidth, box / logoImg.naturalHeight);
+          const dw = logoImg.naturalWidth * ratio, dh = logoImg.naturalHeight * ratio;
+          ctx.drawImage(logoImg, cx - dw / 2, cy - dh / 2, dw, dh);
+        } else {
+          ctx.beginPath();
+          ctx.arc(cx, cy, rInner, 0, Math.PI * 2);
+          ctx.closePath();
+          ctx.clip();
+          const ratio = Math.max((rInner * 2) / logoImg.naturalWidth, (rInner * 2) / logoImg.naturalHeight);
+          const dw = logoImg.naturalWidth * ratio, dh = logoImg.naturalHeight * ratio;
+          ctx.drawImage(logoImg, cx - dw / 2, cy - dh / 2, dw, dh);
+        }
+      } else {
+        const g = ctx.createLinearGradient(cx - 70, cy - 70, cx + 70, cy + 70);
+        g.addColorStop(0, "#0a254d");
+        g.addColorStop(1, "#104c6b");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 74, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#f5d77f";
+        ctx.font = '800 34px "Cinzel", Georgia, serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const initials = schoolNameEn.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "ATS";
+        ctx.fillText(initials, cx, cy + 2);
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.fillStyle = "#ffffff";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const snMaxW = 222;
+      let snSize = 21;
+      const snFont = (sz) => `700 ${sz}px "Plus Jakarta Sans", "Cinzel", "Cairo", sans-serif`;
+      ctx.font = snFont(snSize);
+      while (ctx.measureText(schoolNameEn).width > snMaxW && snSize > 13) {
+        snSize -= 1;
+        ctx.font = snFont(snSize);
+      }
+      if (ctx.measureText(schoolNameEn).width <= snMaxW) {
+        ctx.fillText(schoolNameEn, 1332, 256, snMaxW);
+      } else {
+        const words = schoolNameEn.split(/\s+/);
+        const mid = Math.ceil(words.length / 2);
+        const l1 = words.slice(0, mid).join(" ");
+        const l2 = words.slice(mid).join(" ");
+        ctx.font = snFont(13);
+        ctx.fillText(l1, 1332, 247, snMaxW);
+        ctx.fillText(l2, 1332, 265, snMaxW);
+      }
+      ctx.restore();
+
+      const stuName = String(studentNameEn || "Student Name").trim();
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const stMaxW = 1040;
+      let stSize = 68;
+      const stFont = (sz) => `700 ${sz}px "Playfair Display", "Cinzel", Georgia, "Cairo", serif`;
+      ctx.font = stFont(stSize);
+      while (ctx.measureText(stuName).width > stMaxW && stSize > 30) {
+        stSize -= 2;
+        ctx.font = stFont(stSize);
+      }
+      ctx.shadowColor = "rgba(180, 132, 42, 0.28)";
+      ctx.shadowBlur = 4;
+      ctx.shadowOffsetY = 2;
+      ctx.fillStyle = "#091e42";
+      ctx.fillText(stuName, 768, 578, stMaxW);
+      ctx.restore();
+
+      const dateStr = formatCertDateEn(issuedAt);
+      ctx.save();
+      ctx.fillStyle = "#0b2247";
+      ctx.font = '700 22px "Playfair Display", Georgia, serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText(dateStr, 609, 938, 192);
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(1096, 938);
+      ctx.rotate(-0.032);
+      const sigMaxW = 198;
+      let sigSize = 36;
+      const sigFont = (sz) => `400 ${sz}px "Great Vibes", "Playfair Display", "Brush Script MT", cursive`;
+      ctx.font = sigFont(sigSize);
+      while (ctx.measureText(schoolNameEn).width > sigMaxW && sigSize > 18) {
+        sigSize -= 1;
+        ctx.font = sigFont(sigSize);
+      }
+      ctx.fillStyle = "#0c2b63";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "alphabetic";
+      ctx.fillText(schoolNameEn, 0, 2, sigMaxW);
+      const tw = Math.min(sigMaxW, ctx.measureText(schoolNameEn).width);
+      ctx.strokeStyle = "rgba(12, 43, 99, 0.55)";
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(-tw * 0.42, 7);
+      ctx.quadraticCurveTo(0, 3, tw * 0.46, 8);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function downloadCertificatePng(canvas, nameBase = "APPLIX-Certificate") {
+      try {
+        const safe = String(nameBase || "Certificate").replace(/[^a-zA-Z0-9_-]+/g, "_").slice(0, 40) || "Certificate";
+        const a = document.createElement("a");
+        a.href = canvas.toDataURL("image/png");
+        a.download = `APPLIX-Certificate-${safe}.png`;
+        a.click();
+        showToast("تم تحميل شهادة التقدير كصورة عالية الدقة (PNG).");
+      } catch (err) {
+        showToast("تعذر تحميل الصورة: " + (err.message || err), true);
+      }
+    }
+
+    async function downloadCertificatePdf(canvas, nameBase = "APPLIX-Certificate") {
+      try {
+        showToast("جارٍ تجهيز شهادة التقدير للطباعة (PDF)...");
+        await loadLib("html2pdf");
+        const safe = String(nameBase || "Certificate").replace(/[^a-zA-Z0-9_-]+/g, "_").slice(0, 40) || "Certificate";
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.96);
+        const wrap = `<div style="margin:0;padding:0;width:297mm;height:198mm;overflow:hidden;background:#071526;"><img src="${dataUrl}" style="width:297mm;height:198mm;display:block;" /></div>`;
+        await html2pdf().set({
+          margin: 0,
+          filename: `APPLIX-Certificate-${safe}.pdf`,
+          image: { type: "jpeg", quality: 0.97 },
+          html2canvas: { scale: 2, useCORS: true, scrollY: 0 },
+          jsPDF: { unit: "mm", format: [297, 198], orientation: "landscape" },
+        }).from(wrap, "string").save();
+        showToast("تم تحميل شهادة التقدير بصيغة PDF بنجاح.");
+      } catch (err) {
+        showToast("تعذر تصدير PDF: " + (err.message || err), true);
+      }
+    }
+
+    function openCertificatePreviewModal({ studentNameEn, school, issuedAt, subtitle = "" }) {
+      const modal = $("certPreviewModal");
+      if (!modal) return;
+      const closeM = () => { modal.hidden = true; modal.innerHTML = ""; document.removeEventListener("keydown", onKey); };
+      const onKey = (ev) => { if (ev.key === "Escape") closeM(); };
+      document.addEventListener("keydown", onKey);
+      modal.hidden = false;
+      modal.innerHTML = `
+        <div class="cert-modal-card">
+          <div class="row-between">
+            <div>
+              <strong style="font-size:1.05rem;">شهادة التقدير — ${esc(studentNameEn)}</strong>
+              ${subtitle ? `<div class="text-xs muted">${esc(subtitle)}</div>` : ""}
+            </div>
+            <button type="button" class="ai-icon-act" id="certModClose" aria-label="إغلاق">×</button>
+          </div>
+          <div class="cert-canvas-wrap"><canvas id="certModCanvas" class="cert-canvas"></canvas></div>
+          <div class="row" style="justify-content:center;flex-wrap:wrap;gap:8px;">
+            <button type="button" class="btn btn-teal btn-sm" id="certModPng">${ICO.download} تحميل صورة (PNG)</button>
+            <button type="button" class="btn btn-gold btn-sm" id="certModPdf">${ICO.download} تحميل للطباعة (PDF)</button>
+          </div>
+        </div>`;
+      modal.onclick = (ev) => { if (ev.target === modal) closeM(); };
+      $("certModClose").addEventListener("click", closeM);
+      const cv = $("certModCanvas");
+      renderCertificateToCanvas(cv, { studentNameEn, school, issuedAt });
+      $("certModPng").addEventListener("click", () => downloadCertificatePng(cv, studentNameEn));
+      $("certModPdf").addEventListener("click", () => downloadCertificatePdf(cv, studentNameEn));
+    }
+
+    // =========================================================================
+    // 3. المرحلة 6: التميز والمجتمع (لوحة الشرف + شهادات التقدير + الشارات + معرض المشروعات + تقييم المدرسين)
     // =========================================================================
     async function renderCommunityHub(schoolId, school, opts = {}) {
       const { role = "student", isSuperManaging = false } = opts;
       const isAdmin = role === "school_admin";
+      const isAssistant = role === "assistant_admin";
       const isStudent = role === "student";
+      const canGradeProjects = isAdmin || isAssistant;
+      const canViewCerts = isStudent || isAdmin || isAssistant;
       const uid = STATE.session.user.id;
 
       const subTabs = [
         { id: "leaderboard", label: "لوحة الشرف" },
-        { id: "badges", label: "الشارات" },
-        { id: "projects", label: "معرض المشروعات" },
       ];
+      if (canViewCerts) subTabs.push({ id: "certificates", label: "شهادات التقدير" });
+      subTabs.push({ id: "badges", label: "الشارات" });
+      subTabs.push({ id: "projects", label: "معرض المشروعات" });
       if (isStudent || isAdmin) subTabs.push({ id: "evaluations", label: "تقييم المدرسين" });
       if (!subTabs.some((t) => t.id === STATE.communitySubTab)) STATE.communitySubTab = "leaderboard";
 
-      $("mainView").innerHTML = `<div class="notice">جارٍ تحميل قسم التميز والمجتمع...</div>`;
+      $("mainView").innerHTML = skeletonHtml(3, false);
 
       const headerHtml = `
         ${isSuperManaging ? `<div style="margin-bottom:10px;"><button type="button" class="btn btn-outline btn-sm" id="backSuperBtn">← السوبر أدمن</button></div>` : ""}
@@ -4971,37 +5414,56 @@
         document.querySelectorAll("[data-comtab]").forEach((b) => b.addEventListener("click", () => { STATE.communitySubTab = b.getAttribute("data-comtab"); renderCommunityHub(schoolId, school, opts); }));
       };
 
-      // 1) لوحة الشرف والنقاط التلقائية
+      // 1) لوحة الشرف والنقاط
       if (STATE.communitySubTab === "leaderboard") {
-        const [lbRes, txRes] = await Promise.all([
+        const [lbRes, txRes, thRes] = await Promise.all([
           sb.from("school_leaderboards_view").select("*").eq("school_id", schoolId).order("school_rank", { ascending: true }).limit(50),
-          isStudent ? sb.from("points_transactions").select("points_delta, source_ref, created_at").eq("student_user_id", uid).order("created_at", { ascending: false }).limit(15) : Promise.resolve({ data: [] }),
+          isStudent ? sb.from("points_transactions").select("points_delta, source_ref, created_at").eq("student_user_id", uid).order("created_at", { ascending: false }).limit(20) : Promise.resolve({ data: [] }),
+          sb.rpc("get_school_certificate_settings", { p_school_id: schoolId }).then((r) => r).catch(() => ({ data: 50 })),
         ]);
         const board = lbRes.data || [], myTx = txRes.data || [];
+        const certTh = Number(thRes?.data) || 50;
         const me = isStudent ? board.find((r) => r.student_user_id === uid) : null;
+        const myPts = Number(me?.total_points ?? 0);
+        const pctToCert = Math.min(100, Math.round((myPts / Math.max(1, certTh)) * 100));
         const srcLbl = (ref) => {
           if (!ref) return "نشاط تعليمي";
-          if (ref.startsWith("exam:")) return "إتمام اختبار (+نقاط تلقائية)";
-          if (ref.startsWith("submission:")) return "تسليم واجب / مشروع";
-          if (ref.startsWith("project:")) return "نشر مشروع في المعرض";
+          if (ref.startsWith("exam:")) return "اختبار رسمي (حتى 10 نقاط)";
+          if (ref.startsWith("submission:")) return "تقييم واجب من المدرس (حتى 10 نقاط)";
+          if (ref.startsWith("project:")) return "تقييم مشروع من الإدارة (حتى 10 نقاط)";
           return ref;
         };
 
         $("mainView").innerHTML = `${headerHtml}
           ${isStudent ? `
-          <div class="stats-grid" style="margin-bottom:16px;">
-            <div class="stat-card"><div><div class="stat-val" style="color:var(--accent-teal);">${me?.total_points ?? 0}</div><div class="stat-lbl">مجموع نقاطي</div></div></div>
+          <div class="stats-grid" style="margin-bottom:14px;">
+            <div class="stat-card"><div><div class="stat-val" style="color:var(--accent-teal);">${myPts}</div><div class="stat-lbl">مجموع نقاطي</div></div></div>
             <div class="stat-card"><div><div class="stat-val">#${me?.school_rank ?? "—"}</div><div class="stat-lbl">ترتيبي بالمدرسة</div></div></div>
-          </div>` : ""}
+          </div>
+          <section class="card ${myPts >= certTh ? "card-gold" : ""} stack" style="margin-bottom:14px;">
+            <div class="row-between">
+              <strong>${myPts >= certTh ? "مبروك! وصلت للحد المطلوب لشهادة التقدير!" : "تقدمك نحو شهادة التقدير التلقائية"}</strong>
+              <span class="chip ${myPts >= certTh ? "chip-ok" : "chip-teal"} mono">${myPts} / ${certTh} نقطة</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pctToCert}%;"></div></div>
+            <div class="row-between">
+              <span class="text-xs muted">${myPts >= certTh ? "اكتب اسمك بالإنجليزية الآن لاستلام شهادتك وتحميلها فورًا." : `يتبقى لك ${Math.max(0, certTh - myPts)} نقطة (امتحان رسمي / واجب / مشروع: حتى 10 نقاط لكل منها).`}</span>
+              <button type="button" class="btn ${myPts >= certTh ? "btn-gold" : "btn-outline"} btn-sm" id="lbGoCertBtn">${ICO.award} ${myPts >= certTh ? "استلام الشهادة الآن" : "شهادة التقدير"}</button>
+            </div>
+          </section>` : ""}
           <section class="card stack" style="margin-bottom:16px;">
-            <div class="row-between"><strong>أوائل المدرسة (تحديث تلقائي)</strong><span class="chip chip-teal">اختبار · واجب · مشروع</span></div>
-            ${board.length === 0 ? `<div class="text-xs muted">لم تُحتسَب نقاط بعد. تُضاف النقاط تلقائيًا عند حل الاختبارات وتسليم الواجبات ونشر المشروعات.</div>` : `
+            <div class="row-between"><strong>أوائل المدرسة</strong><span class="chip chip-teal">رسمي · واجب · مشروع (حتى 10 نقاط)</span></div>
+            ${board.length === 0 ? `<div class="text-xs muted">لم تُحتسَب نقاط بعد. تُحتسب النقاط من الاختبارات الرسمية وتقييمات المدرسين للواجبات وتقييم الإدارة للمشروعات.</div>` : `
             <div class="stack" style="gap:8px;">
               ${board.map((r) => `
                 <div class="slot-card" style="${r.student_user_id === uid ? "border-color:var(--accent-teal);" : ""}">
                   <div class="row">
                     <div class="rank-medal ${r.school_rank <= 3 ? `rank-${r.school_rank}` : ""}">${r.school_rank}</div>
-                    <div><strong>${esc(r.full_name_ar || "طالب")}</strong>${r.student_user_id === uid ? ` <span class="chip chip-teal">أنت</span>` : ""}</div>
+                    <div>
+                      <strong>${esc(r.full_name_ar || "طالب")}</strong>
+                      ${r.student_user_id === uid ? ` <span class="chip chip-teal">أنت</span>` : ""}
+                      ${Number(r.total_points || 0) >= certTh ? ` <span class="chip chip-warn" style="font-size:.7rem;">مستحق للشهادة ★</span>` : ""}
+                    </div>
                   </div>
                   <span class="chip chip-ok mono">${r.total_points} نقطة</span>
                 </div>`).join("")}
@@ -5011,10 +5473,194 @@
           <section class="card stack">
             <strong>سجل نقاطي الأخير</strong>
             <div class="table-wrap"><table><thead><tr><th>النشاط</th><th>النقاط</th><th>التاريخ</th></tr></thead><tbody>
-              ${myTx.map((t) => `<tr><td>${esc(srcLbl(t.source_ref))}</td><td><span class="chip chip-ok mono">+${t.points_delta}</span></td><td class="text-xs muted">${new Date(t.created_at).toLocaleDateString("ar-EG")}</td></tr>`).join("")}
+              ${myTx.map((t) => `<tr><td>${esc(srcLbl(t.source_ref))}</td><td><span class="chip ${Number(t.points_delta) >= 0 ? "chip-ok" : "chip-danger"} mono">${Number(t.points_delta) >= 0 ? "+" : ""}${t.points_delta}</span></td><td class="text-xs muted">${new Date(t.created_at).toLocaleDateString("ar-EG")}</td></tr>`).join("")}
             </tbody></table></div>
           </section>` : ""}`;
         bindTabs();
+        if ($("lbGoCertBtn")) $("lbGoCertBtn").addEventListener("click", () => { STATE.communitySubTab = "certificates"; renderCommunityHub(schoolId, school, opts); });
+        return;
+      }
+
+      // 1B) شهادات التقدير التلقائية (للطالب والمدير والمساعد الإداري)
+      if (STATE.communitySubTab === "certificates" && canViewCerts) {
+        const [thRes, ovRes] = await Promise.all([
+          sb.rpc("get_school_certificate_settings", { p_school_id: schoolId }).then((r) => r).catch(() => ({ data: 50 })),
+          sb.rpc("get_school_certificates_overview", { p_school_id: schoolId }).then((r) => r).catch(() => ({ data: [], error: true })),
+        ]);
+        const threshold = Number(thRes?.data) || 50;
+        const rows = Array.isArray(ovRes?.data) ? ovRes.data : [];
+
+        if (isStudent) {
+          const mine = rows.find((r) => r.student_user_id === uid) || { total_points: 0, threshold_points: threshold, is_eligible: false, cert_id: null, cert_name_en: "", issued_at: null };
+          const myPts = Number(mine.total_points || 0);
+          const eligible = Boolean(mine.is_eligible) || myPts >= threshold;
+          const pct = Math.min(100, Math.round((myPts / Math.max(1, threshold)) * 100));
+          const prefillName = mine.cert_name_en || STATE.profileRecord?.full_name_en || "";
+
+          $("mainView").innerHTML = `${headerHtml}
+            <section class="card ${eligible ? "card-gold" : ""} stack" style="margin-bottom:16px;">
+              <div class="row-between">
+                <div>
+                  <span class="chip ${eligible ? "chip-ok" : "chip-teal"}">${eligible ? "مستحق لشهادة التقدير ✓" : "في الطريق إلى الشهادة"}</span>
+                  <h2 style="margin:6px 0 2px;font-size:1.25rem;font-weight:900;">شهادة التقدير التلقائية — APPLIX</h2>
+                </div>
+                <span class="chip chip-warn mono">${myPts} / ${threshold} نقطة</span>
+              </div>
+              <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
+              ${!eligible ? `
+                <div class="notice">
+                  تحتاج إلى جمع <strong>${threshold} نقطة</strong> للحصول على شهادة التقدير التلقائية باسمك بالإنجليزية. يتبقى لك <strong>${Math.max(0, threshold - myPts)} نقطة</strong>.<br/>
+                  <span class="text-xs muted">طرق جمع النقاط: الاختبارات الرسمية (حتى 10 نقاط) · تقييم المدرس للواجبات (حتى 10 نقاط) · تقييم الإدارة للمشروعات (حتى 10 نقاط).</span>
+                </div>` : `
+                <div class="celeb-banner" style="text-align:center;">
+                  <div class="celeb-banner-title">مبروك! استحققت شهادة التقدير من ${esc(school?.name_ar || "المدرسة")}</div>
+                  <div class="text-xs">اكتب اسمك بالإنجليزية بالأسفل (كما تريد ظهوره على الشهادة) ثم اضغط «إصدار الشهادة».</div>
+                </div>
+                <form id="claimCertF" class="stack">
+                  <div class="field" style="margin:0;">
+                    <label class="field-label" for="certNameEnIn">الاسم بالإنجليزية على الشهادة (Full Name in English) *</label>
+                    <input id="certNameEnIn" class="input en-font" type="text" dir="ltr" required minlength="2" maxlength="90" value="${esc(prefillName)}" placeholder="e.g. Youssef Mohamed Ahmed" />
+                    <small class="text-xs muted">يُكتب بالحروف الإنجليزية فقط ليظهر بشكل أنيق ورسمي على شهادة التقدير.</small>
+                  </div>
+                  <div id="claimCertMsg" hidden></div>
+                  <button type="submit" class="btn btn-gold btn-block" id="claimCertBtn">${ICO.award} ${mine.cert_id ? "تحديث الاسم وإعادة توليد الشهادة" : "إصدار شهادة التقدير الآن"}</button>
+                </form>`}
+            </section>
+
+            ${eligible && mine.cert_name_en ? `
+            <section class="card stack" id="stuCertDisplayCard" style="border-color:rgba(245,158,11,.5);">
+              <div class="row-between">
+                <strong>شهادتك جاهزة للتحميل والطباعة</strong>
+                <span class="text-xs muted">تاريخ الإصدار: ${esc(formatCertDateEn(mine.issued_at))}</span>
+              </div>
+              <div class="cert-canvas-wrap"><canvas id="stuCertCanvas" class="cert-canvas"></canvas></div>
+              <div class="row" style="justify-content:center;flex-wrap:wrap;gap:10px;">
+                <button type="button" class="btn btn-teal" id="stuCertPngBtn">${ICO.download} تحميل كصورة (PNG)</button>
+                <button type="button" class="btn btn-gold" id="stuCertPdfBtn">${ICO.download} تحميل للطباعة (PDF)</button>
+              </div>
+            </section>` : ""}`;
+
+          bindTabs();
+          if (eligible && mine.cert_name_en && $("stuCertCanvas")) {
+            const cv = $("stuCertCanvas");
+            renderCertificateToCanvas(cv, { studentNameEn: mine.cert_name_en, school, issuedAt: mine.issued_at });
+            $("stuCertPngBtn").addEventListener("click", () => downloadCertificatePng(cv, mine.cert_name_en));
+            $("stuCertPdfBtn").addEventListener("click", () => downloadCertificatePdf(cv, mine.cert_name_en));
+          }
+          if ($("claimCertF")) {
+            $("claimCertF").addEventListener("submit", async (e) => {
+              e.preventDefault();
+              const msg = $("claimCertMsg"), btn = $("claimCertBtn");
+              const rawName = $("certNameEnIn").value.trim().replace(/\s+/g, " ");
+              if (!/^[A-Za-z][A-Za-z\s.'-]{1,89}$/.test(rawName)) {
+                msg.className = "notice notice-danger";
+                msg.textContent = "يرجى كتابة الاسم بالحروف الإنجليزية فقط (مثال: Youssef Mohamed Ahmed).";
+                msg.hidden = false;
+                return;
+              }
+              btn.disabled = true; btn.textContent = "جارٍ إصدار الشهادة..."; msg.hidden = true;
+              try {
+                const { error } = await sb.rpc("claim_student_certificate", { p_school_id: schoolId, p_student_name_en: rawName });
+                if (error) throw error;
+                if (STATE.profileRecord) STATE.profileRecord.full_name_en = rawName;
+                STATE.studentStatsCache.loadedAt = 0;
+                fireExamCelebration(125);
+                showToast("مبروك! تم إصدار شهادة التقدير باسمك بنجاح.");
+                renderCommunityHub(schoolId, school, opts);
+              } catch (err) {
+                msg.className = "notice notice-danger";
+                msg.textContent = err.message || "تعذر إصدار الشهادة.";
+                msg.hidden = false;
+                btn.disabled = false; btn.innerHTML = `${ICO.award} إصدار شهادة التقدير الآن`;
+              }
+            });
+          }
+          return;
+        }
+
+        const issuedCnt = rows.filter((r) => r.cert_id).length;
+        $("mainView").innerHTML = `${headerHtml}
+          <section class="card card-gold stack" style="margin-bottom:16px;">
+            <div class="row-between">
+              <div>
+                <span class="chip chip-warn">إعدادات شهادة التقدير التلقائية</span>
+                <h2 style="margin:6px 0 2px;font-size:1.2rem;font-weight:900;">تحديد عدد النقاط المطلوب للشهادة</h2>
+                <div class="text-xs muted">بمجرد وصول أي طالب لهذا الرصيد من النقاط، تُفتح له شهادة التقدير تلقائيًا بشعار واسم وتوقيع المدرسة بالإنجليزية.</div>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm" id="admPrevCertBtn">${ICO.eye} معاينة نموذج المدرسة</button>
+            </div>
+            ${isAdmin ? `
+            <form id="certThForm" class="row" style="flex-wrap:wrap;gap:10px;">
+              <div style="flex:1;min-width:190px;">
+                <input id="certThIn" class="input mono" type="number" min="1" max="10000" required value="${threshold}" placeholder="مثال: 50" />
+              </div>
+              <button type="submit" class="btn btn-gold" id="certThBtn">${ICO.save} حفظ الحد (${threshold} نقطة)</button>
+            </form>
+            <div id="certThMsg" hidden></div>` : `<div class="notice">الحد الحالي المعتمد من مدير المدرسة لاستحقاق الشهادة: <strong class="mono">${threshold} نقطة</strong></div>`}
+            <div class="text-xs muted">الاسم الإنجليزي المستخدم على الشهادة والتوقيع: <strong class="en-font" style="color:var(--accent-teal);">${esc(school?.name_en || school?.name_ar || "—")}</strong></div>
+          </section>
+
+          <div class="stats-grid" style="margin-bottom:14px;">
+            <div class="stat-card"><div><div class="stat-val" style="color:#fbbf24;">${threshold}</div><div class="stat-lbl">النقاط المطلوبة</div></div></div>
+            <div class="stat-card"><div><div class="stat-val" style="color:var(--accent-teal);">${rows.length}</div><div class="stat-lbl">الطلاب المستحقون</div></div></div>
+            <div class="stat-card"><div><div class="stat-val" style="color:var(--status-ok);">${issuedCnt}</div><div class="stat-lbl">شهادات صادرة</div></div></div>
+            <div class="stat-card"><div><div class="stat-val">${Math.max(0, rows.length - issuedCnt)}</div><div class="stat-lbl">بانتظار اسم الطالب</div></div></div>
+          </div>
+
+          <section class="card stack">
+            <strong>كشف الطلاب المستحقين لشهادة التقدير (${rows.length})</strong>
+            ${rows.length === 0 ? `<div class="text-xs muted">لم يصل أي طالب إلى ${threshold} نقطة بعد.</div>` : `
+            <div class="table-wrap"><table><thead><tr><th>ID</th><th>الطالب</th><th>الاسم على الشهادة (EN)</th><th>النقاط</th><th>الحالة</th><th>الشهادة</th></tr></thead><tbody>
+              ${rows.map((r, i) => {
+                const displayEn = r.cert_name_en || r.full_name_en || "";
+                return `<tr>
+                  <td class="mono"><span class="code-chip">${esc(r.platform_code || "—")}</span></td>
+                  <td><strong>${esc(r.full_name_ar || "طالب")}</strong></td>
+                  <td class="en-font">${displayEn ? esc(displayEn) : `<span class="muted">لم يُدخل الاسم بعد</span>`}</td>
+                  <td><span class="chip chip-ok mono">${r.total_points} نقطة</span></td>
+                  <td><span class="chip ${r.cert_id ? "chip-ok" : "chip-warn"}">${r.cert_id ? "صدرت ✓" : "مستحق (بانتظار الاسم)"}</span></td>
+                  <td>${displayEn ? `<button type="button" class="btn btn-teal btn-sm" data-adm-cert="${i}">${ICO.award} معاينة / تحميل</button>` : `<span class="text-xs muted">—</span>`}</td>
+                </tr>`;
+              }).join("")}
+            </tbody></table></div>`}
+          </section>`;
+
+        bindTabs();
+        if ($("admPrevCertBtn")) {
+          $("admPrevCertBtn").addEventListener("click", () => openCertificatePreviewModal({
+            studentNameEn: "Youssef Mohamed Ahmed",
+            school,
+            issuedAt: new Date().toISOString(),
+            subtitle: "معاينة تجريبية لشكل شهادة مدرستك بالشعار والتوقيع",
+          }));
+        }
+        document.querySelectorAll("[data-adm-cert]").forEach((b) => b.addEventListener("click", () => {
+          const r = rows[Number(b.getAttribute("data-adm-cert"))];
+          if (!r) return;
+          openCertificatePreviewModal({
+            studentNameEn: r.cert_name_en || r.full_name_en || r.full_name_ar,
+            school,
+            issuedAt: r.issued_at || new Date().toISOString(),
+            subtitle: `${r.full_name_ar || ""} · ${r.platform_code || ""} · ${r.total_points} نقطة`,
+          });
+        }));
+        if (isAdmin && $("certThForm")) {
+          $("certThForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const btn = $("certThBtn"), msg = $("certThMsg");
+            const val = parseInt($("certThIn").value, 10);
+            btn.disabled = true; btn.textContent = "جارٍ الحفظ..."; msg.hidden = true;
+            try {
+              const { error } = await sb.rpc("set_school_certificate_threshold", { p_school_id: schoolId, p_threshold: val });
+              if (error) throw error;
+              showToast(`تم حفظ شرط شهادة التقدير: ${val} نقطة.`);
+              renderCommunityHub(schoolId, school, opts);
+            } catch (err) {
+              msg.className = "notice notice-danger"; msg.textContent = err.message || "تعذر الحفظ."; msg.hidden = false;
+              btn.disabled = false; btn.innerHTML = `${ICO.save} حفظ الحد`;
+            }
+          });
+        }
         return;
       }
 
@@ -5099,21 +5745,22 @@
         return;
       }
 
-      // 3) معرض مشروعات الطلاب
+      // 3) معرض مشروعات الطلاب (تقييم النقاط حتى 10 نقاط بيد المدير والمساعد الإداري)
       if (STATE.communitySubTab === "projects") {
-        const [pRes, stuRes] = await Promise.all([
+        const [pRes, stuMap] = await Promise.all([
           sb.from("student_projects").select("*").eq("school_id", schoolId).order("created_at", { ascending: false }),
-          sb.from("school_memberships").select("user_id, users(platform_code, profiles(full_name_ar))").eq("school_id", schoolId).eq("role", "student"),
+          loadSchoolStudentsMap(schoolId),
         ]);
-        const projects = pRes.data || [], students = stuRes.data || [];
+        const projects = pRes.data || [];
         const allFids = [...new Set(projects.flatMap((p) => Array.isArray(p.media_file_ids) ? p.media_file_ids : []))];
         const fmRes = allFids.length ? await sb.from("file_metadata").select("id, object_key, original_filename, mime_type").in("id", allFids) : { data: [] };
         const fmMap = new Map((fmRes.data || []).map((f) => [f.id, f]));
+        const pendingCnt = projects.filter((p) => p.awarded_points === null || p.awarded_points === undefined).length;
 
         $("mainView").innerHTML = `${headerHtml}
           ${isStudent ? `
           <section class="card stack" style="margin-bottom:16px;border-color:var(--accent-teal-border);">
-            <strong>نشر مشروع تطبيقي في المعرض (+15 نقطة تلقائيًا)</strong>
+            <strong>نشر مشروع تطبيقي في المعرض (يُقيّم بواسطة المدير أو المساعد الإداري — حتى 10 نقاط)</strong>
             <form id="addProjF" class="stack">
               <input id="prTitle" class="input" required placeholder="عنوان المشروع *" />
               <textarea id="prDesc" class="input" required placeholder="اشرح فكرة المشروع والأدوات المستخدمة..."></textarea>
@@ -5125,29 +5772,50 @@
             </form>
           </section>` : ""}
 
+          ${canGradeProjects ? `
+          <div class="notice" style="margin-bottom:14px;">
+            <div class="row-between">
+              <span><strong>تقييم مشروعات الطلاب:</strong> يمكنك تحديد نقاط كل مشروع من <strong>0 إلى 10 نقاط</strong> وتُضاف فورًا لرصيد الطالب.</span>
+              <span class="chip ${pendingCnt ? "chip-warn" : "chip-ok"}">${pendingCnt ? `${pendingCnt} بانتظار التقييم` : "تم تقييم الكل ✓"}</span>
+            </div>
+          </div>` : ""}
+
           <div class="grid-2">
             ${projects.length === 0 ? `<div class="notice" style="grid-column:1 / -1;">لا توجد مشروعات منشورة في المعرض بعد.</div>` : projects.map((p) => {
-              const st = students.find((x) => x.user_id === p.student_user_id);
+              const st = stuMap.get(p.student_user_id) || {};
               const fids = Array.isArray(p.media_file_ids) ? p.media_file_ids : [];
               const firstFm = fids.length ? fmMap.get(fids[0]) : null;
               const isImg = firstFm && fileTypeKey(firstFm.original_filename, firstFm.mime_type) === "image";
               const canDel = isAdmin || p.student_user_id === uid;
+              const hasPts = p.awarded_points !== null && p.awarded_points !== undefined;
+              const curPts = hasPts ? Number(p.awarded_points) : 10;
               return `<div class="file-card">
                 ${isImg ? `<img loading="lazy" decoding="async" class="file-cover" data-cover-path="${esc(firstFm.object_key)}" hidden alt="صورة المشروع" />` : ""}
                 <div class="file-card-body">
                   <div class="row-between">
-                    <span class="chip chip-teal">بواسطة: ${esc(st?.users?.profiles?.full_name_ar || "طالب")}</span>
-                    ${!p.is_published ? `<span class="chip chip-warn">مخفي</span>` : ""}
+                    <span class="chip chip-teal">${esc(st.full_name_ar || "طالب")}${st.platform_code ? ` · ${esc(st.platform_code)}` : ""}</span>
+                    <div class="row" style="gap:4px;flex-wrap:wrap;">
+                      <span class="chip ${hasPts ? "chip-ok" : "chip-warn"} mono">${hasPts ? `+${curPts} / 10 نقاط` : "بانتظار التقييم"}</span>
+                      ${!p.is_published ? `<span class="chip chip-danger">مخفي</span>` : ""}
+                    </div>
                   </div>
                   <strong style="font-size:1.05rem;">${esc(p.title)}</strong>
                   ${p.description ? `<div class="text-xs muted">${esc(p.description)}</div>` : ""}
                   <div class="row-between" style="margin-top:auto;padding-top:10px;border-top:1px solid var(--border-subtle);">
-                    ${firstFm ? `<button type="button" class="btn btn-primary btn-sm" data-dl-kind="other" data-dl-path="${esc(firstFm.object_key)}" data-dl-name="${esc(firstFm.original_filename)}">⬇ مرفق (${esc(fileTypeLabel(firstFm.original_filename, firstFm.mime_type))})</button>` : `<span class="text-xs muted">${new Date(p.created_at).toLocaleDateString("ar-EG")}</span>`}
+                    ${firstFm ? `<div class="row" style="gap:6px;"><button type="button" class="btn btn-outline btn-sm" data-preview-path="${esc(firstFm.object_key)}" data-preview-name="${esc(firstFm.original_filename)}" data-preview-mime="${esc(firstFm.mime_type || "")}">${ICO.eye} عرض</button><button type="button" class="btn btn-primary btn-sm" data-dl-kind="other" data-dl-path="${esc(firstFm.object_key)}" data-dl-name="${esc(firstFm.original_filename)}">⬇ ${esc(fileTypeLabel(firstFm.original_filename, firstFm.mime_type))}</button></div>` : `<span class="text-xs muted">${new Date(p.created_at).toLocaleDateString("ar-EG")}</span>`}
                     <div class="row" style="gap:6px;">
                       ${isAdmin ? `<button type="button" class="btn btn-outline btn-sm" data-tog-pr="${esc(p.id)}" data-next-pub="${!p.is_published}">${p.is_published ? "إخفاء" : "إظهار"}</button>` : ""}
                       ${canDel ? `<button type="button" class="btn btn-danger btn-sm" data-del-pr="${esc(p.id)}">حذف</button>` : ""}
                     </div>
                   </div>
+                  ${canGradeProjects ? `
+                  <form class="proj-grade-form" data-pgid="${esc(p.id)}">
+                    <span class="text-xs" style="font-weight:800;color:var(--accent-teal);">النقاط (0–10):</span>
+                    <select class="input pg-pts" style="width:115px;min-height:36px;">
+                      ${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map((n) => `<option value="${n}" ${curPts === n ? "selected" : ""}>${n} / 10</option>`).join("")}
+                    </select>
+                    <button type="submit" class="btn btn-teal btn-sm pg-btn">${hasPts ? "تعديل النقاط" : "اعتماد النقاط"}</button>
+                  </form>` : ""}
                 </div>
               </div>`;
             }).join("")}
@@ -5178,9 +5846,27 @@
                 description: $("prDesc").value.trim() || null, media_file_ids: mediaIds, is_published: true,
               });
               if (error) throw error;
+              showToast("تم نشر المشروع بنجاح وسيظهر للمدير والمساعد لتحديد النقاط.");
               renderCommunityHub(schoolId, school, opts);
             } catch (err) { msg.className = "notice notice-danger"; msg.textContent = err.message; msg.hidden = false; btn.disabled = false; }
           });
+        }
+        if (canGradeProjects) {
+          document.querySelectorAll(".proj-grade-form").forEach((f) => f.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const pid = f.getAttribute("data-pgid"), pts = parseInt(f.querySelector(".pg-pts").value, 10), btn = f.querySelector(".pg-btn");
+            btn.disabled = true; btn.textContent = "جارٍ الحفظ...";
+            try {
+              const { error } = await sb.rpc("grade_student_project", { p_project_id: pid, p_points: pts });
+              if (error) throw error;
+              CACHE.studentsDir.loadedAt = 0;
+              showToast(`تم منح ${pts} نقطة للمشروع بنجاح.`);
+              renderCommunityHub(schoolId, school, opts);
+            } catch (err) {
+              showToast(err.message || "تعذر حفظ نقاط المشروع.", true);
+              btn.disabled = false; btn.textContent = "اعتماد النقاط";
+            }
+          }));
         }
         document.querySelectorAll("[data-tog-pr]").forEach((b) => b.addEventListener("click", async () => { await must(sb.from("student_projects").update({ is_published: b.getAttribute("data-next-pub") === "true" }).eq("id", b.getAttribute("data-tog-pr"))); renderCommunityHub(schoolId, school, opts); }));
         document.querySelectorAll("[data-del-pr]").forEach((b) => b.addEventListener("click", async () => { if (!confirm("حذف هذا المشروع؟")) return; await must(sb.from("student_projects").delete().eq("id", b.getAttribute("data-del-pr"))); renderCommunityHub(schoolId, school, opts); }));
@@ -6220,33 +6906,46 @@
           clearExamTimer();
           STATE.activeStudentAttempt = null; STATE.studentExamSubTab = "results";
           const pct = Number(data?.percentage || 0);
-          const resMood = !data?.is_released ? "proud" : pct === 100 ? "proud" : pct >= 75 ? "cheer" : "encourage";
+          const isOfficialExam = exam.exam_type === "official";
+          const earnedPts = isOfficialExam ? Math.min(10, Math.max(0, Math.round((pct / 100) * 10))) : 0;
+          STATE.studentStatsCache.loadedAt = 0;
+          const resMood = !data?.is_released ? "proud" : pct === 100 ? "proud" : pct >= 80 ? "cheer" : "encourage";
           const resLine = !data?.is_released
             ? "عاش إنك خلّصت الاختبار! إجاباتك اتسلّمت بأمان، وهتظهر النتيجة ومراجعة الأخطاء في موعد الإعلان."
             : pct === 100 ? pickApploLine("finish_perfect")
-            : pct >= 75 ? pickApploLine("finish_high")
+            : pct >= 80 ? pickApploLine("finish_high")
             : pct >= 50 ? pickApploLine("finish_mid")
             : pickApploLine("finish_low");
 
           $("mainView").innerHTML = `
             <section class="card stack reveal-up" style="max-width:740px;margin:18px auto;text-align:center;border-color:var(--accent-teal-border);">
-              <span class="chip chip-ok" style="margin-inline:auto;">تم التسليم والتصحيح ✓ (+نقاط تلقائية)</span>
+              <span class="chip chip-ok" style="margin-inline:auto;">تم التسليم والتصحيح ✓</span>
               <h1 style="margin:0;font-size:1.35rem;">${esc(exam.title)}</h1>
               ${renderApploBarHtml({ id: "examDoneApplo", mood: resMood, text: resLine, compact: false, showTools: true })}
+              ${data?.is_released && pct >= 80 ? `
+                <div class="celeb-banner">
+                  <div class="celeb-banner-title">مبروك التفوق! أداء رائع جدًا</div>
+                  <div class="text-xs">حققت ${pct}% في هذا الاختبار — استمر في هذا المستوى المشرّف!</div>
+                </div>` : ""}
               ${data?.is_released
                 ? `<div style="font-size:2.2rem;font-weight:900;color:var(--accent-teal);" class="mono">${data.raw_score}/${data.max_score} (${data.percentage}%)</div>
+                   <div class="row" style="justify-content:center;flex-wrap:wrap;gap:6px;">
+                     ${isOfficialExam
+                       ? `<span class="chip chip-ok mono">نقاط الاختبار الرسمي: +${earnedPts} / 10 نقاط (تُحتسب أعلى درجة فقط)</span>`
+                       : `<span class="chip chip-blue">اختبار تدريبي — النقاط تُحتسب على الاختبارات الرسمية فقط</span>`}
+                   </div>
                    <div id="autoExamMistakesWrap" class="stack" style="margin-top:8px;text-align:start;">
                      <div class="notice">جارٍ تحليل إجاباتك وتجهيز الأخطاء والتفسير تلقائيًا...</div>
                      ${skeletonHtml(2, false)}
                    </div>`
-                : `<div class="notice notice-warn">تم استلام إجاباتك بنجاح وستظهر النتيجة ومراجعة الأخطاء تلقائيًا في موعد إعلان النتيجة.</div>`}
+                : `<div class="notice notice-warn">تم استلام إجاباتك بنجاح وستظهر النتيجة ومراجعة الأخطاء تلقائيًا في موعد إعلان النتيجة${isOfficialExam ? " (وتُحتسب نقاط الاختبار الرسمي حتى 10 نقاط)" : ""}.</div>`}
               <button type="button" class="btn btn-primary" id="doneExB">العودة لقائمة النتائج</button>
             </section>`;
           $("doneExB").addEventListener("click", () => render());
           bindApploBar("examDoneApplo");
           if (data?.is_released) {
-            if (pct >= 75) { playApploSfx("finish"); fireApploConfetti(pct === 100 ? 110 : 60); }
-            else if (pct >= 50) { playApploSfx("correct"); fireApploConfetti(28); }
+            if (pct >= 80) { playApploSfx("finish"); fireExamCelebration(pct === 100 ? 140 : 105); }
+            else if (pct >= 50) { playApploSfx("correct"); }
             else { playApploSfx("tap"); }
           } else {
             playApploSfx("finish");
@@ -6493,9 +7192,12 @@
           const actHtml = act ? `<button type="button" class="btn btn-warn btn-sm" data-stex="${esc(ex.id)}">استكمال</button>` : exh ? `<span class="chip chip-ok">تم الأداء ✓</span>` : open ? `<button type="button" class="btn btn-primary btn-sm" data-stex="${esc(ex.id)}">▶ ابدأ الآن</button>` : `<span class="chip chip-warn">خارج الموعد</span>`;
           return `<section class="card row-between"><div><span class="chip ${ex.exam_type === "official" ? "chip-warn" : "chip-blue"}">${ex.exam_type === "official" ? "رسمي" : "تدريبي"}</span> <strong style="margin-inline-start:6px;">${esc(ex.title)}</strong><div class="text-xs muted">${esc(cur.subjects.find((s) => s.id === ex.subject_id)?.name_ar || "")} · ${ex.duration_minutes} د · ${myA.length}/${ex.max_attempts} محاولة</div></div>${actHtml}</section>`;
         }).join("") || `<div class="notice">لا توجد اختبارات منشورة حاليًا.</div>`}</div>`
-        : `<section class="card stack">${results.length ? `<div class="table-wrap"><table><thead><tr><th>الاختبار</th><th>الدرجة</th><th>النسبة</th><th>التاريخ</th><th>الأخطاء والتفسير</th></tr></thead><tbody>${results.map((r) => {
-            const exTitle = exams.find((x) => x.id === r.exam_id)?.title || "اختبار";
-            return `<tr><td>${esc(exTitle)}</td><td class="mono"><strong>${r.raw_score}/${r.max_score}</strong></td><td><span class="chip ${Number(r.percentage) >= 50 ? "chip-ok" : "chip-danger"}">${r.percentage}%</span></td><td class="text-xs muted">${new Date(r.graded_at).toLocaleDateString("ar-EG")}</td><td><button type="button" class="btn btn-teal btn-sm" data-rev-ex="${esc(r.exam_id)}" data-rev-att="${esc(r.attempt_id || "")}" data-rev-title="${esc(exTitle)}">${ICO.spark} مراجعة الأخطاء</button></td></tr>`;
+        : `<section class="card stack">${results.length ? `<div class="table-wrap"><table><thead><tr><th>الاختبار</th><th>الدرجة</th><th>النسبة</th><th>نقاط التميز</th><th>التاريخ</th><th>الأخطاء والتفسير</th></tr></thead><tbody>${results.map((r) => {
+            const exObj = exams.find((x) => x.id === r.exam_id);
+            const exTitle = exObj?.title || "اختبار";
+            const isOff = exObj?.exam_type === "official";
+            const ptsVal = isOff ? Math.min(10, Math.max(0, Math.round((Number(r.percentage || 0) / 100) * 10))) : null;
+            return `<tr><td>${esc(exTitle)}</td><td class="mono"><strong>${r.raw_score}/${r.max_score}</strong></td><td><span class="chip ${Number(r.percentage) >= 80 ? "chip-warn" : Number(r.percentage) >= 50 ? "chip-ok" : "chip-danger"}">${r.percentage}%${Number(r.percentage) >= 80 ? " ★" : ""}</span></td><td>${isOff ? `<span class="chip chip-teal mono">${ptsVal} / 10</span>` : `<span class="text-xs muted">تدريبي</span>`}</td><td class="text-xs muted">${new Date(r.graded_at).toLocaleDateString("ar-EG")}</td><td><button type="button" class="btn btn-teal btn-sm" data-rev-ex="${esc(r.exam_id)}" data-rev-att="${esc(r.attempt_id || "")}" data-rev-title="${esc(exTitle)}">${ICO.spark} مراجعة الأخطاء</button></td></tr>`;
           }).join("")}</tbody></table></div><div id="pastExamMistakesPanel" class="stack" hidden></div>` : `<div class="text-xs muted">لا توجد نتائج معلنة بعد.</div>`}</section>`}`;
 
       document.querySelectorAll("[data-sext]").forEach((b) => b.addEventListener("click", () => { STATE.studentExamSubTab = b.getAttribute("data-sext"); renderStudentExamsPortal(schoolId, school); }));
@@ -6897,6 +7599,7 @@
                     <div class="row" style="gap:6px;flex-wrap:wrap;">
                       <span class="chip ${isLate ? "chip-danger" : "chip-ok"}">${isLate ? "متأخر عن الموعد" : "في الموعد ✓"}</span>
                       <span class="chip ${rv ? "chip-ok" : "chip-warn"}">${rv ? esc(rv.evaluation_label) : "قيد المراجعة"}</span>
+                      ${rv ? `<span class="chip chip-teal mono">+${Number(rv.points_awarded ?? 0)} / 10 نقاط</span>` : ""}
                     </div>
                   </div>
 
@@ -6912,10 +7615,13 @@
 
                   ${fList.length ? `<div class="stack" style="gap:8px;">${fList.map((fm) => renderFileItemHtml(fm, subName)).join("")}</div>` : (!s.notes ? `<div class="text-xs muted">لم يُرفق الطالب ملفًا أو ملاحظات.</div>` : "")}
 
-                  <form class="grid-3 rvF" data-rs="${esc(s.id)}" style="padding-top:8px;border-top:1px solid var(--border-subtle);">
+                  <form class="grid-2 rvF" data-rs="${esc(s.id)}" data-has-rv="${rv ? "1" : "0"}" style="padding-top:8px;border-top:1px solid var(--border-subtle);gap:8px;">
                     <select class="input rL">${evalChoices.map((opt) => `<option value="${opt}" ${(rv?.evaluation_label || "ممتاز") === opt ? "selected" : ""}>${opt}</option>`).join("")}</select>
+                    <select class="input rPts" title="نقاط الواجب (0 إلى 10)">
+                      ${[10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map((n) => `<option value="${n}" ${(rv ? Number(rv.points_awarded ?? 0) : 10) === n ? "selected" : ""}>النقاط: ${n} / 10</option>`).join("")}
+                    </select>
                     <input class="input rFb" value="${esc(rv?.feedback || "")}" placeholder="ملاحظة المدرس للطالب..." />
-                    <button type="submit" class="btn btn-teal btn-sm rBtn">${rv ? "تحديث التقييم" : "حفظ التقييم"}</button>
+                    <button type="submit" class="btn btn-teal btn-sm rBtn">${rv ? "تحديث التقييم والنقاط" : "حفظ التقييم والنقاط"}</button>
                   </form>
                 </article>`;
               }).join("") || `<div class="text-xs muted" style="padding:8px 4px;">${allAs.length ? "لا توجد تسليمات مطابقة لفلتر البحث." : "لم يُسلّم أي طالب هذا الواجب بعد."}</div>`}
@@ -6972,28 +7678,34 @@
           showToast("تم حذف الواجب.");
           renderTeacherAssignments(schoolId, school, tm);
         }));
-        document.querySelectorAll(".rvF").forEach((f) => f.addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const sid = f.getAttribute("data-rs"), btn = f.querySelector(".rBtn");
-          btn.disabled = true; btn.textContent = "جارٍ الحفظ...";
-          try {
-            const { data: oldRv, error: oldErr } = await sb.from("submission_reviews").select("*").eq("submission_id", sid);
-            if (oldErr) throw new DbError(oldErr);
-            await must(sb.from("submission_reviews").delete().eq("submission_id", sid));
-            try {
-              await must(sb.from("submission_reviews").insert({ submission_id: sid, reviewed_by: STATE.session.user.id, evaluation_label: f.querySelector(".rL").value, feedback: f.querySelector(".rFb").value.trim() || null }));
-            } catch (insErr) {
-              if (oldRv?.length) await sb.from("submission_reviews").insert(oldRv);
-              throw insErr;
-            }
-            await sb.from("submissions").update({ status: "reviewed" }).eq("id", sid);
-            showToast("تم حفظ التقييم بنجاح.");
-            renderTeacherAssignments(schoolId, school, tm);
-          } catch (err) {
-            showToast(err.message || "تعذر حفظ التقييم.", true);
-            btn.disabled = false; btn.textContent = "حفظ التقييم";
+        document.querySelectorAll(".rvF").forEach((f) => {
+          const selLbl = f.querySelector(".rL"), selPts = f.querySelector(".rPts");
+          if (selLbl && selPts && f.getAttribute("data-has-rv") === "0") {
+            const mapDef = { "ممتاز": 10, "جيد جدًا": 8, "جيد": 6, "يحتاج تحسين": 4 };
+            selLbl.addEventListener("change", () => { if (mapDef[selLbl.value] !== undefined) selPts.value = String(mapDef[selLbl.value]); });
           }
-        }));
+          f.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const sid = f.getAttribute("data-rs"), btn = f.querySelector(".rBtn");
+            const pts = Math.max(0, Math.min(10, parseInt(f.querySelector(".rPts")?.value ?? "0", 10) || 0));
+            btn.disabled = true; btn.textContent = "جارٍ الحفظ...";
+            try {
+              const { error } = await sb.rpc("grade_student_submission", {
+                p_submission_id: sid,
+                p_evaluation_label: f.querySelector(".rL").value,
+                p_feedback: f.querySelector(".rFb").value.trim() || null,
+                p_points: pts,
+              });
+              if (error) throw error;
+              CACHE.studentsDir.loadedAt = 0;
+              showToast(`تم حفظ التقييم ومنح ${pts} نقطة للطالب بنجاح.`);
+              renderTeacherAssignments(schoolId, school, tm);
+            } catch (err) {
+              showToast(err.message || "تعذر حفظ التقييم.", true);
+              btn.disabled = false; btn.textContent = "حفظ التقييم والنقاط";
+            }
+          });
+        });
       };
       bindListEvents();
 
@@ -7015,11 +7727,12 @@
               "وقت التسليم": s.submitted_at ? new Date(s.submitted_at).toLocaleString("ar-EG") : "",
               "ملاحظات الطالب": s.notes || "",
               "التقييم": rv?.evaluation_label || "قيد المراجعة",
+              "النقاط (من 10)": rv ? Number(rv.points_awarded ?? 0) : "",
               "ملاحظة المدرس": rv?.feedback || "",
             };
           });
           const ws = XLSX.utils.json_to_sheet(rows);
-          ws["!cols"] = [{ wch: 6 }, { wch: 26 }, { wch: 15 }, { wch: 26 }, { wch: 20 }, { wch: 22 }, { wch: 30 }, { wch: 15 }, { wch: 24 }];
+          ws["!cols"] = [{ wch: 6 }, { wch: 26 }, { wch: 15 }, { wch: 26 }, { wch: 20 }, { wch: 22 }, { wch: 30 }, { wch: 15 }, { wch: 14 }, { wch: 24 }];
           const wb = XLSX.utils.book_new();
           XLSX.utils.book_append_sheet(wb, ws, "Submissions");
           XLSX.writeFile(wb, `APPLIX-Submissions-${Date.now()}.xlsx`);
@@ -7068,7 +7781,7 @@
       const revs = revR.data || [];
       const myFmMap = new Map((myFmR.data || []).map((f) => [f.id, f]));
 
-      $("mainView").innerHTML = `<h1 style="margin:4px 0 12px;font-size:1.3rem;">الواجبات والمشروعات (+10 نقاط لكل تسليم)</h1><div class="stack">${ass.map((a) => {
+      $("mainView").innerHTML = `<h1 style="margin:4px 0 12px;font-size:1.3rem;">الواجبات والمشروعات (يحدد المدرس النقاط حتى 10 نقاط بعد التقييم)</h1><div class="stack">${ass.map((a) => {
         const ms = subs.find((s) => s.assignment_id === a.id), rv = ms ? revs.find((r) => r.submission_id === ms.id) : null;
         const subName = cur.subjects.find((x) => x.id === a.subject_id)?.name_ar || "عام";
         const myFiles = ms && Array.isArray(ms.file_ids) ? ms.file_ids.map((fid) => myFmMap.get(fid)).filter(Boolean) : [];
@@ -7083,7 +7796,7 @@
           </div>
           ${a.description ? `<div class="text-xs">${esc(a.description)}</div>` : ""}
           ${a.file_metadata?.object_key ? `<div class="row" style="gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-outline btn-sm" data-preview-path="${esc(a.file_metadata.object_key)}" data-preview-name="${esc(a.file_metadata.original_filename)}" data-preview-mime="${esc(a.file_metadata.mime_type || "")}" data-preview-subject="${esc(subName)}">${ICO.eye} معاينة المرفق</button><button type="button" class="btn btn-primary btn-sm" data-dl-kind="other" data-dl-path="${esc(a.file_metadata.object_key)}" data-dl-name="${esc(a.file_metadata.original_filename)}">${ICO.download} تحميل المرفق</button></div>` : ""}
-          ${rv ? `<div class="notice notice-ok"><strong>تقييم المدرس: ${esc(rv.evaluation_label)}</strong>${rv.feedback ? `<div>${esc(rv.feedback)}</div>` : ""}</div>` : ""}
+          ${rv ? `<div class="notice notice-ok"><div class="row-between"><strong>تقييم المدرس: ${esc(rv.evaluation_label)}</strong><span class="chip chip-teal mono">+${Number(rv.points_awarded ?? 0)} / 10 نقاط</span></div>${rv.feedback ? `<div style="margin-top:4px;">${esc(rv.feedback)}</div>` : ""}</div>` : ""}
           ${ms ? `<div class="sub-card" style="background:var(--bg-elevated);">
             <div class="row-between"><strong class="text-xs" style="color:var(--accent-teal);">${ICO.check} ما قمت بتسليمه</strong><span class="text-xs muted">${ms.submitted_at ? new Date(ms.submitted_at).toLocaleString("ar-EG") : ""}</span></div>
             ${ms.notes ? `<div class="sub-note-box"><div class="sub-note-lbl">ملاحظاتك المُرسَلة:</div><div class="sub-note-txt">${esc(ms.notes)}</div></div>` : ""}
@@ -7480,6 +8193,7 @@
       if (STATE.assistantTab === "library") return renderDigitalLibrary(m.school_id, m.schools, { canUpload: STATE.assistantPermissions.has("manage_content"), canDelete: STATE.assistantPermissions.has("delete_files") });
       if (STATE.assistantTab === "students") return renderStudentsManager(m.school_id, m.schools, { canCreate: false });
       if (STATE.assistantTab === "exams") return renderStaffExamsManager(m.school_id, m.schools, { mode: "results_only" });
+      if (STATE.assistantTab === "community") return renderCommunityHub(m.school_id, m.schools, { role: "assistant_admin" });
       return renderAnnouncementsManager(m.school_id, m.schools, { canDelete: false });
     }
 
@@ -7617,11 +8331,20 @@
       const nameEn = STATE.profileRecord?.full_name_en || "";
       const initChar = (nameEn || nameAr || "A").trim().charAt(0).toUpperCase();
       if (STATE.studentStatsCache.userId !== uid || Date.now() - STATE.studentStatsCache.loadedAt > CACHE_TTL_MS) {
-        sb.from("school_leaderboards_view").select("total_points, school_rank").eq("school_id", sid).eq("student_user_id", uid).maybeSingle().then(({ data: lbMe }) => {
-          if (!lbMe) return;
-          STATE.studentStatsCache = { userId: uid, points: lbMe.total_points ?? 0, rank: lbMe.school_rank ? `#${lbMe.school_rank}` : "#—", loadedAt: Date.now() };
-          if ($("stuPtsVal")) $("stuPtsVal").textContent = Number(STATE.studentStatsCache.points || 0).toLocaleString("en-US");
+        Promise.all([
+          sb.from("school_leaderboards_view").select("total_points, school_rank").eq("school_id", sid).eq("student_user_id", uid).maybeSingle(),
+          sb.rpc("get_school_certificate_settings", { p_school_id: sid }).then((r) => r).catch(() => ({ data: 50 })),
+        ]).then(([{ data: lbMe }, thR]) => {
+          const pts = Number(lbMe?.total_points ?? 0);
+          const th = Number(thR?.data) || 50;
+          STATE.studentStatsCache = { userId: uid, points: pts, rank: lbMe?.school_rank ? `#${lbMe.school_rank}` : "#—", certThreshold: th, loadedAt: Date.now() };
+          if ($("stuPtsVal")) $("stuPtsVal").textContent = pts.toLocaleString("en-US");
           if ($("stuRankVal")) $("stuRankVal").textContent = STATE.studentStatsCache.rank;
+          const cb = $("stuCertUnlockBanner");
+          if (cb) {
+            cb.hidden = pts < th;
+            if ($("stuCertUnlockPts")) $("stuCertUnlockPts").textContent = `${pts} / ${th} نقطة`;
+          }
         }).catch(() => {});
       }
 
@@ -7653,6 +8376,13 @@
               <div class="metric-pill"><strong id="stuRankVal">${esc(STATE.studentStatsCache.rank)}</strong><span>الترتيب</span></div>
               <button type="button" class="btn btn-outline btn-sm" id="sEditProfBtn">${ICO.edit} حسابي</button>
             </div>
+          </div>
+          <div id="stuCertUnlockBanner" class="cert-unlock-banner" ${(Number(STATE.studentStatsCache.points || 0) >= Number(STATE.studentStatsCache.certThreshold || 999999)) ? "" : "hidden"}>
+            <div>
+              <strong style="color:#fbbf24;">مبروك! استحققت شهادة التقدير التلقائية</strong>
+              <div class="text-xs muted">وصل رصيدك إلى <span id="stuCertUnlockPts" class="mono">${Number(STATE.studentStatsCache.points || 0)} / ${Number(STATE.studentStatsCache.certThreshold || 50)} نقطة</span> — اكتب اسمك بالإنجليزية لاستلامها فورًا.</div>
+            </div>
+            <button type="button" class="btn btn-gold btn-sm" id="sClaimCertQuickBtn">${ICO.award} استلام الشهادة</button>
           </div>
           ${grades.length > 1 ? `
           <div class="grade-pill-bar">
@@ -7700,6 +8430,7 @@
       $("sQuickAss").addEventListener("click", () => { STATE.studentTab = "assignments"; render(); });
       $("sGoLib").addEventListener("click", () => { STATE.studentTab = "library"; render(); });
       if ($("sEditProfBtn")) $("sEditProfBtn").addEventListener("click", () => { STATE.route = "profile"; render(); });
+      if ($("sClaimCertQuickBtn")) $("sClaimCertQuickBtn").addEventListener("click", () => { STATE.studentTab = "community"; STATE.communitySubTab = "certificates"; render(); });
       if ($("sAllAnn")) $("sAllAnn").addEventListener("click", () => { STATE.studentTab = "announcements"; render(); });
       if ($("stuMyGradeSel")) $("stuMyGradeSel").addEventListener("change", (e) => {
         STATE.studentMyGradeId = e.target.value;
