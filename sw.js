@@ -1,4 +1,5 @@
-const CACHE_NAME = "applix-pwa-v15";
+const CACHE_NAME = "applix-pwa-v16";
+const FONT_CACHE = "applix-fonts-v2";
 const SUPABASE_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
 const CORE_ASSETS = [
   "./",
@@ -18,7 +19,6 @@ self.addEventListener("message", (event) => {
 });
 
 self.addEventListener("install", (event) => {
-  // كل ملف لوحده: فشل ملف واحد ما يوقفش تخزين الباقي
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
       Promise.allSettled([...CORE_ASSETS, SUPABASE_LIB].map((url) => cache.add(url)))
@@ -29,16 +29,15 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== FONT_CACHE).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
 
-// بنخزن الردود الناجحة فقط (مش 404 أو 500)
-function saveToCache(key, res) {
-  if (!res.ok) return;
+function saveToCache(cacheName, key, res) {
+  if (!res || (!res.ok && res.type !== "opaque")) return;
   const copy = res.clone();
-  caches.open(CACHE_NAME).then((c) => c.put(key, copy)).catch(() => {});
+  caches.open(cacheName).then((c) => c.put(key, copy)).catch(() => {});
 }
 
 self.addEventListener("fetch", (event) => {
@@ -46,15 +45,35 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 
-  // مكتبة Supabase من الـ CDN: الشبكة أولاً ثم النسخة المخزنة، عشان التطبيق يفتح أوفلاين
+  // Never intercept Supabase API / Storage / Edge Function calls
+  if (url.hostname.endsWith(".supabase.co")) return;
+
+  // Cache-first for Google Fonts (CSS & woff2) for instant text rendering on mobile
+  if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
+    event.respondWith(
+      caches.open(FONT_CACHE).then((cache) =>
+        cache.match(req).then((cached) => {
+          if (cached) return cached;
+          return fetch(req).then((res) => {
+            saveToCache(FONT_CACHE, req, res);
+            return res;
+          }).catch(() => cached || Response.error());
+        })
+      )
+    );
+    return;
+  }
+
+  // Supabase JS CDN: Stale-while-revalidate for instant startup + background freshness
   if (url.href === SUPABASE_LIB) {
     event.respondWith(
-      fetch(SUPABASE_LIB, { mode: "cors" })
-        .then((res) => {
-          saveToCache(SUPABASE_LIB, res);
+      caches.match(SUPABASE_LIB).then((cached) => {
+        const net = fetch(SUPABASE_LIB, { mode: "cors" }).then((res) => {
+          saveToCache(CACHE_NAME, SUPABASE_LIB, res);
           return res;
-        })
-        .catch(() => caches.match(SUPABASE_LIB).then((r) => r || Response.error()))
+        }).catch(() => cached || Response.error());
+        return cached || net;
+      })
     );
     return;
   }
@@ -67,7 +86,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          saveToCache(req, res);
+          saveToCache(CACHE_NAME, req, res);
           return res;
         })
         .catch(() => caches.match(req).then((r) => r || caches.match(fallbackPage)).then((r) => r || Response.error()))
@@ -80,7 +99,7 @@ self.addEventListener("fetch", (event) => {
     caches.match(req).then((cached) => {
       const netFetch = fetch(req)
         .then((res) => {
-          saveToCache(req, res);
+          saveToCache(CACHE_NAME, req, res);
           return res;
         })
         .catch(() => cached || Response.error());

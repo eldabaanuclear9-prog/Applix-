@@ -36,7 +36,10 @@
       AI_FUNCTION_NAME: "applix-ai"
     };
   </script>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=IBM+Plex+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="preconnect" href="https://ytwfccmnkxhwqekayehb.supabase.co" crossorigin />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=IBM+Plex+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=IBM+Plex+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" /></noscript>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
@@ -1518,6 +1521,39 @@
       *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
     }
   
+
+    /* === APPLIX Performance & Mobile Smoothness Pack === */
+    button, a, .btn, .nav-link, .bottom-tab, .grade-card, .mcq-option, .ai-mode-pill, .quick-nav-tile, .shape-opt, .exam-q-pill {
+      touch-action: manipulation;
+    }
+    .file-card, .sub-card, .slot-card, .mistake-card, .ai-quiz-q {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 210px;
+    }
+    body.perf-paused *, body.perf-paused *::before, body.perf-paused *::after {
+      animation-play-state: paused !important;
+    }
+    @media (max-width: 720px) {
+      body { background-attachment: scroll !important; }
+      body::before, body::after { filter: blur(48px) !important; opacity: 0.36 !important; animation-duration: 30s !important; }
+      .card, .stat-card, .grade-card, .feature-card, .file-card, .search-hero-box, .bento-card, .quick-nav-tile, .applo-bar {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+      .topbar, .bottom-nav, .exam-timer-bar {
+        backdrop-filter: blur(10px) !important;
+        -webkit-backdrop-filter: blur(10px) !important;
+      }
+    }
+    .load-more-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 12px 0 4px;
+      grid-column: 1 / -1;
+    }
+
   </style>
 </head>
 <body>
@@ -1538,7 +1574,7 @@
     <div class="topbar-controls">
       <button type="button" class="avatar-chip" id="topProfileBtn" title="حسابي" hidden>
         <span class="avatar-fallback" id="topAvatarFallback">A</span>
-        <img id="topAvatarImg" alt="الصورة الشخصية" hidden />
+        <img decoding="async" id="topAvatarImg" alt="الصورة الشخصية" hidden />
         <span class="chip-name" id="topUserName">حسابي</span>
       </button>
       <button type="button" class="icon-btn" id="openDrawerBtn" aria-label="القائمة">
@@ -1725,7 +1761,7 @@
       bulkSchoolId: null, bulkRows: [],
       studentStatsCache: { userId: null, points: 0, rank: "#—", loadedAt: 0 },
       aiMode: "explain", aiSubject: "عام", aiMessages: [], aiLoadedUserId: null,
-      aiQuota: { remaining: null, limit: null }, aiGeneratedMcqs: [], aiSettingsOpen: false, aiPendingFile: null, aiLoadingFile: null, aiLoadedPdf: null, aiTone: "egyptian", aiQuizCount: 5, aiQuizDiff: "medium", aiDraftPrompt: "", studentMyGradeId: "", adminStuSearch: "", adminStaffSearch: "", examsSubTab: "list", examResultsSearch: "", examResultsFilter: "all", examGradesFilterExam: "all", teacherAssignSearch: "", teacherAssignFilter: "all", aiDepth: "deep", apploMuted: false, apploCollapsed: false,
+      aiQuota: { remaining: null, limit: null }, aiGeneratedMcqs: [], aiSettingsOpen: false, aiPendingFile: null, aiLoadingFile: null, aiLoadedPdf: null, aiTone: "egyptian", aiQuizCount: 5, aiQuizDiff: "medium", aiDraftPrompt: "", studentMyGradeId: "", adminStuSearch: "", adminStaffSearch: "", activeSchoolsCount: 0, schoolsLoadedAt: 0, superSchoolsSearch: "", _lastDrawerKey: "", _lastBottomKey: "", examsSubTab: "list", examResultsSearch: "", examResultsFilter: "all", examGradesFilterExam: "all", teacherAssignSearch: "", teacherAssignFilter: "all", aiDepth: "deep", apploMuted: false, apploCollapsed: false,
     };
 
     function showToast(msg, isError = false) {
@@ -1770,6 +1806,62 @@
     // =========================================================================
     // الكاش والروابط المؤمنة
     // =========================================================================
+    // =========================================================================
+    // أدوات الأداء: Debounce / Throttle / منع الطلبات المكررة / Timeout / تحرير الذاكرة
+    // =========================================================================
+    function debounce(fn, wait = 180) {
+      let t = null;
+      return (...args) => {
+        if (t) clearTimeout(t);
+        t = setTimeout(() => { t = null; fn(...args); }, wait);
+      };
+    }
+    function throttle(fn, wait = 180) {
+      let last = 0, t = null;
+      return (...args) => {
+        const now = Date.now();
+        if (now - last >= wait) { last = now; fn(...args); }
+        else {
+          if (t) clearTimeout(t);
+          t = setTimeout(() => { last = Date.now(); t = null; fn(...args); }, wait - (now - last));
+        }
+      };
+    }
+    const INFLIGHT_REQ = new Map();
+    function dedup(key, factory) {
+      if (INFLIGHT_REQ.has(key)) return INFLIGHT_REQ.get(key);
+      const p = Promise.resolve().then(factory).finally(() => { INFLIGHT_REQ.delete(key); });
+      INFLIGHT_REQ.set(key, p);
+      return p;
+    }
+    function withTimeout(promise, ms = 16000, msg = "الاتصال بطيء حاليًا، يرجى المحاولة مجددًا.") {
+      let timer = null;
+      const to = new Promise((_, rej) => { timer = setTimeout(() => rej(new Error(msg)), ms); });
+      return Promise.race([promise, to]).finally(() => { if (timer) clearTimeout(timer); });
+    }
+    const TRACKED_BLOB_URLS = new Set();
+    function trackBlobUrl(url) {
+      if (url && typeof url === "string" && url.startsWith("blob:")) TRACKED_BLOB_URLS.add(url);
+      return url;
+    }
+    function revokeTrackedBlobUrls() {
+      TRACKED_BLOB_URLS.forEach((u) => { try { URL.revokeObjectURL(u); } catch (_) {} });
+      TRACKED_BLOB_URLS.clear();
+    }
+    let _webpSupported = null;
+    function supportsWebpEncode() {
+      if (_webpSupported !== null) return _webpSupported;
+      try {
+        const c = document.createElement("canvas");
+        c.width = 2; c.height = 2;
+        _webpSupported = c.toDataURL("image/webp").startsWith("data:image/webp");
+      } catch (_) { _webpSupported = false; }
+      return _webpSupported;
+    }
+    document.addEventListener("visibilitychange", () => {
+      document.body.classList.toggle("perf-paused", document.hidden);
+    });
+
     const URL_CACHE = new Map();
     const CACHE_TTL_MS = 90000;
     const CACHE = {
@@ -1784,7 +1876,7 @@
       superOv: { schools: [], members: [], alertsCount: 0, has2FA: false, loadedAt: 0 },
     };
 
-    function clearAppCaches() { URL_CACHE.clear(); STATE.aiMessages = []; STATE.aiLoadedUserId = null; STATE.aiGeneratedMcqs = []; STATE.aiQuota = { remaining: null, limit: null }; Object.values(CACHE).forEach((c) => { c.loadedAt = 0; if ("schoolId" in c) c.schoolId = null; }); }
+    function clearAppCaches() { URL_CACHE.clear(); revokeTrackedBlobUrls(); STATE.aiMessages = []; STATE.aiLoadedUserId = null; STATE.aiGeneratedMcqs = []; STATE.aiQuota = { remaining: null, limit: null }; Object.values(CACHE).forEach((c) => { c.loadedAt = 0; if ("schoolId" in c) c.schoolId = null; }); }
     function invalidateSchoolCaches() { Object.keys(CACHE).forEach((k) => { CACHE[k].loadedAt = 0; }); }
 
     async function getSignedUrlCached(path) {
@@ -1792,9 +1884,35 @@
       if (path.startsWith("http://") || path.startsWith("https://")) return path;
       const hit = URL_CACHE.get(path);
       if (hit && hit.exp > Date.now()) return hit.url;
-      const { data } = await sb.storage.from("applix-files").createSignedUrl(path, 3600);
-      if (data?.signedUrl) { URL_CACHE.set(path, { url: data.signedUrl, exp: Date.now() + 50 * 60 * 1000 }); return data.signedUrl; }
-      return null;
+      return dedup(`sign:${path}`, async () => {
+        const { data } = await sb.storage.from("applix-files").createSignedUrl(path, 3600);
+        if (data?.signedUrl) {
+          URL_CACHE.set(path, { url: data.signedUrl, exp: Date.now() + 50 * 60 * 1000 });
+          return data.signedUrl;
+        }
+        return null;
+      });
+    }
+
+    async function batchSignPaths(paths) {
+      const unique = [...new Set(paths.filter((p) => p && !p.startsWith("http://") && !p.startsWith("https://") && !(URL_CACHE.get(p)?.exp > Date.now())))];
+      if (!unique.length) return;
+      try {
+        if (typeof sb.storage.from("applix-files").createSignedUrls === "function") {
+          for (let i = 0; i < unique.length; i += 40) {
+            const chunk = unique.slice(i, i + 40);
+            const { data } = await sb.storage.from("applix-files").createSignedUrls(chunk, 3600);
+            if (Array.isArray(data)) {
+              const exp = Date.now() + 50 * 60 * 1000;
+              data.forEach((row) => {
+                if (row?.path && row?.signedUrl) URL_CACHE.set(row.path, { url: row.signedUrl, exp });
+              });
+            }
+          }
+          return;
+        }
+      } catch (_) {}
+      await Promise.all(unique.slice(0, 12).map((p) => getSignedUrlCached(p)));
     }
 
     async function resolveSchoolLogoUrl(logoPath) {
@@ -1815,13 +1933,59 @@
       return pub?.publicUrl || "";
     }
 
-    async function hydrateSignedImages() {
-      const imgs = Array.from(document.querySelectorAll("img[data-cover-path]"));
-      await Promise.all(imgs.map(async (img) => {
+    let _imgObserver = null;
+    async function hydrateImgElements(imgEls) {
+      if (!imgEls.length) return;
+      const storagePaths = [];
+      imgEls.forEach((img) => {
         const p = img.getAttribute("data-cover-path");
+        if (!p) return;
+        const isLogo = img.hasAttribute("data-school-logo");
+        if (!isLogo || p.startsWith("school-logos/")) storagePaths.push(p);
+      });
+      if (storagePaths.length) await batchSignPaths(storagePaths);
+      await Promise.all(imgEls.map(async (img) => {
+        if (!img.isConnected) return;
+        const p = img.getAttribute("data-cover-path");
+        if (!p) return;
+        img.loading = "lazy";
+        img.decoding = "async";
         const url = img.hasAttribute("data-school-logo") ? await resolveSchoolLogoUrl(p) : await getSignedUrlCached(p);
         if (url) { img.src = url; img.hidden = false; }
       }));
+    }
+
+    async function hydrateSignedImages() {
+      const imgs = Array.from(document.querySelectorAll("img[data-cover-path]")).filter((img) => !img.dataset.hydrated);
+      if (!imgs.length) return;
+      if (typeof IntersectionObserver !== "function" || imgs.length <= 6) {
+        imgs.forEach((im) => { im.dataset.hydrated = "1"; });
+        return hydrateImgElements(imgs);
+      }
+      if (_imgObserver) { try { _imgObserver.disconnect(); } catch (_) {} }
+      let pending = [];
+      let flushTimer = null;
+      const flush = () => {
+        const batch = pending.splice(0, pending.length);
+        if (batch.length) hydrateImgElements(batch);
+      };
+      _imgObserver = new IntersectionObserver((entries) => {
+        entries.forEach((ent) => {
+          if (ent.isIntersecting) {
+            const el = ent.target;
+            _imgObserver.unobserve(el);
+            if (!el.dataset.hydrated) {
+              el.dataset.hydrated = "1";
+              pending.push(el);
+            }
+          }
+        });
+        if (pending.length) {
+          if (flushTimer) clearTimeout(flushTimer);
+          flushTimer = setTimeout(flush, 35);
+        }
+      }, { rootMargin: "260px 0px" });
+      imgs.forEach((img) => _imgObserver.observe(img));
     }
 
     const isSuperAdminRoute = () => Boolean(window.APPLIX_SUPER_PORTAL) || window.location.pathname.toLowerCase().endsWith("/super.html") || (window.location.hash || "").toLowerCase().includes("super-admin") || new URLSearchParams(window.location.search).get("portal") === "super";
@@ -2088,13 +2252,13 @@
 
         // 1) Images
         if (kind === "image") {
-          stage.innerHTML = `<img src="${esc(url)}" class="preview-media" alt="${esc(safeName)}" />`;
+          stage.innerHTML = `<img loading="lazy" decoding="async" src="${esc(url)}" class="preview-media" alt="${esc(safeName)}" />`;
           return;
         }
 
         // 2) Videos
         if (kind === "video") {
-          stage.innerHTML = `<video src="${esc(url)}" class="preview-media" controls playsinline autoplay style="width:min(100%,900px);"></video>`;
+          stage.innerHTML = `<video src="${esc(url)}" class="preview-media" controls playsinline preload="metadata" style="width:min(100%,900px);"></video>`;
           return;
         }
 
@@ -2257,15 +2421,45 @@
       return data;
     }
 
-    async function probeAndLoadSchools() {
-      const t0 = performance.now();
-      let res = await sb.from("schools").select("id, slug, name_ar, name_en, status, logo_path, logo_shape, created_at").order("created_at");
-      if (res.error && String(res.error.message || "").includes("logo_shape")) {
-        res = await sb.from("schools").select("id, slug, name_ar, name_en, status, logo_path, created_at").order("created_at");
+    async function probeHealthLight() {
+      return dedup("probe_health_light", async () => {
+        const t0 = performance.now();
+        try {
+          const res = await withTimeout(
+            sb.from("schools").select("id", { count: "exact", head: true }).eq("status", "active"),
+            10000,
+            "تعذر الاتصال بقاعدة البيانات"
+          );
+          STATE.dbStatus = res.error
+            ? { state: "error", latencyMs: Math.round(performance.now() - t0), error: res.error.message }
+            : { state: "connected", latencyMs: Math.round(performance.now() - t0), error: null };
+          if (!res.error && typeof res.count === "number") STATE.activeSchoolsCount = res.count;
+        } catch (err) {
+          STATE.dbStatus = { state: "error", latencyMs: Math.round(performance.now() - t0), error: err?.message || "Network error" };
+        }
+        updateCloudPill();
+      });
+    }
+
+    async function probeAndLoadSchools(force = false) {
+      if (!force && STATE.schools.length && STATE.schoolsLoadedAt && Date.now() - STATE.schoolsLoadedAt <= CACHE_TTL_MS) {
+        updateCloudPill();
+        return;
       }
-      STATE.dbStatus = res.error ? { state: "error", latencyMs: Math.round(performance.now() - t0), error: res.error.message } : { state: "connected", latencyMs: Math.round(performance.now() - t0), error: null };
-      if (!res.error) STATE.schools = (res.data || []).map((s) => ({ ...s, logo_shape: s.logo_shape || "circle" }));
-      updateCloudPill();
+      return dedup("probe_load_schools", async () => {
+        const t0 = performance.now();
+        let res = await sb.from("schools").select("id, slug, name_ar, name_en, status, logo_path, logo_shape, created_at").order("created_at").limit(300);
+        if (res.error && String(res.error.message || "").includes("logo_shape")) {
+          res = await sb.from("schools").select("id, slug, name_ar, name_en, status, logo_path, created_at").order("created_at").limit(300);
+        }
+        STATE.dbStatus = res.error ? { state: "error", latencyMs: Math.round(performance.now() - t0), error: res.error.message } : { state: "connected", latencyMs: Math.round(performance.now() - t0), error: null };
+        if (!res.error) {
+          STATE.schools = (res.data || []).map((s) => ({ ...s, logo_shape: s.logo_shape || "circle" }));
+          STATE.activeSchoolsCount = STATE.schools.filter((s) => s.status === "active").length;
+          STATE.schoolsLoadedAt = Date.now();
+        }
+        updateCloudPill();
+      });
     }
 
     async function loadAuthenticatedContext() {
@@ -2372,8 +2566,10 @@
       $("drawerUserHint").textContent = STATE.userRecord ? `${STATE.profileRecord?.full_name_ar || ""} (${STATE.userRecord.platform_code})` : "زائر";
       const showBottom = !STATE.activeStudentAttempt && (["super_admin", "school_admin", "teacher_portal", "student_portal"].includes(STATE.route) || (STATE.route === "assistant_portal" && getAssistantTabs().length > 0));
       $("bottomNav").hidden = !showBottom;
-      renderDrawerNav();
-      if (showBottom) renderBottomNav();
+      const dKey = `${STATE.route}|${STATE.section}|${STATE.schoolTab}|${STATE.assistantTab}|${STATE.teacherTab}|${STATE.studentTab}|${STATE.userRecord?.id || ""}|${STATE.assistantPermissions.size}`;
+      if (STATE._lastDrawerKey !== dKey) { STATE._lastDrawerKey = dKey; renderDrawerNav(); }
+      const bKey = `${showBottom}|${STATE.route}|${STATE.section}|${STATE.schoolTab}|${STATE.assistantTab}|${STATE.teacherTab}|${STATE.studentTab}|${STATE.assistantPermissions.size}`;
+      if (showBottom && STATE._lastBottomKey !== bKey) { STATE._lastBottomKey = bKey; renderBottomNav(); }
     }
 
     function renderDrawerNav() {
@@ -2773,7 +2969,7 @@
     }
 
         function renderLanding() {
-      const schoolsCount = STATE.schools.filter((s) => s.status === "active").length || 1;
+      const schoolsCount = STATE.activeSchoolsCount || STATE.schools.filter((s) => s.status === "active").length || 1;
       $("mainView").innerHTML = `
         <section class="landing-hero-v2 reveal-up">
           <div class="landing-badge-row">
@@ -2927,7 +3123,7 @@
     // =========================================================================
     // 1B. صفحة «حسابي» الموحّدة لجميع الأدوار (طالب / مدرس / مساعد / مدير / سوبر أدمن)
     // =========================================================================
-    function compressImageToBlob(file, maxSize = 512) {
+    function compressImageToBlob(file, maxSize = 512, forceJpeg = false) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -2939,8 +3135,12 @@
             else if (h >= w && h > maxSize) { w = Math.round((w * maxSize) / h); h = maxSize; }
             canvas.width = w; canvas.height = h;
             canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-            const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
-            canvas.toBlob((blob) => resolve({ blob, dataUrl }), "image/jpeg", 0.85);
+            const useWebp = !forceJpeg && supportsWebpEncode();
+            const mime = useWebp ? "image/webp" : "image/jpeg";
+            const ext = useWebp ? "webp" : "jpg";
+            const quality = useWebp ? 0.82 : 0.84;
+            const dataUrl = canvas.toDataURL(mime, quality);
+            canvas.toBlob((blob) => resolve({ blob, dataUrl, mime, ext }), mime, quality);
           };
           img.onerror = reject;
           img.src = e.target.result;
@@ -2968,7 +3168,7 @@
             <span class="chip chip-teal" style="width:fit-content;">البيانات الشخصية والصورة</span>
             <h2 style="margin:0;font-size:1.2rem;font-weight:900;">تحديث صورتك واسمك</h2>
             <div class="profile-avatar-box">
-              <img id="profAvImg" class="profile-avatar-preview" src="${esc(avUrl)}" alt="الصورة الشخصية" ${avUrl ? "" : "hidden"} />
+              <img decoding="async" id="profAvImg" class="profile-avatar-preview" src="${esc(avUrl)}" alt="الصورة الشخصية" ${avUrl ? "" : "hidden"} />
               <div id="profAvFb" class="profile-avatar-preview" style="display:${avUrl ? "none" : "grid"};place-items:center;background:linear-gradient(135deg,#18d2bd,#2563eb);color:#061121;font-size:2.4rem;font-weight:900;">${esc(initChar)}</div>
               <label class="btn btn-outline btn-sm" for="profAvFile" style="cursor:pointer;">${ICO.camera} اختيار صورة شخصية جديدة<input type="file" id="profAvFile" accept="image/*" hidden /></label>
               <small class="text-xs muted">يتم ضغط الصورة تلقائيًا لرفع سريع على الموبايل</small>
@@ -3024,9 +3224,9 @@
           let avatarPath = p.avatar_path || null;
 
           if (STATE.pendingAvatarFile) {
-            const { blob } = await compressImageToBlob(STATE.pendingAvatarFile, 512);
-            const path = `${uid}/avatar-${Date.now()}.jpg`;
-            const { error: upErr } = await sb.storage.from(AVATAR_BUCKET).upload(path, blob, { upsert: true, contentType: "image/jpeg" });
+            const { blob, mime, ext } = await compressImageToBlob(STATE.pendingAvatarFile, 512);
+            const path = `${uid}/avatar-${Date.now()}.${ext}`;
+            const { error: upErr } = await sb.storage.from(AVATAR_BUCKET).upload(path, blob, { upsert: true, contentType: mime });
             if (upErr) throw upErr;
             avatarPath = path;
           }
@@ -3520,7 +3720,7 @@
       // 1) Images -> Compress to max 1280px JPEG for crisp fast vision analysis
       if (mime.startsWith("image/") || ["png", "jpg", "jpeg", "webp"].includes(ext)) {
         if (onProgress) onProgress(90, "جارٍ ضغط الصورة وتجهيزها...");
-        const { dataUrl } = await compressImageToBlob(file, 1280);
+        const { dataUrl } = await compressImageToBlob(file, 1280, true);
         return {
           name, size: file.size, kind: "image", mime_type: "image/jpeg",
           previewUrl: dataUrl, base64: dataUrl.split(",")[1] || "", extracted_text: null,
@@ -3618,7 +3818,7 @@
 
       const lower = String(mimeType || "").toLowerCase();
       if (/audio\/(wav|mpeg|mp3|ogg|mp4|webm|aac)/i.test(lower)) {
-        return URL.createObjectURL(new Blob([bytes], { type: mimeType.split(";")[0] || "audio/mpeg" }));
+        return trackBlobUrl(URL.createObjectURL(new Blob([bytes], { type: mimeType.split(";")[0] || "audio/mpeg" })));
       }
 
       const rateMatch = lower.match(/rate=(\d+)/);
@@ -3644,7 +3844,7 @@
       writeStr(36, "data");
       dv.setUint32(40, bytes.byteLength, true);
 
-      return URL.createObjectURL(new Blob([header, bytes], { type: "audio/wav" }));
+      return trackBlobUrl(URL.createObjectURL(new Blob([header, bytes], { type: "audio/wav" })));
     }
 
     function renderPodcastCardHtml(msg, msgIdx) {
@@ -4163,7 +4363,7 @@
             </div>`;
           }
           const attHtml = m.attPreview
-            ? `<img class="ai-att-thumb" src="${esc(m.attPreview)}" alt="صورة مرفقة" />`
+            ? `<img loading="lazy" decoding="async" class="ai-att-thumb" src="${esc(m.attPreview)}" alt="صورة مرفقة" />`
             : m.attName
             ? `<div class="ai-att-badge">${ICO.file} <span>${esc(m.attName)}</span></div>`
             : "";
@@ -4240,7 +4440,7 @@
           parts.push(`<div class="ai-pending-file">
             <div class="ai-pending-row">
               <div class="row" style="min-width:0;gap:9px;">
-                ${pf.previewUrl ? `<img src="${esc(pf.previewUrl)}" alt="معاينة" />` : `<div class="ai-bot-av" style="width:36px;height:36px;">${ICO.file}</div>`}
+                ${pf.previewUrl ? `<img loading="lazy" decoding="async" src="${esc(pf.previewUrl)}" alt="معاينة" />` : `<div class="ai-bot-av" style="width:36px;height:36px;">${ICO.file}</div>`}
                 <div style="min-width:0;">
                   <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:58vw;">${esc(pf.name)}</div>
                   <div class="text-xs muted">${esc(formatBytes(pf.size))} · ${pf.kind === "pdf_page" ? "صورة صفحة واضحة بالرؤية الذكية" : "جاهز للسؤال عنه"}</div>
@@ -4537,6 +4737,7 @@
         if (!STATE.aiMessages.length && !STATE.aiPendingFile && !STATE.aiLoadedPdf) return;
         if (!confirm("بدء محادثة جديدة ومسح السجل الحالي؟")) return;
         stopAllStudioMedia();
+        revokeTrackedBlobUrls();
         STATE.aiMessages = [];
         STATE.aiPendingFile = null;
         STATE.aiLoadedPdf = null;
@@ -4709,26 +4910,32 @@
     async function loadCurriculum(schoolId) {
       const c = CACHE.curriculum;
       if (c.schoolId === schoolId && Date.now() - c.loadedAt <= CACHE_TTL_MS) return c;
-      const [gR, spR, suR, uR, lR] = await Promise.all([
-        sb.from("grades").select("id, name_ar, sort_order").eq("school_id", schoolId).order("sort_order").order("created_at"),
-        sb.from("specializations").select("id, grade_id, name_ar").eq("school_id", schoolId).order("created_at"),
-        sb.from("subjects").select("id, grade_id, specialization_id, name_ar, sort_order").eq("school_id", schoolId).order("sort_order").order("created_at"),
-        sb.from("units").select("id, subject_id, title, sort_order").eq("school_id", schoolId).order("sort_order").order("created_at"),
-        sb.from("lessons").select("id, grade_id, subject_id, unit_id, title, category, description, file_path, file_name, file_type, cover_path, is_featured, downloads_count, created_by").eq("school_id", schoolId).order("created_at", { ascending: false }),
-      ]);
-      return Object.assign(c, { schoolId, grades: gR.data || [], specs: spR.data || [], subjects: suR.data || [], units: uR.data || [], lessons: lR.data || [], loadedAt: Date.now() });
+      return dedup(`cur:${schoolId}`, async () => {
+        const [gR, spR, suR, uR, lR] = await Promise.all([
+          sb.from("grades").select("id, name_ar, sort_order").eq("school_id", schoolId).order("sort_order").order("created_at").limit(60),
+          sb.from("specializations").select("id, grade_id, name_ar").eq("school_id", schoolId).order("created_at").limit(120),
+          sb.from("subjects").select("id, grade_id, specialization_id, name_ar, sort_order").eq("school_id", schoolId).order("sort_order").order("created_at").limit(300),
+          sb.from("units").select("id, subject_id, title, sort_order").eq("school_id", schoolId).order("sort_order").order("created_at").limit(500),
+          sb.from("lessons").select("id, grade_id, subject_id, unit_id, title, category, description, file_path, file_name, file_type, cover_path, is_featured, downloads_count, created_by").eq("school_id", schoolId).order("created_at", { ascending: false }).limit(400),
+        ]);
+        return Object.assign(c, { schoolId, grades: gR.data || [], specs: spR.data || [], subjects: suR.data || [], units: uR.data || [], lessons: lR.data || [], loadedAt: Date.now() });
+      });
     }
     async function loadLibrary(schoolId) {
       const c = CACHE.library;
       if (c.schoolId === schoolId && Date.now() - c.loadedAt <= CACHE_TTL_MS) return c;
-      const { data } = await sb.from("digital_library").select("id, title, description, grade_id, specialization_id, subject_id, tags, is_visible, downloads_count, created_at, file_id, file_metadata(id, object_key, original_filename, mime_type, size_bytes)").eq("school_id", schoolId).order("created_at", { ascending: false });
-      return Object.assign(c, { schoolId, items: data || [], loadedAt: Date.now() });
+      return dedup(`lib:${schoolId}`, async () => {
+        const { data } = await sb.from("digital_library").select("id, title, description, grade_id, specialization_id, subject_id, tags, is_visible, downloads_count, created_at, file_id, file_metadata(id, object_key, original_filename, mime_type, size_bytes)").eq("school_id", schoolId).order("created_at", { ascending: false }).limit(300);
+        return Object.assign(c, { schoolId, items: data || [], loadedAt: Date.now() });
+      });
     }
     async function loadTimetables(schoolId) {
       const c = CACHE.timetables;
       if (c.schoolId === schoolId && Date.now() - c.loadedAt <= CACHE_TTL_MS) return c;
-      const { data } = await sb.from("timetables").select("id, grade_id, specialization_id, subject_id, teacher_membership_id, day_of_week, start_time, end_time, room_label").eq("school_id", schoolId).order("start_time");
-      return Object.assign(c, { schoolId, list: data || [], loadedAt: Date.now() });
+      return dedup(`tt:${schoolId}`, async () => {
+        const { data } = await sb.from("timetables").select("id, grade_id, specialization_id, subject_id, teacher_membership_id, day_of_week, start_time, end_time, room_label").eq("school_id", schoolId).order("start_time").limit(350);
+        return Object.assign(c, { schoolId, list: data || [], loadedAt: Date.now() });
+      });
     }
 
     // =========================================================================
@@ -4926,7 +5133,7 @@
               const isImg = firstFm && fileTypeKey(firstFm.original_filename, firstFm.mime_type) === "image";
               const canDel = isAdmin || p.student_user_id === uid;
               return `<div class="file-card">
-                ${isImg ? `<img class="file-cover" data-cover-path="${esc(firstFm.object_key)}" hidden alt="صورة المشروع" />` : ""}
+                ${isImg ? `<img loading="lazy" decoding="async" class="file-cover" data-cover-path="${esc(firstFm.object_key)}" hidden alt="صورة المشروع" />` : ""}
                 <div class="file-card-body">
                   <div class="row-between">
                     <span class="chip chip-teal">بواسطة: ${esc(st?.users?.profiles?.full_name_ar || "طالب")}</span>
@@ -5053,7 +5260,7 @@
 
       // 1) Image
       if (mime.startsWith("image/") || ["png", "jpg", "jpeg", "webp"].includes(ext)) {
-        const { dataUrl } = await compressImageToBlob(file, 1400);
+        const { dataUrl } = await compressImageToBlob(file, 1400, true);
         return [{ name, mime_type: "image/jpeg", base64: dataUrl.split(",")[1] || "" }];
       }
 
@@ -5644,7 +5851,7 @@
             <td class="mono"><span class="code-chip">${esc(r.platform_code || "—")}</span></td>
             <td>
               <div class="row" style="gap:8px;">
-                ${avUrl ? `<img src="${esc(avUrl)}" class="stu-av-mini" alt="" />` : `<span class="stu-av-mini">${esc(initCh)}</span>`}
+                ${avUrl ? `<img loading="lazy" decoding="async" src="${esc(avUrl)}" class="stu-av-mini" alt="" />` : `<span class="stu-av-mini">${esc(initCh)}</span>`}
                 <div>
                   <strong>${esc(r.full_name_ar || "طالب")}</strong>
                   ${r.full_name_en ? `<div class="text-xs muted en-font">${esc(r.full_name_en)}</div>` : ""}
@@ -5693,7 +5900,7 @@
         </section>`;
 
       $("bkR").addEventListener("click", () => { STATE.activeExamResultsId = null; render(); });
-      if ($("exResQ")) $("exResQ").addEventListener("input", (e) => { STATE.examResultsSearch = e.target.value; $("exResTbody").innerHTML = renderRowsHtml(); });
+      if ($("exResQ")) $("exResQ").addEventListener("input", debounce((e) => { STATE.examResultsSearch = e.target.value; $("exResTbody").innerHTML = renderRowsHtml(); }, 180));
       if ($("exResFlt")) $("exResFlt").addEventListener("change", (e) => { STATE.examResultsFilter = e.target.value; $("exResTbody").innerHTML = renderRowsHtml(); });
       if ($("expExamXls")) $("expExamXls").addEventListener("click", async () => {
         try {
@@ -5803,7 +6010,7 @@
               <td class="mono"><span class="code-chip">${esc(r.platform_code || "—")}</span></td>
               <td>
                 <div class="row" style="gap:8px;">
-                  ${avUrl ? `<img src="${esc(avUrl)}" class="stu-av-mini" alt="" />` : `<span class="stu-av-mini">${esc(initCh)}</span>`}
+                  ${avUrl ? `<img loading="lazy" decoding="async" src="${esc(avUrl)}" class="stu-av-mini" alt="" />` : `<span class="stu-av-mini">${esc(initCh)}</span>`}
                   <div>
                     <strong>${esc(r.full_name_ar || "طالب")}</strong>
                     ${r.full_name_en ? `<div class="text-xs muted en-font">${esc(r.full_name_en)}</div>` : ""}
@@ -5897,7 +6104,7 @@
         if ($("allGradesStats")) $("allGradesStats").innerHTML = g.statsHtml;
         if ($("allGrTbody")) $("allGrTbody").innerHTML = g.rowsHtml;
       };
-      if ($("allGrQ")) $("allGrQ").addEventListener("input", (e) => { STATE.examResultsSearch = e.target.value; refreshAllGradesUi(); });
+      if ($("allGrQ")) $("allGrQ").addEventListener("input", debounce((e) => { STATE.examResultsSearch = e.target.value; refreshAllGradesUi(); }, 180));
       if ($("allGrExSel")) $("allGrExSel").addEventListener("change", (e) => { STATE.examGradesFilterExam = e.target.value; refreshAllGradesUi(); });
       if ($("expAllGradesXls")) $("expAllGradesXls").addEventListener("click", async () => {
         try {
@@ -6318,17 +6525,34 @@
       if (STATE.section === "status") return renderSuperStatus();
       const ov = CACHE.superOv;
       if (Date.now() - ov.loadedAt > CACHE_TTL_MS) {
-        $("mainView").innerHTML = `<div class="notice">جارٍ التحميل...</div>`;
-        const [sR, mR, aR, fR] = await Promise.all([sb.from("schools").select("id, status"), sb.from("school_memberships").select("role").eq("membership_status", "active"), sb.from("security_alerts").select("id", { count: "exact", head: true }), sb.auth.mfa.listFactors()]);
-        Object.assign(ov, { schools: sR.data || [], members: mR.data || [], alertsCount: aR.count || 0, has2FA: (fR.data?.totp || []).some((f) => f.status === "verified"), loadedAt: Date.now() });
+        $("mainView").innerHTML = skeletonHtml(3, false);
+        const [sAllR, sActR, stuR, tchR, admR, aR, fR] = await Promise.all([
+          sb.from("schools").select("id", { count: "exact", head: true }),
+          sb.from("schools").select("id", { count: "exact", head: true }).eq("status", "active"),
+          sb.from("school_memberships").select("id", { count: "exact", head: true }).eq("membership_status", "active").eq("role", "student"),
+          sb.from("school_memberships").select("id", { count: "exact", head: true }).eq("membership_status", "active").eq("role", "teacher"),
+          sb.from("school_memberships").select("id", { count: "exact", head: true }).eq("membership_status", "active").in("role", ["school_admin", "assistant_admin"]),
+          sb.from("security_alerts").select("id", { count: "exact", head: true }),
+          sb.auth.mfa.listFactors(),
+        ]);
+        Object.assign(ov, {
+          schoolsTotal: sAllR.count || 0,
+          schoolsActive: sActR.count || 0,
+          studentsCount: stuR.count || 0,
+          teachersCount: tchR.count || 0,
+          adminsCount: admR.count || 0,
+          alertsCount: aR.count || 0,
+          has2FA: (fR.data?.totp || []).some((f) => f.status === "verified"),
+          loadedAt: Date.now(),
+        });
       }
       $("mainView").innerHTML = `
         <div class="section-head"><div><h1 style="margin:0;font-size:1.35rem;">لوحة السوبر أدمن — APPLIX</h1><div class="text-xs muted">${esc(STATE.profileRecord?.full_name_ar || "")} · <span class="mono">${esc(STATE.userRecord.platform_code)}</span></div></div><span class="chip ${ov.has2FA ? "chip-ok" : "chip-warn"}">${ov.has2FA ? "2FA مفعّلة" : "2FA غير مفعّلة"}</span></div>
         <div class="stats-grid" style="margin-bottom:16px;">
-          <div class="stat-card"><div><div class="stat-val" style="color:var(--accent-teal);">${ov.schools.length}</div><div class="stat-lbl">المدارس</div></div><span class="chip chip-ok">${ov.schools.filter((s) => s.status === "active").length} نشطة</span></div>
-          <div class="stat-card"><div><div class="stat-val">${ov.members.filter((m) => m.role === "student").length}</div><div class="stat-lbl">الطلاب</div></div></div>
-          <div class="stat-card"><div><div class="stat-val">${ov.members.filter((m) => m.role === "teacher").length}</div><div class="stat-lbl">المدرسون</div></div></div>
-          <div class="stat-card"><div><div class="stat-val">${ov.members.filter((m) => m.role === "school_admin" || m.role === "assistant_admin").length}</div><div class="stat-lbl">الإدارة</div></div></div>
+          <div class="stat-card"><div><div class="stat-val" style="color:var(--accent-teal);">${ov.schoolsTotal ?? 0}</div><div class="stat-lbl">المدارس</div></div><span class="chip chip-ok">${ov.schoolsActive ?? 0} نشطة</span></div>
+          <div class="stat-card"><div><div class="stat-val">${ov.studentsCount ?? 0}</div><div class="stat-lbl">الطلاب</div></div></div>
+          <div class="stat-card"><div><div class="stat-val">${ov.teachersCount ?? 0}</div><div class="stat-lbl">المدرسون</div></div></div>
+          <div class="stat-card"><div><div class="stat-val">${ov.adminsCount ?? 0}</div><div class="stat-lbl">الإدارة</div></div></div>
         </div>
         <div class="grid-2"><section class="card stack"><strong>إدارة المدارس والمديرين</strong><button type="button" class="btn btn-primary btn-sm" id="oSch">فتح إدارة المدارس</button></section><section class="card stack"><strong>الإعلانات والسجل (${ov.alertsCount})</strong><div class="row"><button type="button" class="btn btn-outline btn-sm" style="flex:1;" id="oNw">إعلانات عامة</button><button type="button" class="btn btn-outline btn-sm" style="flex:1;" id="oDb">السجل والحسابات</button></div></section></div>`;
       $("oSch").addEventListener("click", () => { STATE.section = "schools"; render(); });
@@ -6374,7 +6598,7 @@
               <div class="rings-stage compact">
                 <div class="ring-outer"></div><div class="ring-mid"></div><div class="ring-dots"></div>
                 <div class="school-logo-frame ${selShape === "square" ? "shape-square" : "shape-circle"}" id="lmPrevFrame">
-                  <img id="lmPrevImg" src="${esc(selLogoUrl)}" alt="معاينة الشعار" ${selLogoUrl ? "" : "hidden"} />
+                  <img decoding="async" id="lmPrevImg" src="${esc(selLogoUrl)}" alt="معاينة الشعار" ${selLogoUrl ? "" : "hidden"} />
                   <div class="school-logo-placeholder" id="lmPrevPh" ${selLogoUrl ? "hidden" : ""}>${ICO.emblem}<span>شعار المدرسة</span></div>
                 </div>
               </div>
@@ -6383,12 +6607,22 @@
           </div>
         </section>` : ""}
 
-        <section class="card stack" style="margin-bottom:14px;">${STATE.schools.map((s) => `<div class="notice stack" style="background:var(--bg-elevated);border-color:var(--border-subtle);"><div class="row-between"><div class="row">${s.logo_path ? `<img class="school-logo-thumb" data-school-logo="1" data-cover-path="${esc(s.logo_path)}" style="object-fit:${s.logo_shape === "square" ? "contain;padding:3px" : "cover"};" hidden alt="شعار" />` : `<div class="school-logo-thumb" style="display:grid;place-items:center;font-weight:900;color:var(--accent-teal);">${esc(s.slug.slice(0, 2).toUpperCase())}</div>`}<div><strong>${esc(s.name_ar)}</strong><div class="text-xs muted mono">${esc(s.slug)} · ${s.logo_shape === "square" ? "مربع" : "دائري"}</div></div></div><span class="chip ${s.status === "active" ? "chip-ok" : "chip-danger"}">${s.status === "active" ? "نشطة" : "موقوفة"}</span></div><div class="row" style="flex-wrap:wrap;gap:6px;"><button type="button" class="btn btn-primary btn-sm" data-ms="${esc(s.id)}">إدارة المدرسة</button><button type="button" class="btn btn-outline btn-sm" data-ts="${esc(s.id)}" data-nx="${s.status === "active" ? "suspended" : "active"}">${s.status === "active" ? "إيقاف" : "تفعيل"}</button><button type="button" class="btn btn-outline btn-sm" data-es="${esc(s.id)}">تعديل الاسم</button></div></div>`).join("")}</section>
+        <section class="card stack" style="margin-bottom:14px;">
+          <div class="row-between">
+            <strong>المدارس المسجّلة (${STATE.schools.length})</strong>
+            <input id="supSchQ" class="input" type="search" style="max-width:260px;min-height:38px;" value="${esc(STATE.superSchoolsSearch)}" placeholder="بحث باسم المدرسة أو الـ slug..." />
+          </div>
+          <div id="supSchList" class="stack">
+            ${STATE.schools.filter((s) => !STATE.superSchoolsSearch.trim() || `${s.name_ar} ${s.name_en || ""} ${s.slug}`.toLowerCase().includes(STATE.superSchoolsSearch.trim().toLowerCase())).slice(0, 25).map((s) => `<div class="notice stack" style="background:var(--bg-elevated);border-color:var(--border-subtle);"><div class="row-between"><div class="row">${s.logo_path ? `<img loading="lazy" decoding="async" class="school-logo-thumb" data-school-logo="1" data-cover-path="${esc(s.logo_path)}" style="object-fit:${s.logo_shape === "square" ? "contain;padding:3px" : "cover"};" hidden alt="شعار" />` : `<div class="school-logo-thumb" style="display:grid;place-items:center;font-weight:900;color:var(--accent-teal);">${esc(s.slug.slice(0, 2).toUpperCase())}</div>`}<div><strong>${esc(s.name_ar)}</strong><div class="text-xs muted mono">${esc(s.slug)} · ${s.logo_shape === "square" ? "مربع" : "دائري"}</div></div></div><span class="chip ${s.status === "active" ? "chip-ok" : "chip-danger"}">${s.status === "active" ? "نشطة" : "موقوفة"}</span></div><div class="row" style="flex-wrap:wrap;gap:6px;"><button type="button" class="btn btn-primary btn-sm" data-ms="${esc(s.id)}">إدارة المدرسة</button><button type="button" class="btn btn-outline btn-sm" data-ts="${esc(s.id)}" data-nx="${s.status === "active" ? "suspended" : "active"}">${s.status === "active" ? "إيقاف" : "تفعيل"}</button><button type="button" class="btn btn-outline btn-sm" data-es="${esc(s.id)}">تعديل الاسم</button></div></div>`).join("") || `<div class="text-xs muted">لا توجد مدارس مطابقة.</div>`}
+          </div>
+          ${STATE.schools.length > 25 ? `<div class="text-xs muted" style="text-align:center;">يتم عرض أول 25 مدرسة — استخدم البحث للوصول السريع لأي مدرسة.</div>` : ""}
+        </section>
         <section class="card stack" style="margin-bottom:14px;border-color:var(--accent-teal-border);"><strong>إضافة مدير مدرسة</strong><form id="cAdmF" class="grid-2"><select id="aSch" class="input" required>${STATE.schools.map((s) => `<option value="${esc(s.id)}">${esc(s.name_ar)}</option>`).join("")}</select><input id="aNm" class="input" required placeholder="اسم المدير" /><input id="aCd" class="input mono" required placeholder="ADM-01" />${passwordFieldHtml("aPs", "كلمة المرور (6+)", true, 6)}<div style="grid-column:1 / -1;" class="stack"><div id="aMsg" hidden></div><button type="submit" class="btn btn-primary" id="aBtn">إنشاء المدير</button></div></form>${admins.length ? `<div class="table-wrap"><table><thead><tr><th>ID</th><th>الاسم</th><th>المدرسة</th></tr></thead><tbody>${admins.map((a) => `<tr><td class="mono">${esc(a.users?.platform_code)}</td><td>${esc(a.users?.profiles?.full_name_ar)}</td><td>${esc(a.schools?.name_ar)}</td></tr>`).join("")}</tbody></table></div>` : ""}</section>
         <section class="card stack"><strong>إضافة مدرسة جديدة</strong><form id="addSchF" class="grid-3"><input id="nSl" class="input mono" required placeholder="school-2" pattern="[a-z0-9-]+" /><input id="nAr" class="input" required placeholder="الاسم بالعربية" /><input id="nEn" class="input" required placeholder="English Name" /><button type="submit" class="btn btn-teal btn-sm" style="grid-column:1 / -1;">إنشاء المدرسة</button></form></section>`;
 
       bindPasswordToggles(); hydrateSignedImages();
       $("openBulkFromSuper").addEventListener("click", () => { STATE.route = "bulk_accounts"; render(); });
+      if ($("supSchQ")) $("supSchQ").addEventListener("input", debounce((e) => { STATE.superSchoolsSearch = e.target.value; const pos = e.target.selectionStart || 0; renderSuperSchools().then(() => { const el = $("supSchQ"); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (_) {} } }); }, 200));
 
       if (selSch) {
         const updatePrev = (shape, url) => {
@@ -6461,17 +6695,66 @@
 
     async function renderSuperGlobalDb() {
       const c = CACHE.superDb;
+      const PAGE_SIZE = 50;
+      const loadPage = async (reset = false) => {
+        if (reset) { c.users = []; c.usersOffset = 0; c.hasMoreUsers = true; }
+        const from = c.usersOffset || 0, to = from + PAGE_SIZE - 1;
+        const { data } = await sb.from("users")
+          .select("id, platform_code, is_super_admin, profiles(full_name_ar), school_memberships(role, schools(name_ar))")
+          .order("created_at", { ascending: false })
+          .range(from, to);
+        const batch = data || [];
+        c.users = reset ? batch : [...(c.users || []), ...batch];
+        c.usersOffset = c.users.length;
+        c.hasMoreUsers = batch.length === PAGE_SIZE;
+      };
       if (Date.now() - c.loadedAt > CACHE_TTL_MS) {
-        $("mainView").innerHTML = `<div class="notice">جارٍ التحميل...</div>`;
-        const [uR, aR, alR] = await Promise.all([sb.from("users").select("id, platform_code, is_super_admin, profiles(full_name_ar), school_memberships(role, schools(name_ar))").order("created_at", { ascending: false }).limit(120), sb.from("audit_logs").select("action_type, actor_role, result, created_at").order("created_at", { ascending: false }).limit(40), sb.from("security_alerts").select("severity, event_type, created_at").order("created_at", { ascending: false }).limit(30)]);
-        Object.assign(c, { users: uR.data || [], audits: aR.data || [], alerts: alR.data || [], loadedAt: Date.now() });
+        $("mainView").innerHTML = skeletonHtml(3, false);
+        const [, aR, alR] = await Promise.all([
+          loadPage(true),
+          sb.from("audit_logs").select("action_type, actor_role, result, created_at").order("created_at", { ascending: false }).limit(40),
+          sb.from("security_alerts").select("severity, event_type, created_at").order("created_at", { ascending: false }).limit(30),
+        ]);
+        Object.assign(c, { audits: aR.data || [], alerts: alR.data || [], loadedAt: Date.now() });
       }
-      const rows = () => { const q = STATE.dbSearch.trim().toLowerCase(); return c.users.filter((u) => { const r = u.is_super_admin ? "super_admin" : (u.school_memberships?.[0]?.role || "none"); return (STATE.dbRoleFilter === "all" || r === STATE.dbRoleFilter) && (!q || `${u.platform_code} ${u.profiles?.full_name_ar || ""}`.toLowerCase().includes(q)); }).map((u) => { const m = u.school_memberships?.[0], rk = u.is_super_admin ? "super_admin" : (m?.role || ""); return `<tr><td class="mono">${esc(u.platform_code)}</td><td>${esc(u.profiles?.full_name_ar || "—")}</td><td><span class="chip chip-teal">${esc(ROLE_LABELS[rk] || rk)}</span></td><td>${esc(m?.schools?.name_ar || "المنصة")}</td></tr>`; }).join("") || `<tr><td colspan="4" class="muted">لا توجد نتائج</td></tr>`; };
-      $("mainView").innerHTML = `<div class="section-head"><h1 style="margin:0;font-size:1.3rem;">الحسابات وسجل الأمان</h1><button type="button" class="btn btn-outline btn-sm" id="refDb">تحديث</button></div><div class="row" style="margin-bottom:12px;"><button type="button" class="btn btn-sm ${STATE.dbSubTab === "accounts" ? "btn-primary" : "btn-outline"}" data-dbt="accounts">الحسابات</button><button type="button" class="btn btn-sm ${STATE.dbSubTab === "audit" ? "btn-primary" : "btn-outline"}" data-dbt="audit">Audit Log</button><button type="button" class="btn btn-sm ${STATE.dbSubTab === "alerts" ? "btn-primary" : "btn-outline"}" data-dbt="alerts">تنبيهات</button></div>${STATE.dbSubTab === "accounts" ? `<section class="card stack"><div class="grid-2"><input id="dbQ" class="input" type="search" value="${esc(STATE.dbSearch)}" placeholder="بحث..." /><select id="dbR" class="input"><option value="all">كل الأدوار</option>${Object.entries(ROLE_LABELS).map(([k, v]) => `<option value="${k}" ${STATE.dbRoleFilter === k ? "selected" : ""}>${v}</option>`).join("")}</select></div><div class="table-wrap"><table><thead><tr><th>ID</th><th>الاسم</th><th>الدور</th><th>المدرسة</th></tr></thead><tbody id="dbTb">${rows()}</tbody></table></div></section>` : STATE.dbSubTab === "audit" ? `<section class="card"><div class="table-wrap"><table><thead><tr><th>العملية</th><th>الدور</th><th>النتيجة</th><th>التاريخ</th></tr></thead><tbody>${c.audits.map((a) => `<tr><td class="mono">${esc(a.action_type)}</td><td>${esc(a.actor_role)}</td><td><span class="chip chip-ok">${esc(a.result)}</span></td><td class="text-xs muted">${new Date(a.created_at).toLocaleString("ar-EG")}</td></tr>`).join("")}</tbody></table></div></section>` : `<section class="card"><div class="table-wrap"><table><thead><tr><th>الخطورة</th><th>الحدث</th><th>التاريخ</th></tr></thead><tbody>${c.alerts.map((al) => `<tr><td><span class="chip chip-warn">${esc(al.severity)}</span></td><td class="mono">${esc(al.event_type)}</td><td class="text-xs muted">${new Date(al.created_at).toLocaleString("ar-EG")}</td></tr>`).join("")}</tbody></table></div></section>`}`;
+      const rows = () => {
+        const q = STATE.dbSearch.trim().toLowerCase();
+        return (c.users || []).filter((u) => {
+          const r = u.is_super_admin ? "super_admin" : (u.school_memberships?.[0]?.role || "none");
+          return (STATE.dbRoleFilter === "all" || r === STATE.dbRoleFilter) && (!q || `${u.platform_code} ${u.profiles?.full_name_ar || ""}`.toLowerCase().includes(q));
+        }).map((u) => {
+          const m = u.school_memberships?.[0], rk = u.is_super_admin ? "super_admin" : (m?.role || "");
+          return `<tr><td class="mono">${esc(u.platform_code)}</td><td>${esc(u.profiles?.full_name_ar || "—")}</td><td><span class="chip chip-teal">${esc(ROLE_LABELS[rk] || rk)}</span></td><td>${esc(m?.schools?.name_ar || "المنصة")}</td></tr>`;
+        }).join("") || `<tr><td colspan="4" class="muted">لا توجد نتائج</td></tr>`;
+      };
+      $("mainView").innerHTML = `
+        <div class="section-head"><h1 style="margin:0;font-size:1.3rem;">الحسابات وسجل الأمان</h1><button type="button" class="btn btn-outline btn-sm" id="refDb">تحديث</button></div>
+        <div class="row" style="margin-bottom:12px;">
+          <button type="button" class="btn btn-sm ${STATE.dbSubTab === "accounts" ? "btn-primary" : "btn-outline"}" data-dbt="accounts">الحسابات (${(c.users || []).length}${c.hasMoreUsers ? "+" : ""})</button>
+          <button type="button" class="btn btn-sm ${STATE.dbSubTab === "audit" ? "btn-primary" : "btn-outline"}" data-dbt="audit">Audit Log</button>
+          <button type="button" class="btn btn-sm ${STATE.dbSubTab === "alerts" ? "btn-primary" : "btn-outline"}" data-dbt="alerts">تنبيهات</button>
+        </div>
+        ${STATE.dbSubTab === "accounts" ? `
+          <section class="card stack">
+            <div class="grid-2">
+              <input id="dbQ" class="input" type="search" value="${esc(STATE.dbSearch)}" placeholder="بحث بالـ ID أو الاسم..." />
+              <select id="dbR" class="input"><option value="all">كل الأدوار</option>${Object.entries(ROLE_LABELS).map(([k, v]) => `<option value="${k}" ${STATE.dbRoleFilter === k ? "selected" : ""}>${v}</option>`).join("")}</select>
+            </div>
+            <div class="table-wrap"><table><thead><tr><th>ID</th><th>الاسم</th><th>الدور</th><th>المدرسة</th></tr></thead><tbody id="dbTb">${rows()}</tbody></table></div>
+            ${c.hasMoreUsers ? `<div class="load-more-wrap"><button type="button" class="btn btn-outline btn-sm" id="dbMoreBtn">تحميل 50 حساب إضافي</button></div>` : ""}
+          </section>`
+        : STATE.dbSubTab === "audit" ? `<section class="card"><div class="table-wrap"><table><thead><tr><th>العملية</th><th>الدور</th><th>النتيجة</th><th>التاريخ</th></tr></thead><tbody>${c.audits.map((a) => `<tr><td class="mono">${esc(a.action_type)}</td><td>${esc(a.actor_role)}</td><td><span class="chip chip-ok">${esc(a.result)}</span></td><td class="text-xs muted">${new Date(a.created_at).toLocaleString("ar-EG")}</td></tr>`).join("")}</tbody></table></div></section>`
+        : `<section class="card"><div class="table-wrap"><table><thead><tr><th>الخطورة</th><th>الحدث</th><th>التاريخ</th></tr></thead><tbody>${c.alerts.map((al) => `<tr><td><span class="chip chip-warn">${esc(al.severity)}</span></td><td class="mono">${esc(al.event_type)}</td><td class="text-xs muted">${new Date(al.created_at).toLocaleString("ar-EG")}</td></tr>`).join("")}</tbody></table></div></section>`}`;
+
       $("refDb").addEventListener("click", () => { c.loadedAt = 0; renderSuperGlobalDb(); });
       document.querySelectorAll("[data-dbt]").forEach((b) => b.addEventListener("click", () => { STATE.dbSubTab = b.getAttribute("data-dbt"); renderSuperGlobalDb(); }));
-      if ($("dbQ")) $("dbQ").addEventListener("input", (e) => { STATE.dbSearch = e.target.value; $("dbTb").innerHTML = rows(); });
+      if ($("dbQ")) $("dbQ").addEventListener("input", debounce((e) => { STATE.dbSearch = e.target.value; $("dbTb").innerHTML = rows(); }, 180));
       if ($("dbR")) $("dbR").addEventListener("change", (e) => { STATE.dbRoleFilter = e.target.value; $("dbTb").innerHTML = rows(); });
+      if ($("dbMoreBtn")) $("dbMoreBtn").addEventListener("click", async () => {
+        const b = $("dbMoreBtn"); b.disabled = true; b.textContent = "جارٍ التحميل...";
+        await loadPage(false);
+        renderSuperGlobalDb();
+      });
     }
 
     async function renderSuperStatus() {
@@ -6605,7 +6888,7 @@
                 return `<article class="sub-card">
                   <div class="row-between">
                     <div class="row" style="gap:10px;min-width:0;">
-                      ${avUrl ? `<img class="stu-av-mini" src="${esc(avUrl)}" alt="${esc(stuName)}" />` : `<span class="stu-av-mini">${esc(initCh)}</span>`}
+                      ${avUrl ? `<img loading="lazy" decoding="async" class="stu-av-mini" src="${esc(avUrl)}" alt="${esc(stuName)}" />` : `<span class="stu-av-mini">${esc(initCh)}</span>`}
                       <div style="min-width:0;">
                         <strong style="display:block;font-size:.96rem;">${esc(stuName)} <span class="code-chip" style="font-size:.73rem;margin-inline-start:4px;">${esc(stuCode)}</span></strong>
                         ${stuNameEn ? `<div class="text-xs muted en-font">${esc(stuNameEn)}</div>` : ""}
@@ -6714,7 +6997,7 @@
       };
       bindListEvents();
 
-      if ($("taStuQ")) $("taStuQ").addEventListener("input", (e) => { STATE.teacherAssignSearch = e.target.value; $("teacherAssListWrap").innerHTML = renderAssignmentsListHtml(); bindListEvents(); });
+      if ($("taStuQ")) $("taStuQ").addEventListener("input", debounce((e) => { STATE.teacherAssignSearch = e.target.value; $("teacherAssListWrap").innerHTML = renderAssignmentsListHtml(); bindListEvents(); }, 180));
       if ($("taStuFlt")) $("taStuFlt").addEventListener("change", (e) => { STATE.teacherAssignFilter = e.target.value; $("teacherAssListWrap").innerHTML = renderAssignmentsListHtml(); bindListEvents(); });
       if ($("expSubsXls")) $("expSubsXls").addEventListener("click", async () => {
         try {
@@ -6844,19 +7127,42 @@
 
     async function renderDigitalLibrary(schoolId, school, opts) {
       const { isSuperManaging = false, canUpload = false, canDelete = false } = opts;
-      $("mainView").innerHTML = `<div class="notice">جارٍ تحميل المكتبة...</div>`;
+      $("mainView").innerHTML = skeletonHtml(3, false);
       const [cur, lib] = await Promise.all([loadCurriculum(schoolId), loadLibrary(schoolId)]);
-      const draw = () => {
+      let pageLim = 24;
+      const getFiltered = () => {
         const q = STATE.libSearch.trim().toLowerCase();
-        const flt = lib.items.filter((it) => { const fm = it.file_metadata || {}; return (STATE.libGradeFilter === "all" || it.grade_id === STATE.libGradeFilter) && (STATE.libTypeFilter === "all" || fileTypeKey(fm.original_filename, fm.mime_type) === STATE.libTypeFilter) && (!q || `${it.title || ""} ${fm.original_filename || ""}`.toLowerCase().includes(q)); });
-        return flt.map((it) => { const fm = it.file_metadata || {}; const subName = cur.subjects.find((s) => s.id === it.subject_id)?.name_ar || "عام"; const aiBtnHtml = fm.object_key && canOpenWithAi(fm.original_filename || it.title, fm.mime_type) ? `<button type="button" class="btn btn-ai-inline btn-sm" data-ask-ai-path="${esc(fm.object_key)}" data-ask-ai-name="${esc(fm.original_filename || it.title)}" data-ask-ai-mime="${esc(fm.mime_type || "")}" data-ask-ai-subject="${esc(subName)}">${ICO.spark} APPLIX AI</button>` : ""; return `<div class="file-card"><div class="file-card-body"><div class="row-between"><span class="chip chip-blue">${esc(fileTypeLabel(fm.original_filename, fm.mime_type))}</span><span class="text-xs muted mono">${esc(formatBytes(fm.size_bytes))}</span></div><strong>${esc(it.title)}</strong><div class="row-between" style="margin-top:auto;padding-top:8px;border-top:1px solid var(--border-subtle);flex-wrap:wrap;gap:6px;"><div class="row" style="gap:6px;flex-wrap:wrap;">${fm.object_key ? `<button type="button" class="btn btn-outline btn-sm" data-preview-path="${esc(fm.object_key)}" data-preview-name="${esc(fm.original_filename || it.title)}" data-preview-mime="${esc(fm.mime_type || "")}" data-preview-subject="${esc(subName)}">${ICO.eye} معاينة</button><button type="button" class="btn btn-primary btn-sm" data-dl-kind="library" data-dl-id="${esc(it.id)}" data-dl-path="${esc(fm.object_key)}" data-dl-name="${esc(fm.original_filename || it.title)}">⬇ تحميل</button>` : ""}${aiBtnHtml}</div>${canDelete ? `<button type="button" class="btn btn-danger btn-sm" data-dlib="${esc(it.id)}" data-dk="${esc(fm.object_key || "")}">حذف</button>` : ""}</div></div></div>`; }).join("") || `<div class="notice" style="grid-column:1 / -1;">لا توجد ملفات مطابقة.</div>`;
+        return lib.items.filter((it) => {
+          const fm = it.file_metadata || {};
+          return (STATE.libGradeFilter === "all" || it.grade_id === STATE.libGradeFilter) &&
+            (STATE.libTypeFilter === "all" || fileTypeKey(fm.original_filename, fm.mime_type) === STATE.libTypeFilter) &&
+            (!q || `${it.title || ""} ${fm.original_filename || ""}`.toLowerCase().includes(q));
+        });
+      };
+      const draw = () => {
+        const flt = getFiltered();
+        const slice = flt.slice(0, pageLim);
+        const cards = slice.map((it) => {
+          const fm = it.file_metadata || {};
+          const subName = cur.subjects.find((s) => s.id === it.subject_id)?.name_ar || "عام";
+          const aiBtnHtml = fm.object_key && canOpenWithAi(fm.original_filename || it.title, fm.mime_type)
+            ? `<button type="button" class="btn btn-ai-inline btn-sm" data-ask-ai-path="${esc(fm.object_key)}" data-ask-ai-name="${esc(fm.original_filename || it.title)}" data-ask-ai-mime="${esc(fm.mime_type || "")}" data-ask-ai-subject="${esc(subName)}">${ICO.spark} APPLIX AI</button>`
+            : "";
+          return `<div class="file-card"><div class="file-card-body"><div class="row-between"><span class="chip chip-blue">${esc(fileTypeLabel(fm.original_filename, fm.mime_type))}</span><span class="text-xs muted mono">${esc(formatBytes(fm.size_bytes))}</span></div><strong>${esc(it.title)}</strong><div class="row-between" style="margin-top:auto;padding-top:8px;border-top:1px solid var(--border-subtle);flex-wrap:wrap;gap:6px;"><div class="row" style="gap:6px;flex-wrap:wrap;">${fm.object_key ? `<button type="button" class="btn btn-outline btn-sm" data-preview-path="${esc(fm.object_key)}" data-preview-name="${esc(fm.original_filename || it.title)}" data-preview-mime="${esc(fm.mime_type || "")}" data-preview-subject="${esc(subName)}">${ICO.eye} معاينة</button><button type="button" class="btn btn-primary btn-sm" data-dl-kind="library" data-dl-id="${esc(it.id)}" data-dl-path="${esc(fm.object_key)}" data-dl-name="${esc(fm.original_filename || it.title)}">⬇ تحميل</button>` : ""}${aiBtnHtml}</div>${canDelete ? `<button type="button" class="btn btn-danger btn-sm" data-dlib="${esc(it.id)}" data-dk="${esc(fm.object_key || "")}">حذف</button>` : ""}</div></div></div>`;
+        }).join("") || `<div class="notice" style="grid-column:1 / -1;">لا توجد ملفات مطابقة.</div>`;
+        const more = flt.length > pageLim ? `<div class="load-more-wrap"><button type="button" class="btn btn-outline btn-sm" id="libMoreBtn">عرض المزيد (${flt.length - pageLim} ملف متبقي)</button></div>` : "";
+        return cards + more;
       };
       $("mainView").innerHTML = `${isSuperManaging ? `<div style="margin-bottom:10px;"><button type="button" class="btn btn-outline btn-sm" id="backSuperBtn">← السوبر أدمن</button></div>` : ""}<h1 style="margin:4px 0 12px;font-size:1.3rem;">المكتبة الرقمية (${lib.items.length})</h1>${canUpload ? `<details class="card" style="margin-bottom:14px;"><summary style="font-weight:800;cursor:pointer;color:var(--accent-teal);">إضافة ملف للمكتبة</summary><form id="aLibF" class="stack" style="margin-top:10px;"><input id="lTi" class="input" required placeholder="عنوان الملف *" /><select id="lGr" class="input"><option value="">كل الصفوف</option>${cur.grades.map((g) => `<option value="${esc(g.id)}">${esc(g.name_ar)}</option>`).join("")}</select><input id="lFl" type="file" class="input" accept="${ACCEPTED_EXT}" required /><div id="lPr" class="progress-box" hidden><div class="row-between text-xs"><span id="lPs">جارٍ الرفع...</span><strong class="mono" id="lPp">0%</strong></div><div class="progress-track"><div class="progress-fill" id="lPf"></div></div></div><button type="submit" class="btn btn-primary" id="lBt">رفع وحفظ</button></form></details>` : ""}<section class="card stack" style="margin-bottom:14px;"><div class="grid-2"><input id="lQ" class="input" type="search" value="${esc(STATE.libSearch)}" placeholder="ابحث في المكتبة..." /><select id="lFG" class="input"><option value="all">كل الصفوف</option>${cur.grades.map((g) => `<option value="${esc(g.id)}" ${STATE.libGradeFilter === g.id ? "selected" : ""}>${esc(g.name_ar)}</option>`).join("")}</select></div></section><div class="grid-2" id="lGrid">${draw()}</div>`;
-      const bindL = () => { bindDownloadButtons(); if (canDelete) document.querySelectorAll("[data-dlib]").forEach((b) => b.addEventListener("click", async () => { if (!confirm("متأكد إنك عايز تحذف؟ مش هتقدر ترجّعه.")) return; await must(sb.from("digital_library").delete().eq("id", b.getAttribute("data-dlib"))); const k = b.getAttribute("data-dk"); if (k) await sb.storage.from("applix-files").remove([k]); invalidateSchoolCaches(); renderDigitalLibrary(schoolId, school, opts); })); };
+      const bindL = () => {
+        bindDownloadButtons();
+        if ($("libMoreBtn")) $("libMoreBtn").addEventListener("click", () => { pageLim += 24; $("lGrid").innerHTML = draw(); bindL(); });
+        if (canDelete) document.querySelectorAll("[data-dlib]").forEach((b) => b.addEventListener("click", async () => { if (!confirm("متأكد إنك عايز تحذف؟ مش هتقدر ترجّعه.")) return; await must(sb.from("digital_library").delete().eq("id", b.getAttribute("data-dlib"))); const k = b.getAttribute("data-dk"); if (k) await sb.storage.from("applix-files").remove([k]); invalidateSchoolCaches(); renderDigitalLibrary(schoolId, school, opts); }));
+      };
       bindL();
       if ($("backSuperBtn")) $("backSuperBtn").addEventListener("click", () => { STATE.superManagedSchool = null; STATE.route = "super_admin"; STATE.section = "schools"; render(); });
-      $("lQ").addEventListener("input", (e) => { STATE.libSearch = e.target.value; $("lGrid").innerHTML = draw(); bindL(); });
-      $("lFG").addEventListener("change", (e) => { STATE.libGradeFilter = e.target.value; $("lGrid").innerHTML = draw(); bindL(); });
+      $("lQ").addEventListener("input", debounce((e) => { STATE.libSearch = e.target.value; pageLim = 24; $("lGrid").innerHTML = draw(); bindL(); }, 180));
+      $("lFG").addEventListener("change", (e) => { STATE.libGradeFilter = e.target.value; pageLim = 24; $("lGrid").innerHTML = draw(); bindL(); });
       if (canUpload && $("aLibF")) $("aLibF").addEventListener("submit", async (e) => { e.preventDefault(); const f = $("lFl").files[0]; if (!f) return; $("lBt").disabled = true; $("lPr").hidden = false; try { const p = `${schoolId}/library/${Date.now()}.${(f.name.split(".").pop() || "bin").replace(/[^a-zA-Z0-9]/g, "")}`; const { mimeType } = await uploadFileResumable({ file: f, objectPath: p, onStatus: (t) => { $("lPs").textContent = t; }, onProgress: (v) => { $("lPf").style.width = `${v}%`; $("lPp").textContent = `${v}%`; } }); const { data: fm, error: mE } = await sb.from("file_metadata").insert({ school_id: schoolId, storage_provider: "supabase", bucket: "applix-files", object_key: p, original_filename: f.name, mime_type: mimeType, size_bytes: f.size, owner_context: "digital_library", uploaded_by: STATE.session.user.id, is_deleted: false }).select("id").single(); if (mE) throw mE; await must(sb.from("digital_library").insert({ school_id: schoolId, file_id: fm.id, title: $("lTi").value.trim(), grade_id: $("lGr").value || null, tags: [], uploaded_by: STATE.session.user.id, is_visible: true, downloads_count: 0 })); invalidateSchoolCaches(); renderDigitalLibrary(schoolId, school, opts); } catch (err) { showToast(err.message, true); $("lBt").disabled = false; } });
     }
 
@@ -6876,7 +7182,7 @@
             <div class="grid-2"><select id="lesU" class="input"></select><select id="lesCat" class="input">${FILE_CATEGORIES.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}</select></div>
             <textarea id="lesD" class="input" placeholder="وصف مختصر..."></textarea>
             <input id="lesF" type="file" accept="${ACCEPTED_EXT}" hidden /><div class="upload-zone" id="fDrop"><div class="text-xs muted" id="fDropTxt">اضغط لاختيار ملف (PDF / Word / PowerPoint / فيديو / صورة)</div><span class="upload-zone-btn">مدير الملفات</span></div>
-            <input id="lesCov" type="file" accept="image/*" hidden /><div class="upload-zone" id="cDrop"><div class="text-xs muted" id="cDropTxt">صورة غلاف (اختياري)</div><img id="cPrev" hidden style="max-height:95px;border-radius:8px;" alt="غلاف" /></div>
+            <input id="lesCov" type="file" accept="image/*" hidden /><div class="upload-zone" id="cDrop"><div class="text-xs muted" id="cDropTxt">صورة غلاف (اختياري)</div><img loading="lazy" decoding="async" id="cPrev" hidden style="max-height:95px;border-radius:8px;" alt="غلاف" /></div>
             <label class="checkbox-row"><input id="lesFeat" type="checkbox" /><span>ملف مميز / هام للطلاب</span></label>
             <div id="lesProg" class="progress-box" hidden><div class="row-between text-xs"><span id="lesPSt">جارٍ الرفع...</span><strong class="mono" id="lesPPct">0%</strong></div><div class="progress-track"><div class="progress-fill" id="lesPFill"></div></div></div>
             <div id="lesMsg" hidden></div>
@@ -6892,7 +7198,7 @@
             <form id="auF" class="stack"><select id="auSu" class="input" required>${subjects.map((s) => `<option value="${esc(s.id)}">${esc(s.name_ar)}</option>`).join("")}</select><input id="auT" class="input" required placeholder="اسم الوحدة" /><button type="submit" class="btn btn-teal btn-sm" ${subjects.length ? "" : "disabled"}>إضافة وحدة</button></form>
           </div>
         </details>` : ""}
-        <section class="card stack"><strong>الملفات المنشورة (${lessons.length})</strong><div class="grid-2">${lessons.map((l) => `<div class="file-card">${l.cover_path ? `<img class="file-cover" data-cover-path="${esc(l.cover_path)}" hidden alt="غلاف" />` : ""}<div class="file-card-body"><div class="row-between"><span class="chip chip-blue">${esc(l.category || "كتب دراسية")}</span>${l.is_featured ? `<span class="chip chip-warn">مميز</span>` : ""}</div><strong>${esc(l.title)}</strong><div class="row-between" style="margin-top:auto;padding-top:8px;border-top:1px solid var(--border-subtle);">${l.file_path ? `<div class="row" style="gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-outline btn-sm" data-preview-path="${esc(l.file_path)}" data-preview-name="${esc(l.file_name || l.title)}" data-preview-mime="${esc(l.file_type || "")}">${ICO.eye} معاينة</button><button type="button" class="btn btn-primary btn-sm" data-dl-kind="lesson" data-dl-id="${esc(l.id)}" data-dl-path="${esc(l.file_path)}" data-dl-name="${esc(l.file_name || "file")}">⬇ تحميل</button></div>` : ""}${canDelete ? `<button type="button" class="btn btn-danger btn-sm" data-dles="${esc(l.id)}" data-dp="${esc(l.file_path || "")}">حذف</button>` : ""}</div></div></div>`).join("") || `<div class="text-xs muted">لا توجد ملفات بعد.</div>`}</div></section>`;
+        <section class="card stack"><strong>الملفات المنشورة (${lessons.length})</strong><div class="grid-2">${lessons.map((l) => `<div class="file-card">${l.cover_path ? `<img loading="lazy" decoding="async" class="file-cover" data-cover-path="${esc(l.cover_path)}" hidden alt="غلاف" />` : ""}<div class="file-card-body"><div class="row-between"><span class="chip chip-blue">${esc(l.category || "كتب دراسية")}</span>${l.is_featured ? `<span class="chip chip-warn">مميز</span>` : ""}</div><strong>${esc(l.title)}</strong><div class="row-between" style="margin-top:auto;padding-top:8px;border-top:1px solid var(--border-subtle);">${l.file_path ? `<div class="row" style="gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-outline btn-sm" data-preview-path="${esc(l.file_path)}" data-preview-name="${esc(l.file_name || l.title)}" data-preview-mime="${esc(l.file_type || "")}">${ICO.eye} معاينة</button><button type="button" class="btn btn-primary btn-sm" data-dl-kind="lesson" data-dl-id="${esc(l.id)}" data-dl-path="${esc(l.file_path)}" data-dl-name="${esc(l.file_name || "file")}">⬇ تحميل</button></div>` : ""}${canDelete ? `<button type="button" class="btn btn-danger btn-sm" data-dles="${esc(l.id)}" data-dp="${esc(l.file_path || "")}">حذف</button>` : ""}</div></div></div>`).join("") || `<div class="text-xs muted">لا توجد ملفات بعد.</div>`}</div></section>`;
 
       if ($("backSuperBtn")) $("backSuperBtn").addEventListener("click", () => { STATE.superManagedSchool = null; STATE.route = "super_admin"; STATE.section = "schools"; render(); });
       if ($("qLib")) $("qLib").addEventListener("click", () => { STATE.schoolTab = "library"; render(); });
@@ -7013,7 +7319,7 @@
              <section class="card stack">${visAssistants.map((ast) => { const gs = new Set(c.permAssigns.filter((pa) => pa.membership_id === ast.id).map((pa) => pa.permission_key)); const isAct = (ast.membership_status || "active") === "active"; return `<div class="notice stack" style="background:var(--bg-elevated);border-color:var(--border-subtle);"><div class="row-between"><div><strong>${esc(ast.users?.profiles?.full_name_ar)}</strong> <span class="code-chip">${esc(ast.users?.platform_code)}</span></div><span class="chip ${isAct ? "chip-ok" : "chip-danger"}">${isAct ? "نشط" : "موقوف"}</span></div><div class="grid-2">${c.permDefs.map((p) => `<label class="checkbox-row"><input type="checkbox" data-pm="${esc(ast.id)}" data-pk="${esc(p.permission_key)}" ${gs.has(p.permission_key) ? "checked" : ""} /><span>${esc(p.description_ar)}</span></label>`).join("")}</div>${renderStaffActions(ast)}</div>`; }).join("") || `<div class="text-xs muted">لا يوجد مساعدون مطابقون.</div>`}</section>`}`;
 
       bindPasswordToggles();
-      $("staffSearchIn").addEventListener("input", (e) => { STATE.adminStaffSearch = e.target.value; renderSchoolAdminStaff(schoolId, school, isSuper); });
+      $("staffSearchIn").addEventListener("input", debounce((e) => { STATE.adminStaffSearch = e.target.value; const pos = e.target.selectionStart || 0; renderSchoolAdminStaff(schoolId, school, isSuper).then(() => { const inp = $("staffSearchIn"); if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (_) {} } }); }, 220));
       if ($("backSuperBtn")) $("backSuperBtn").addEventListener("click", () => { STATE.superManagedSchool = null; STATE.route = "super_admin"; STATE.section = "schools"; render(); });
       document.querySelectorAll("[data-st]").forEach((b) => b.addEventListener("click", () => { STATE.staffSubTab = b.getAttribute("data-st"); renderSchoolAdminStaff(schoolId, school, isSuper); }));
       document.querySelectorAll("[data-acc-act]").forEach((b) => b.addEventListener("click", () => handleSchoolAccountAction({
@@ -7043,22 +7349,28 @@
           if (Array.isArray(res?.accounts)) stuList = res.accounts;
         } catch (_) {}
         if (!stuList) {
-          const { data } = await sb.from("school_memberships").select("id, user_id, membership_status, users(platform_code, profiles(full_name_ar, full_name_en, avatar_path))").eq("school_id", schoolId).eq("role", "student").order("joined_at", { ascending: false });
+          const { data } = await sb.from("school_memberships").select("id, user_id, membership_status, users(platform_code, profiles(full_name_ar, full_name_en, avatar_path))").eq("school_id", schoolId).eq("role", "student").order("joined_at", { ascending: false }).limit(500);
           stuList = data || [];
         }
         Object.assign(c, { schoolId, list: stuList, loadedAt: Date.now() });
       }
 
-      const drawStudentRows = () => {
+      let stuLim = 40;
+      const getFilteredStu = () => {
         const q = STATE.adminStuSearch.trim().toLowerCase();
-        const flt = c.list.filter((st) => {
+        return c.list.filter((st) => {
           const cd = st.platform_code || st.users?.platform_code || "";
           const nmAr = st.full_name_ar || st.users?.profiles?.full_name_ar || "";
           const nmEn = st.full_name_en || st.users?.profiles?.full_name_en || "";
           return !q || `${cd} ${nmAr} ${nmEn}`.toLowerCase().includes(q);
         });
+      };
+
+      const drawStudentRows = () => {
+        const flt = getFilteredStu();
         if (!flt.length) return `<tr><td colspan="${canCreate ? 4 : 3}" class="muted" style="text-align:center;padding:18px;">لا يوجد طلاب مطابقون.</td></tr>`;
-        return flt.map((st) => {
+        const slice = flt.slice(0, stuLim);
+        const rowsHtml = slice.map((st) => {
           const isAct = (st.membership_status || "active") === "active";
           const nm = st.full_name_ar || st.users?.profiles?.full_name_ar || "طالب (حدّث manage-accounts)";
           const nmEn = st.full_name_en || st.users?.profiles?.full_name_en || "";
@@ -7070,7 +7382,7 @@
             <td class="mono"><span class="code-chip">${esc(cd)}</span></td>
             <td>
               <div class="row" style="gap:8px;">
-                ${avUrl ? `<img src="${esc(avUrl)}" class="stu-av-mini" alt="" />` : `<span class="stu-av-mini">${esc(initCh)}</span>`}
+                ${avUrl ? `<img src="${esc(avUrl)}" class="stu-av-mini" loading="lazy" decoding="async" alt="" />` : `<span class="stu-av-mini">${esc(initCh)}</span>`}
                 <div>
                   <strong>${esc(nm)}</strong>
                   ${nmEn ? `<div class="text-xs muted en-font">${esc(nmEn)}</div>` : ""}
@@ -7078,31 +7390,41 @@
               </div>
             </td>
             <td><span class="chip ${isAct ? "chip-ok" : "chip-danger"}">${isAct ? "نشط" : "موقوف"}</span></td>
-            ${canCreate ? `<td><div class="row" style="gap:6px;">
+            ${canCreate ? `<td><div class="row" style="gap:5px;">
               <button type="button" class="btn btn-outline btn-sm" data-stu-act="reset_account_password" data-uid="${esc(st.user_id)}" data-nm="${esc(nm)}" data-cd="${esc(cd)}" title="تغيير كلمة المرور">${ICO.key}</button>
               <button type="button" class="btn btn-outline btn-sm" data-stu-act="toggle_account_status" data-next="${isAct ? "suspended" : "active"}" data-uid="${esc(st.user_id)}" data-nm="${esc(nm)}" data-cd="${esc(cd)}">${isAct ? "إيقاف" : "تفعيل"}</button>
-              <button type="button" class="btn btn-danger btn-sm" data-stu-act="delete_account" data-uid="${esc(st.user_id)}" data-nm="${esc(nm)}" data-cd="${esc(cd)}">${ICO.trash} حذف</button>
+              <button type="button" class="btn btn-danger btn-sm" data-stu-act="delete_account" data-uid="${esc(st.user_id)}" data-nm="${esc(nm)}" data-cd="${esc(cd)}" title="حذف نهائي">${ICO.trash}</button>
             </div></td>` : ""}
           </tr>`;
         }).join("");
+        const moreRow = flt.length > stuLim
+          ? `<tr><td colspan="${canCreate ? 4 : 3}" style="text-align:center;padding:12px;"><button type="button" class="btn btn-outline btn-sm" id="stuMoreBtn">عرض المزيد (${flt.length - stuLim} طالب متبقي)</button></td></tr>`
+          : "";
+        return rowsHtml + moreRow;
       };
 
       $("mainView").innerHTML = `
         ${isSuperManaging ? `<div style="margin-bottom:10px;"><button type="button" class="btn btn-outline btn-sm" id="backSuperBtn">← السوبر أدمن</button></div>` : ""}
-        <div class="section-head" style="margin-top:4px;">
-          <h1 style="margin:0;font-size:1.3rem;">طلاب المدرسة (${c.list.length})</h1>
-          ${canCreate ? `<button type="button" class="btn btn-teal btn-sm" id="openBulkFromStu">${ICO.users} توليد حسابات جماعي (Excel/Word/PDF)</button>` : ""}
+        <div class="section-head">
+          <h1 style="margin:0;font-size:1.3rem;">الطلاب (${c.list.length})</h1>
+          ${canCreate ? `<button type="button" class="btn btn-teal btn-sm" id="openBulkFromStu">${ICO.users} توليد حسابات جماعي</button>` : ""}
         </div>
-        ${canCreate ? `<section class="card stack" style="margin-bottom:14px;border-color:var(--accent-teal-border);"><strong>إضافة طالب جديد</strong><form id="cStuF" class="grid-3"><input id="sName" class="input" required placeholder="اسم الطالب" /><input id="sCode" class="input mono" required placeholder="STU-001" />${passwordFieldHtml("sPass", "كلمة المرور (6+)", true, 6)}<div style="grid-column:1 / -1;" class="stack"><div id="sMsg" hidden></div><button type="submit" class="btn btn-primary" id="sBtn">إنشاء الطالب</button></div></form></section>` : ""}
+        ${canCreate ? `<section class="card stack" style="margin-bottom:14px;"><strong>إضافة طالب</strong><form id="cStuF" class="grid-3"><input id="sName" class="input" required placeholder="اسم الطالب" /><input id="sCode" class="input mono" required placeholder="STU-001" />${passwordFieldHtml("sPass", "كلمة المرور (6+)", true, 6)}<div style="grid-column:1 / -1;" class="stack"><div id="sMsg" hidden></div><button type="submit" class="btn btn-primary" id="sBtn">إنشاء حساب الطالب</button></div></form></section>` : ""}
         <section class="card stack">
           <div class="row-between">
-            <strong>قائمة حسابات الطلاب</strong>
-            <input id="stuSearchIn" class="input" type="search" style="max-width:280px;min-height:38px;" value="${esc(STATE.adminStuSearch)}" placeholder="ابحث باسم الطالب أو الـ ID..." />
+            <strong>قائمة طلاب المدرسة (${c.list.length})</strong>
+            <input id="stuSearchIn" class="input" type="search" style="max-width:260px;min-height:38px;" value="${esc(STATE.adminStuSearch)}" placeholder="بحث بالاسم أو ID..." />
           </div>
-          <div class="table-wrap"><table><thead><tr><th>ID</th><th>الاسم</th><th>الحالة</th>${canCreate ? `<th>التحكم والحذف</th>` : ""}</tr></thead><tbody id="stuTbody">${drawStudentRows()}</tbody></table></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ID</th><th>الاسم</th><th>الحالة</th>${canCreate ? `<th>التحكم</th>` : ""}</tr></thead>
+              <tbody id="stuTbody">${drawStudentRows()}</tbody>
+            </table>
+          </div>
         </section>`;
 
       const bindStuActions = () => {
+        if ($("stuMoreBtn")) $("stuMoreBtn").addEventListener("click", () => { stuLim += 40; $("stuTbody").innerHTML = drawStudentRows(); bindStuActions(); });
         document.querySelectorAll("[data-stu-act]").forEach((b) => b.addEventListener("click", () => handleSchoolAccountAction({
           action: b.getAttribute("data-stu-act"),
           schoolId,
@@ -7115,7 +7437,7 @@
       };
       bindPasswordToggles();
       bindStuActions();
-      $("stuSearchIn").addEventListener("input", (e) => { STATE.adminStuSearch = e.target.value; $("stuTbody").innerHTML = drawStudentRows(); bindStuActions(); });
+      $("stuSearchIn").addEventListener("input", debounce((e) => { STATE.adminStuSearch = e.target.value; stuLim = 40; $("stuTbody").innerHTML = drawStudentRows(); bindStuActions(); }, 180));
       if ($("openBulkFromStu")) $("openBulkFromStu").addEventListener("click", () => { STATE.bulkSchoolId = schoolId; STATE.route = "bulk_accounts"; render(); });
       if ($("backSuperBtn")) $("backSuperBtn").addEventListener("click", () => { STATE.superManagedSchool = null; STATE.route = "super_admin"; STATE.section = "schools"; render(); });
       if (canCreate && $("cStuF")) $("cStuF").addEventListener("submit", async (e) => { e.preventDefault(); $("sBtn").disabled = true; try { const r = await callManageAccounts({ action: "create_student", school_id: schoolId, full_name_ar: $("sName").value.trim(), platform_code: $("sCode").value.trim(), password: $("sPass").value }); $("sMsg").className = "notice notice-ok"; $("sMsg").textContent = `تم التسجيل: ${r.platform_code}`; $("sMsg").hidden = false; invalidateSchoolCaches(); setTimeout(() => renderStudentsManager(schoolId, school, opts), 700); } catch (err) { $("sMsg").className = "notice notice-danger"; $("sMsg").textContent = err.message; $("sMsg").hidden = false; $("sBtn").disabled = false; } });
@@ -7189,8 +7511,8 @@
       const lsKey = `applix_stu_cache_v1_${uid}_${schoolId}_${myGradeId || "all"}`;
 
       const fetchFresh = async () => {
-        const subQ = sb.from("subjects").select("id, grade_id, specialization_id, name_ar, sort_order").eq("school_id", schoolId).order("sort_order").order("created_at");
-        const lesQ = sb.from("lessons").select("id, grade_id, subject_id, unit_id, title, category, description, file_path, file_name, file_type, cover_path, is_featured, downloads_count").eq("school_id", schoolId).order("created_at", { ascending: false });
+        const subQ = sb.from("subjects").select("id, grade_id, specialization_id, name_ar, sort_order").eq("school_id", schoolId).order("sort_order").order("created_at").limit(200);
+        const lesQ = sb.from("lessons").select("id, grade_id, subject_id, unit_id, title, category, description, file_path, file_name, file_type, cover_path, is_featured, downloads_count").eq("school_id", schoolId).order("created_at", { ascending: false }).limit(250);
         if (myGradeId) {
           subQ.eq("grade_id", myGradeId);
           lesQ.eq("grade_id", myGradeId);
@@ -7274,7 +7596,7 @@
         const aiBtn = l.file_path && canOpenWithAi(l.file_name || l.title, l.file_type)
           ? `<button type="button" class="btn btn-ai-inline btn-sm" data-ask-ai-path="${esc(l.file_path)}" data-ask-ai-name="${esc(l.file_name || l.title)}" data-ask-ai-mime="${esc(l.file_type || "")}" data-ask-ai-subject="${esc(sub?.name_ar || "عام")}">${ICO.spark} APPLIX AI</button>`
           : "";
-        return `<div class="file-card">${l.cover_path ? `<img class="file-cover" data-cover-path="${esc(l.cover_path)}" hidden alt="غلاف" />` : ""}<div class="file-card-body"><div class="row-between"><span class="chip chip-blue">${esc(l.category || "كتب دراسية")}</span>${l.is_featured ? `<span class="chip chip-warn">مميز</span>` : ""}</div><strong>${esc(l.title)}</strong><div class="text-xs muted">${esc(gr?.name_ar || "")} ${sub ? "· " + esc(sub.name_ar) : ""}${un ? " · " + esc(un.title) : ""}</div><div class="row-between" style="margin-top:auto;padding-top:10px;border-top:1px solid var(--border-subtle);flex-wrap:wrap;gap:6px;"><span class="text-xs muted">⬇ ${l.downloads_count || 0}</span><div class="row" style="gap:6px;flex-wrap:wrap;">${l.file_path ? `<button type="button" class="btn btn-outline btn-sm" data-preview-path="${esc(l.file_path)}" data-preview-name="${esc(l.file_name || l.title)}" data-preview-mime="${esc(l.file_type || "")}" data-preview-subject="${esc(sub?.name_ar || "عام")}">${ICO.eye} معاينة</button>` : ""}${aiBtn}${l.file_path ? `<button type="button" class="btn btn-primary btn-sm" data-dl-kind="lesson" data-dl-id="${esc(l.id)}" data-dl-path="${esc(l.file_path)}" data-dl-name="${esc(l.file_name || "file")}">⬇ تحميل (${esc(fileTypeLabel(l.file_name, l.file_type))})</button>` : ""}</div></div></div></div>`;
+        return `<div class="file-card">${l.cover_path ? `<img loading="lazy" decoding="async" class="file-cover" data-cover-path="${esc(l.cover_path)}" hidden alt="غلاف" />` : ""}<div class="file-card-body"><div class="row-between"><span class="chip chip-blue">${esc(l.category || "كتب دراسية")}</span>${l.is_featured ? `<span class="chip chip-warn">مميز</span>` : ""}</div><strong>${esc(l.title)}</strong><div class="text-xs muted">${esc(gr?.name_ar || "")} ${sub ? "· " + esc(sub.name_ar) : ""}${un ? " · " + esc(un.title) : ""}</div><div class="row-between" style="margin-top:auto;padding-top:10px;border-top:1px solid var(--border-subtle);flex-wrap:wrap;gap:6px;"><span class="text-xs muted">⬇ ${l.downloads_count || 0}</span><div class="row" style="gap:6px;flex-wrap:wrap;">${l.file_path ? `<button type="button" class="btn btn-outline btn-sm" data-preview-path="${esc(l.file_path)}" data-preview-name="${esc(l.file_name || l.title)}" data-preview-mime="${esc(l.file_type || "")}" data-preview-subject="${esc(sub?.name_ar || "عام")}">${ICO.eye} معاينة</button>` : ""}${aiBtn}${l.file_path ? `<button type="button" class="btn btn-primary btn-sm" data-dl-kind="lesson" data-dl-id="${esc(l.id)}" data-dl-path="${esc(l.file_path)}" data-dl-name="${esc(l.file_name || "file")}">⬇ تحميل (${esc(fileTypeLabel(l.file_name, l.file_type))})</button>` : ""}</div></div></div></div>`;
       };
 
       if (STATE.studentSelectedGradeId !== null || STATE.studentSearch.trim() !== "") {
@@ -7310,13 +7632,13 @@
           <div class="rings-stage compact">
             <div class="ring-outer"></div><div class="ring-mid"></div><div class="ring-dots"></div>
             <div class="school-logo-frame ${schShape === "square" ? "shape-square" : "shape-circle"}">
-              ${schLogoUrl ? `<img src="${esc(schLogoUrl)}" alt="شعار المدرسة" />` : `<div class="school-logo-placeholder">${ICO.emblem}<span>${esc((school?.slug || "APPLIX").toUpperCase())}</span></div>`}
+              ${schLogoUrl ? `<img loading="lazy" decoding="async" src="${esc(schLogoUrl)}" alt="شعار المدرسة" />` : `<div class="school-logo-placeholder">${ICO.emblem}<span>${esc((school?.slug || "APPLIX").toUpperCase())}</span></div>`}
             </div>
           </div>
           <span class="chip chip-teal">${esc(school?.name_ar || "منصة APPLIX")}</span>
           <div class="student-id-banner">
             <div class="student-identity">
-              ${avUrl ? `<img src="${esc(avUrl)}" class="student-avatar-lg" alt="الصورة الشخصية" />` : `<div class="student-avatar-lg fallback">${esc(initChar)}</div>`}
+              ${avUrl ? `<img loading="lazy" decoding="async" src="${esc(avUrl)}" class="student-avatar-lg" alt="الصورة الشخصية" />` : `<div class="student-avatar-lg fallback">${esc(initChar)}</div>`}
               <div>
                 <div class="student-name-ar">${esc(nameAr)}</div>
                 ${nameEn ? `<div class="student-name-en">${esc(nameEn)}</div>` : ""}
@@ -7410,7 +7732,7 @@
       if (STATE.route === "student_portal") return renderStudentPortal();
     }
 
-    window.addEventListener("resize", updateCloudPill);
+    window.addEventListener("resize", throttle(updateCloudPill, 220));
     window.addEventListener("online", () => { $("offlineBanner").hidden = true; updateCloudPill(); });
     window.addEventListener("offline", () => { $("offlineBanner").hidden = false; updateCloudPill(); });
     window.addEventListener("hashchange", () => {
@@ -7420,7 +7742,7 @@
         render();
       }
     });
-    $("cloudStatusPill").addEventListener("click", async () => { clearAppCaches(); await probeAndLoadSchools(); render(); });
+    $("cloudStatusPill").addEventListener("click", async () => { clearAppCaches(); await (STATE.userRecord?.is_super_admin ? probeAndLoadSchools(true) : probeHealthLight()); render(); });
     $("topProfileBtn").addEventListener("click", () => { resetSubViews(); STATE.route = "profile"; render(); });
     $("openDrawerBtn").addEventListener("click", openDrawer);
     $("closeDrawerBtn").addEventListener("click", closeDrawer);
@@ -7487,7 +7809,7 @@
 
     (async function bootstrap() {
       syncChrome();
-      await Promise.all([probeAndLoadSchools(), loadAuthenticatedContext()]);
+      await Promise.all([probeHealthLight(), loadAuthenticatedContext()]);
       STATE.route = routeByRole();
       if (STATE.route === "assistant_portal") STATE.assistantTab = getAssistantTabs()[0]?.id || "none";
       render();
