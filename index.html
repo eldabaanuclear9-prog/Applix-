@@ -1392,6 +1392,36 @@
       100% { opacity:0; transform:translate(-50%, -34px) scale(.96); }
     }
 
+
+    .cert-photo-picker {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: var(--bg-input);
+      border: 1.5px dashed rgba(245, 158, 11, 0.45);
+    }
+    .cert-photo-thumb-wrap {
+      width: 78px;
+      height: 88px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 2px solid #fbbf24;
+      background: linear-gradient(145deg, #0b2242, #10395c);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.22);
+    }
+    .cert-photo-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 25%;
+    }
+
   </style>
 </head>
 <body>
@@ -1595,7 +1625,7 @@
       schools: [], session: null, userRecord: null, profileRecord: null, memberships: [],
       assistantPermissions: new Set(), pendingMfaFactorId: null,
       logoMgrSchoolId: null, pendingSchoolLogoFile: null, pendingSchoolLogoDataUrl: "",
-      pendingAvatarFile: null, pendingAvatarDataUrl: "",
+      pendingAvatarFile: null, pendingAvatarDataUrl: "", pendingCertPhotoFile: null, pendingCertPhotoDataUrl: "", certPhotoCacheBust: 0,
       bulkSchoolId: null, bulkRows: [],
       studentStatsCache: { userId: null, points: 0, rank: "#—", loadedAt: 0 },
       aiMode: "explain", aiSubject: "عام", aiMessages: [], aiLoadedUserId: null,
@@ -4875,7 +4905,49 @@
     // =========================================================================
     // 2B. محرك الاحتفالية (Confetti + نجوم متطايرة) ومولّد شهادات التقدير التلقائي
     // =========================================================================
-    const CERT_TEMPLATE_SRC = "./certificate-template.jpg";
+    const CERT_TEMPLATE_SRC = "./certificate-template.png";
+    const CERT_TEMPLATE_FALLBACK_SRC = "./certificate-template.jpg";
+
+    function resolveCertPhotoUrl(userId, cacheBust = 0) {
+      if (!userId) return "";
+      const { data: pub } = sb.storage.from(AVATAR_BUCKET).getPublicUrl(`${userId}/cert-photo.jpg`);
+      const base = pub?.publicUrl || "";
+      if (!base) return "";
+      return cacheBust ? `${base}${base.includes("?") ? "&" : "?"}v=${cacheBust}` : base;
+    }
+
+    function getLocalCertPhoto(userId) {
+      if (!userId) return "";
+      try { return localStorage.getItem(`applix_cert_photo_${userId}`) || ""; } catch (_) { return ""; }
+    }
+
+    function setLocalCertPhoto(userId, dataUrl) {
+      if (!userId) return;
+      try {
+        if (dataUrl) localStorage.setItem(`applix_cert_photo_${userId}`, dataUrl);
+        else localStorage.removeItem(`applix_cert_photo_${userId}`);
+      } catch (_) {}
+    }
+
+    async function loadBestCertPhoto({ preferredUrl = "", studentUserId = "", avatarPath = "", cacheBust = 0 } = {}) {
+      const candidates = [];
+      if (preferredUrl) candidates.push(preferredUrl);
+      if (studentUserId) {
+        const storageUrl = resolveCertPhotoUrl(studentUserId, cacheBust || STATE.certPhotoCacheBust || 0);
+        if (storageUrl) candidates.push(storageUrl);
+        const localUrl = getLocalCertPhoto(studentUserId);
+        if (localUrl) candidates.push(localUrl);
+      }
+      if (avatarPath) {
+        const avUrl = resolveAvatarUrl(avatarPath);
+        if (avUrl) candidates.push(avUrl);
+      }
+      for (const src of candidates) {
+        const img = await loadCertImageSafe(src);
+        if (img && img.naturalWidth > 0) return img;
+      }
+      return null;
+    }
 
     function fireExamCelebration(power = 110) {
       if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -5015,7 +5087,7 @@
       }
     }
 
-    async function renderCertificateToCanvas(canvas, { studentNameEn, school, issuedAt }) {
+    async function renderCertificateToCanvas(canvas, { studentNameEn, school, issuedAt, studentUserId = "", studentAvatarPath = "", studentPhotoUrl = "", cacheBust = 0 }) {
       if (!canvas) return;
       const W = 1536, H = 1024;
       canvas.width = W;
@@ -5029,14 +5101,73 @@
               document.fonts.ready,
               document.fonts.load('700 60px "Playfair Display"').catch(() => {}),
               document.fonts.load('700 22px "Cinzel"').catch(() => {}),
-              document.fonts.load('400 34px "Great Vibes"').catch(() => {}),
+              document.fonts.load('700 20px "Plus Jakarta Sans"').catch(() => {}),
             ]),
             new Promise((r) => setTimeout(r, 1400)),
           ]);
         } catch (_) {}
       }
 
-      const tplImg = await loadCertImageSafe(CERT_TEMPLATE_SRC);
+      const schoolNameEn = String(school?.name_en || school?.name_ar || "Applied Technology School").trim();
+      const logoShape = (school?.logo_shape || "circle") === "square" ? "square" : "circle";
+      const stuName = String(studentNameEn || "Student Name").trim();
+
+      // Load template, student photo, and school logo concurrently
+      const [tplImgPrimary, photoImg, logoImg] = await Promise.all([
+        loadCertImageSafe(CERT_TEMPLATE_SRC),
+        loadBestCertPhoto({ preferredUrl: studentPhotoUrl, studentUserId, avatarPath: studentAvatarPath, cacheBust }),
+        (async () => {
+          if (!school?.logo_path) return null;
+          const logoUrl = await resolveSchoolLogoUrl(school.logo_path);
+          return logoUrl ? loadCertImageSafe(logoUrl) : null;
+        })(),
+      ]);
+      const tplImg = tplImgPrimary || (await loadCertImageSafe(CERT_TEMPLATE_FALLBACK_SRC));
+
+      // Clear canvas with clean white base
+      ctx.fillStyle = "#f4f6fa";
+      ctx.fillRect(0, 0, W, H);
+
+      // 1) Draw Student Photo BEHIND the transparent hexagonal window of certificate-template.png
+      // Transparent cutout bbox is x=[39..502], y=[150..724]
+      const px = 32, py = 144, pw = 478, ph = 588;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(px, py, pw, ph);
+      ctx.clip();
+      if (photoImg && photoImg.naturalWidth > 0) {
+        const ratio = Math.max(pw / photoImg.naturalWidth, ph / photoImg.naturalHeight);
+        const dw = photoImg.naturalWidth * ratio;
+        const dh = photoImg.naturalHeight * ratio;
+        const dx = px + (pw - dw) / 2;
+        // Portrait-friendly vertical bias (26%) so face & head stay nicely framed
+        const dy = py + (ph - dh) * 0.26;
+        ctx.drawImage(photoImg, dx, dy, dw, dh);
+      } else {
+        const pg = ctx.createLinearGradient(px, py, px + pw, py + ph);
+        pg.addColorStop(0, "#0b2447");
+        pg.addColorStop(0.55, "#113763");
+        pg.addColorStop(1, "#0d2b4e");
+        ctx.fillStyle = pg;
+        ctx.fillRect(px, py, pw, ph);
+        // Subtle stylized student silhouette placeholder
+        ctx.fillStyle = "rgba(245, 215, 127, 0.22)";
+        ctx.beginPath();
+        ctx.arc(px + pw / 2, py + ph * 0.36, 68, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(px + pw / 2, py + ph * 0.84, 145, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.fill();
+        const initials = stuName.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "AX";
+        ctx.fillStyle = "#f5d77f";
+        ctx.font = '800 58px "Cinzel", "Plus Jakarta Sans", serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(initials, px + pw / 2, py + ph * 0.37);
+      }
+      ctx.restore();
+
+      // 2) Draw the transparent-window Certificate Template OVER the student photo
       if (tplImg) {
         ctx.drawImage(tplImg, 0, 0, W, H);
       } else {
@@ -5047,19 +5178,12 @@
         ctx.fillRect(0, 0, W, H);
       }
 
-      const schoolNameEn = String(school?.name_en || school?.name_ar || "Applied Technology School").trim();
-      const logoShape = (school?.logo_shape || "circle") === "square" ? "square" : "circle";
-
-      const cx = 1331, cy = 134, rInner = 81;
-      let logoImg = null;
-      if (school?.logo_path) {
-        const logoUrl = await resolveSchoolLogoUrl(school.logo_path);
-        if (logoUrl) logoImg = await loadCertImageSafe(logoUrl);
-      }
+      // 3) School Logo inside the top-right gold ring (center: 1355.5, 142.5, inner radius: 103)
+      const cx = 1355.5, cy = 142.5, rInner = 102;
       ctx.save();
       if (logoImg && logoImg.naturalWidth > 0) {
         if (logoShape === "square") {
-          const box = 118, rad = 16;
+          const box = 148, rad = 18;
           const x0 = cx - box / 2, y0 = cy - box / 2;
           ctx.beginPath();
           ctx.moveTo(x0 + rad, y0);
@@ -5077,20 +5201,20 @@
           ctx.arc(cx, cy, rInner, 0, Math.PI * 2);
           ctx.closePath();
           ctx.clip();
-          const ratio = Math.max((rInner * 2) / logoImg.naturalWidth, (rInner * 2) / logoImg.naturalHeight);
+          const ratio = Math.min((rInner * 2) / logoImg.naturalWidth, (rInner * 2) / logoImg.naturalHeight);
           const dw = logoImg.naturalWidth * ratio, dh = logoImg.naturalHeight * ratio;
           ctx.drawImage(logoImg, cx - dw / 2, cy - dh / 2, dw, dh);
         }
       } else {
-        const g = ctx.createLinearGradient(cx - 70, cy - 70, cx + 70, cy + 70);
+        const g = ctx.createLinearGradient(cx - 90, cy - 90, cx + 90, cy + 90);
         g.addColorStop(0, "#0a254d");
         g.addColorStop(1, "#104c6b");
         ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.arc(cx, cy, 74, 0, Math.PI * 2);
+        ctx.arc(cx, cy, 96, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = "#f5d77f";
-        ctx.font = '800 34px "Cinzel", Georgia, serif';
+        ctx.font = '800 42px "Cinzel", Georgia, serif';
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         const initials = schoolNameEn.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "ATS";
@@ -5098,82 +5222,63 @@
       }
       ctx.restore();
 
-      ctx.save();
-      ctx.fillStyle = "#ffffff";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      const snMaxW = 222;
-      let snSize = 21;
-      const snFont = (sz) => `700 ${sz}px "Plus Jakarta Sans", "Cinzel", "Cairo", sans-serif`;
-      ctx.font = snFont(snSize);
-      while (ctx.measureText(schoolNameEn).width > snMaxW && snSize > 13) {
-        snSize -= 1;
-        ctx.font = snFont(snSize);
-      }
-      if (ctx.measureText(schoolNameEn).width <= snMaxW) {
-        ctx.fillText(schoolNameEn, 1332, 256, snMaxW);
-      } else {
-        const words = schoolNameEn.split(/\s+/);
-        const mid = Math.ceil(words.length / 2);
-        const l1 = words.slice(0, mid).join(" ");
-        const l2 = words.slice(mid).join(" ");
-        ctx.font = snFont(13);
-        ctx.fillText(l1, 1332, 247, snMaxW);
-        ctx.fillText(l2, 1332, 265, snMaxW);
-      }
-      ctx.restore();
-
-      const stuName = String(studentNameEn || "Student Name").trim();
+      // 4) Student Full Name in English centered inside the gold ribbon (center: 987, 598)
       ctx.save();
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      const stMaxW = 1040;
-      let stSize = 68;
+      const stMaxW = 875;
+      let stSize = 66;
       const stFont = (sz) => `700 ${sz}px "Playfair Display", "Cinzel", Georgia, "Cairo", serif`;
       ctx.font = stFont(stSize);
-      while (ctx.measureText(stuName).width > stMaxW && stSize > 30) {
+      while (ctx.measureText(stuName).width > stMaxW && stSize > 28) {
         stSize -= 2;
         ctx.font = stFont(stSize);
       }
-      ctx.shadowColor = "rgba(180, 132, 42, 0.28)";
+      ctx.shadowColor = "rgba(180, 132, 42, 0.25)";
       ctx.shadowBlur = 4;
       ctx.shadowOffsetY = 2;
       ctx.fillStyle = "#091e42";
-      ctx.fillText(stuName, 768, 578, stMaxW);
+      ctx.fillText(stuName, 987, 598, stMaxW);
       ctx.restore();
 
+      // 5) Date above the Date underline (x: 680..897, mid: 788.5, line y: 955)
       const dateStr = formatCertDateEn(issuedAt);
       ctx.save();
       ctx.fillStyle = "#0b2247";
-      ctx.font = '700 22px "Playfair Display", Georgia, serif';
+      ctx.font = '700 23px "Playfair Display", "Plus Jakarta Sans", Georgia, serif';
       ctx.textAlign = "center";
       ctx.textBaseline = "alphabetic";
-      ctx.fillText(dateStr, 609, 938, 192);
+      ctx.fillText(dateStr, 788.5, 946, 206);
       ctx.restore();
 
+      // 6) School Name above the School underline (x: 1170..1370, mid: 1270, line y: 955)
       ctx.save();
-      ctx.translate(1096, 938);
-      ctx.rotate(-0.032);
-      const sigMaxW = 198;
-      let sigSize = 36;
-      const sigFont = (sz) => `400 ${sz}px "Great Vibes", "Playfair Display", "Brush Script MT", cursive`;
-      ctx.font = sigFont(sigSize);
-      while (ctx.measureText(schoolNameEn).width > sigMaxW && sigSize > 18) {
-        sigSize -= 1;
-        ctx.font = sigFont(sigSize);
-      }
-      ctx.fillStyle = "#0c2b63";
+      ctx.fillStyle = "#0b2247";
       ctx.textAlign = "center";
       ctx.textBaseline = "alphabetic";
-      ctx.fillText(schoolNameEn, 0, 2, sigMaxW);
-      const tw = Math.min(sigMaxW, ctx.measureText(schoolNameEn).width);
-      ctx.strokeStyle = "rgba(12, 43, 99, 0.55)";
-      ctx.lineWidth = 1.6;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(-tw * 0.42, 7);
-      ctx.quadraticCurveTo(0, 3, tw * 0.46, 8);
-      ctx.stroke();
+      const schMaxW = 198;
+      let schSize = 21;
+      const schFont = (sz) => `700 ${sz}px "Plus Jakarta Sans", "Playfair Display", "Cairo", sans-serif`;
+      ctx.font = schFont(schSize);
+      while (ctx.measureText(schoolNameEn).width > schMaxW && schSize > 14) {
+        schSize -= 1;
+        ctx.font = schFont(schSize);
+      }
+      if (ctx.measureText(schoolNameEn).width <= schMaxW) {
+        ctx.fillText(schoolNameEn, 1270, 946, schMaxW);
+      } else {
+        const words = schoolNameEn.split(/\s+/).filter(Boolean);
+        if (words.length >= 2) {
+          const mid = Math.ceil(words.length / 2);
+          const l1 = words.slice(0, mid).join(" ");
+          const l2 = words.slice(mid).join(" ");
+          ctx.font = schFont(14);
+          ctx.fillText(l1, 1270, 929, schMaxW);
+          ctx.fillText(l2, 1270, 948, schMaxW);
+        } else {
+          ctx.fillText(schoolNameEn, 1270, 946, schMaxW);
+        }
+      }
       ctx.restore();
     }
 
@@ -5210,7 +5315,7 @@
       }
     }
 
-    function openCertificatePreviewModal({ studentNameEn, school, issuedAt, subtitle = "" }) {
+    function openCertificatePreviewModal({ studentNameEn, school, issuedAt, studentUserId = "", studentAvatarPath = "", studentPhotoUrl = "", subtitle = "" }) {
       const modal = $("certPreviewModal");
       if (!modal) return;
       const closeM = () => { modal.hidden = true; modal.innerHTML = ""; document.removeEventListener("keydown", onKey); };
@@ -5235,7 +5340,7 @@
       modal.onclick = (ev) => { if (ev.target === modal) closeM(); };
       $("certModClose").addEventListener("click", closeM);
       const cv = $("certModCanvas");
-      renderCertificateToCanvas(cv, { studentNameEn, school, issuedAt });
+      renderCertificateToCanvas(cv, { studentNameEn, school, issuedAt, studentUserId, studentAvatarPath, studentPhotoUrl });
       $("certModPng").addEventListener("click", () => downloadCertificatePng(cv, studentNameEn));
       $("certModPdf").addEventListener("click", () => downloadCertificatePdf(cv, studentNameEn));
     }
@@ -5346,9 +5451,10 @@
 
       // 1B) شهادات التقدير التلقائية (للطالب والمدير والمساعد الإداري)
       if (STATE.communitySubTab === "certificates" && canViewCerts) {
-        const [thRes, ovRes] = await Promise.all([
+        const [thRes, ovRes, stuDirMap] = await Promise.all([
           sb.rpc("get_school_certificate_settings", { p_school_id: schoolId }).then((r) => r).catch(() => ({ data: 50 })),
           sb.rpc("get_school_certificates_overview", { p_school_id: schoolId }).then((r) => r).catch(() => ({ data: [], error: true })),
+          isStudent ? Promise.resolve(new Map()) : loadSchoolStudentsMap(schoolId),
         ]);
         const threshold = Number(thRes?.data) || 50;
         const rows = Array.isArray(ovRes?.data) ? ovRes.data : [];
@@ -5359,11 +5465,13 @@
           const eligible = Boolean(mine.is_eligible) || myPts >= threshold;
           const pct = Math.min(100, Math.round((myPts / Math.max(1, threshold)) * 100));
           const prefillName = mine.cert_name_en || STATE.profileRecord?.full_name_en || "";
+          const myAvatarPath = STATE.profileRecord?.avatar_path || "";
+          const initialThumbUrl = STATE.pendingCertPhotoDataUrl || getLocalCertPhoto(uid) || resolveAvatarUrl(myAvatarPath) || "";
 
           const remCertPts = Math.max(0, threshold - myPts);
           const certAxMood = eligible ? "proud" : "study";
           const certAxText = eligible
-            ? (mine.cert_name_en ? "شهادتك جاهزة يا متفوق! حمّلها كصورة أو PDF وشارك نجاحك!" : "مبروك يا بطل! استحققت شهادة التقدير — اكتب اسمك بالإنجليزية واستلمها فورًا!")
+            ? (mine.cert_name_en ? "شهادتك جاهزة بصورتك واسمك يا متفوق! حمّلها كصورة أو PDF وشارك نجاحك!" : "مبروك يا بطل! استحققت شهادة التقدير — اكتب اسمك بالإنجليزية وارفع صورتك واستلمها فورًا!")
             : `فاضلك ${remCertPts} نقطة بس وتستلم شهادة التقدير! حل اختبارات أكتر وهتوصل بسرعة!`;
           $("mainView").innerHTML = `${headerHtml}
             ${renderApploBarHtml({ id: "certApplo", mood: certAxMood, text: certAxText, compact: true, showTools: true })}
@@ -5378,12 +5486,12 @@
               <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
               ${!eligible ? `
                 <div class="notice">
-                  تحتاج إلى جمع <strong>${threshold} نقطة</strong> للحصول على شهادة التقدير التلقائية باسمك بالإنجليزية. يتبقى لك <strong>${Math.max(0, threshold - myPts)} نقطة</strong>.<br/>
+                  تحتاج إلى جمع <strong>${threshold} نقطة</strong> للحصول على شهادة التقدير التلقائية باسمك وصورتك. يتبقى لك <strong>${Math.max(0, threshold - myPts)} نقطة</strong>.<br/>
                   <span class="text-xs muted">طرق جمع النقاط: الاختبارات الرسمية (حتى 10 نقاط) · تقييم المدرس للواجبات (حتى 10 نقاط) · تقييم الإدارة للمشروعات (حتى 10 نقاط).</span>
                 </div>` : `
                 <div class="celeb-banner" style="text-align:center;">
                   <div class="celeb-banner-title">مبروك! استحققت شهادة التقدير من ${esc(school?.name_ar || "المدرسة")}</div>
-                  <div class="text-xs">اكتب اسمك بالإنجليزية بالأسفل (كما تريد ظهوره على الشهادة) ثم اضغط «إصدار الشهادة».</div>
+                  <div class="text-xs">اكتب اسمك بالإنجليزية وارفع صورتك الشخصية لتظهر داخل الإطار الذهبي على الشهادة تلقائيًا.</div>
                 </div>
                 <form id="claimCertF" class="stack">
                   <div class="field" style="margin:0;">
@@ -5391,8 +5499,23 @@
                     <input id="certNameEnIn" class="input en-font" type="text" dir="ltr" required minlength="2" maxlength="90" value="${esc(prefillName)}" placeholder="e.g. Youssef Mohamed Ahmed" />
                     <small class="text-xs muted">يُكتب بالحروف الإنجليزية فقط ليظهر بشكل أنيق ورسمي على شهادة التقدير.</small>
                   </div>
+                  <div class="field" style="margin:0;">
+                    <label class="field-label">صورتك على الشهادة (توضع تلقائيًا داخل الإطار الذهبي)</label>
+                    <div class="cert-photo-picker">
+                      <div class="cert-photo-thumb-wrap">
+                        <img id="certPhotoThumb" src="${esc(initialThumbUrl)}" alt="صورة الشهادة" ${initialThumbUrl ? "" : "hidden"} />
+                        <span id="certPhotoThumbFb" style="color:#fbbf24;display:${initialThumbUrl ? "none" : "grid"};place-items:center;">${ICO.camera}</span>
+                      </div>
+                      <div style="flex:1;min-width:190px;display:flex;flex-direction:column;gap:6px;">
+                        <div class="row" style="flex-wrap:wrap;gap:8px;">
+                          <label class="btn btn-teal btn-sm" for="certPhotoIn" style="cursor:pointer;">${ICO.camera} اختيار / تغيير صورة الشهادة<input type="file" id="certPhotoIn" accept="image/*" hidden /></label>
+                        </div>
+                        <small class="text-xs muted" id="certPhotoHint">اختر صورة واضحة لوجهك — تُضبط وتُقص تلقائيًا داخل الإطار الذهبي (ولو لم ترفع صورة، تُستخدم صورتك الشخصية إن وُجدت).</small>
+                      </div>
+                    </div>
+                  </div>
                   <div id="claimCertMsg" hidden></div>
-                  <button type="submit" class="btn btn-gold btn-block" id="claimCertBtn">${ICO.award} ${mine.cert_id ? "تحديث الاسم وإعادة توليد الشهادة" : "إصدار شهادة التقدير الآن"}</button>
+                  <button type="submit" class="btn btn-gold btn-block" id="claimCertBtn">${ICO.award} ${mine.cert_id ? "تحديث الاسم والصورة وإعادة توليد الشهادة" : "إصدار شهادة التقدير الآن"}</button>
                 </form>`}
             </section>
 
@@ -5411,12 +5534,60 @@
 
           bindTabs();
           bindApploBar("certApplo");
+
+          // Load dedicated saved cert-photo into thumbnail if available
+          if (eligible && $("certPhotoThumb") && !STATE.pendingCertPhotoDataUrl) {
+            const savedUrl = resolveCertPhotoUrl(uid, STATE.certPhotoCacheBust || Date.now());
+            loadCertImageSafe(savedUrl).then((im) => {
+              if (im && im.naturalWidth > 0 && $("certPhotoThumb")) {
+                $("certPhotoThumb").src = savedUrl;
+                $("certPhotoThumb").hidden = false;
+                if ($("certPhotoThumbFb")) $("certPhotoThumbFb").style.display = "none";
+              }
+            });
+          }
+
+          const redrawStuCert = () => {
+            if (eligible && mine.cert_name_en && $("stuCertCanvas")) {
+              const cv = $("stuCertCanvas");
+              renderCertificateToCanvas(cv, {
+                studentNameEn: ($("certNameEnIn")?.value.trim() || mine.cert_name_en),
+                school,
+                issuedAt: mine.issued_at,
+                studentUserId: uid,
+                studentAvatarPath: myAvatarPath,
+                studentPhotoUrl: STATE.pendingCertPhotoDataUrl || "",
+                cacheBust: STATE.certPhotoCacheBust || 0,
+              });
+            }
+          };
+
           if (eligible && mine.cert_name_en && $("stuCertCanvas")) {
             const cv = $("stuCertCanvas");
-            renderCertificateToCanvas(cv, { studentNameEn: mine.cert_name_en, school, issuedAt: mine.issued_at });
+            redrawStuCert();
             $("stuCertPngBtn").addEventListener("click", () => { downloadCertificatePng(cv, mine.cert_name_en); playApploSfx("love"); showAxDockBubble("love", pickApploLine("cert_downloaded"), 5500); });
             $("stuCertPdfBtn").addEventListener("click", () => { downloadCertificatePdf(cv, mine.cert_name_en); playApploSfx("love"); showAxDockBubble("love", pickApploLine("cert_downloaded"), 5500); });
           }
+
+          if ($("certPhotoIn")) {
+            $("certPhotoIn").addEventListener("change", async (e) => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              try {
+                const { blob, dataUrl } = await compressImageToBlob(f, 900, true);
+                STATE.pendingCertPhotoFile = blob;
+                STATE.pendingCertPhotoDataUrl = dataUrl;
+                if ($("certPhotoThumb")) { $("certPhotoThumb").src = dataUrl; $("certPhotoThumb").hidden = false; }
+                if ($("certPhotoThumbFb")) $("certPhotoThumbFb").style.display = "none";
+                if ($("certPhotoHint")) $("certPhotoHint").textContent = "تم اختيار الصورة بنجاح — اضغط زر «إصدار / تحديث الشهادة» بالأسفل لحفظها على الشهادة.";
+                redrawStuCert();
+                showToast("تم تجهيز صورتك داخل الإطار الذهبي — اضغط حفظ لتأكيد الشهادة.");
+              } catch (err) {
+                showToast("تعذر معالجة الصورة: " + (err.message || err), true);
+              }
+            });
+          }
+
           if ($("claimCertF")) {
             $("claimCertF").addEventListener("submit", async (e) => {
               e.preventDefault();
@@ -5428,8 +5599,20 @@
                 msg.hidden = false;
                 return;
               }
-              btn.disabled = true; btn.textContent = "جارٍ إصدار الشهادة..."; msg.hidden = true;
+              btn.disabled = true; btn.textContent = "جارٍ حفظ الصورة وإصدار الشهادة..."; msg.hidden = true;
               try {
+                if (STATE.pendingCertPhotoFile) {
+                  const certPath = `${uid}/cert-photo.jpg`;
+                  const { error: upErr } = await sb.storage.from(AVATAR_BUCKET).upload(certPath, STATE.pendingCertPhotoFile, { upsert: true, contentType: "image/jpeg", cacheControl: "60" });
+                  if (upErr) {
+                    setLocalCertPhoto(uid, STATE.pendingCertPhotoDataUrl);
+                  } else {
+                    setLocalCertPhoto(uid, STATE.pendingCertPhotoDataUrl);
+                    STATE.certPhotoCacheBust = Date.now();
+                  }
+                  STATE.pendingCertPhotoFile = null;
+                  STATE.pendingCertPhotoDataUrl = "";
+                }
                 const { error } = await sb.rpc("claim_student_certificate", { p_school_id: schoolId, p_student_name_en: rawName });
                 if (error) throw error;
                 if (STATE.profileRecord) STATE.profileRecord.full_name_en = rawName;
@@ -5437,7 +5620,7 @@
                 fireExamCelebration(125);
                 playApploSfx("finish");
                 awardAxXp(30, "proud", pickApploLine("cert_claimed"));
-                showToast("مبروك! تم إصدار شهادة التقدير باسمك بنجاح.");
+                showToast("مبروك! تم إصدار شهادة التقدير باسمك وصورتك بنجاح.");
                 renderCommunityHub(schoolId, school, opts);
               } catch (err) {
                 msg.className = "notice notice-danger";
@@ -5457,7 +5640,7 @@
               <div>
                 <span class="chip chip-warn">إعدادات شهادة التقدير التلقائية</span>
                 <h2 style="margin:6px 0 2px;font-size:1.2rem;font-weight:900;">تحديد عدد النقاط المطلوب للشهادة</h2>
-                <div class="text-xs muted">بمجرد وصول أي طالب لهذا الرصيد من النقاط، تُفتح له شهادة التقدير تلقائيًا بشعار واسم وتوقيع المدرسة بالإنجليزية.</div>
+                <div class="text-xs muted">بمجرد وصول أي طالب لهذا الرصيد من النقاط، تُفتح له شهادة التقدير تلقائيًا بشعار واسم المدرسة وصورته الشخصية داخل الإطار الذهبي.</div>
               </div>
               <button type="button" class="btn btn-outline btn-sm" id="admPrevCertBtn">${ICO.eye} معاينة نموذج المدرسة</button>
             </div>
@@ -5469,7 +5652,7 @@
               <button type="submit" class="btn btn-gold" id="certThBtn">${ICO.save} حفظ الحد (${threshold} نقطة)</button>
             </form>
             <div id="certThMsg" hidden></div>` : `<div class="notice">الحد الحالي المعتمد من مدير المدرسة لاستحقاق الشهادة: <strong class="mono">${threshold} نقطة</strong></div>`}
-            <div class="text-xs muted">الاسم الإنجليزي المستخدم على الشهادة والتوقيع: <strong class="en-font" style="color:var(--accent-teal);">${esc(school?.name_en || school?.name_ar || "—")}</strong></div>
+            <div class="text-xs muted">اسم المدرسة المستخدم على الشهادة: <strong class="en-font" style="color:var(--accent-teal);">${esc(school?.name_en || school?.name_ar || "—")}</strong></div>
           </section>
 
           <div class="stats-grid" style="margin-bottom:14px;">
@@ -5503,16 +5686,19 @@
             studentNameEn: "Youssef Mohamed Ahmed",
             school,
             issuedAt: new Date().toISOString(),
-            subtitle: "معاينة تجريبية لشكل شهادة مدرستك بالشعار والتوقيع",
+            subtitle: "معاينة تجريبية لشكل شهادة مدرستك بالشعار ومكان صورة الطالب",
           }));
         }
         document.querySelectorAll("[data-adm-cert]").forEach((b) => b.addEventListener("click", () => {
           const r = rows[Number(b.getAttribute("data-adm-cert"))];
           if (!r) return;
+          const stInfo = stuDirMap.get(r.student_user_id) || {};
           openCertificatePreviewModal({
             studentNameEn: r.cert_name_en || r.full_name_en || r.full_name_ar,
             school,
             issuedAt: r.issued_at || new Date().toISOString(),
+            studentUserId: r.student_user_id || "",
+            studentAvatarPath: stInfo.avatar_path || "",
             subtitle: `${r.full_name_ar || ""} · ${r.platform_code || ""} · ${r.total_points} نقطة`,
           });
         }));
