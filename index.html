@@ -356,6 +356,130 @@
     }
     .sub-details-summary::-webkit-details-marker { display: none; }
 
+    /* نافذة تأكيد تسليم الاختبار الاحترافية */
+    .ex-confirm-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 145;
+      background: rgba(3, 9, 18, 0.8);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      animation: fadeUp 160ms ease;
+    }
+    [data-theme="light"] .ex-confirm-backdrop {
+      background: rgba(15, 23, 42, 0.48);
+    }
+    .ex-confirm-card {
+      width: min(100%, 470px);
+      border-radius: 24px;
+      padding: 22px 20px 20px;
+      background: radial-gradient(ellipse 90% 45% at 50% 0%, rgba(24, 210, 189, 0.16), transparent 65%), var(--bg-surface-solid);
+      border: 1.5px solid var(--accent-teal-border);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      text-align: center;
+      animation: fadeUp 200ms cubic-bezier(.22, 1, .36, 1);
+    }
+    .ex-confirm-card.has-warn {
+      background: radial-gradient(ellipse 90% 45% at 50% 0%, rgba(245, 158, 11, 0.18), transparent 65%), var(--bg-surface-solid);
+      border-color: rgba(245, 158, 11, 0.5);
+    }
+    .ex-confirm-orb {
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
+      margin: 0 auto;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.24), rgba(24, 210, 189, 0.22));
+      border: 1.5px solid rgba(16, 185, 129, 0.55);
+      color: var(--status-ok);
+      box-shadow: 0 0 28px rgba(16, 185, 129, 0.24);
+    }
+    .ex-confirm-card.has-warn .ex-confirm-orb {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(239, 68, 68, 0.18));
+      border-color: rgba(245, 158, 11, 0.55);
+      color: var(--status-warn);
+      box-shadow: 0 0 28px rgba(245, 158, 11, 0.22);
+    }
+    .ex-confirm-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .ex-confirm-stat {
+      padding: 10px 8px;
+      border-radius: 14px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .ex-confirm-stat strong {
+      font-size: 1.05rem;
+      font-weight: 900;
+    }
+    .ex-confirm-stat span {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      font-weight: 700;
+    }
+    .ex-unans-wrap {
+      padding: 11px 12px;
+      border-radius: 14px;
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      text-align: start;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .ex-unans-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .ex-unans-pill {
+      min-width: 34px;
+      height: 32px;
+      padding: 0 8px;
+      border-radius: 9px;
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      background: var(--bg-input);
+      color: var(--status-warn);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .ex-unans-pill:hover {
+      background: rgba(245, 158, 11, 0.2);
+    }
+    .ex-confirm-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 10px;
+      margin-top: 2px;
+    }
+    .stu-meta-strip {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.76rem;
+    }
+
+
     .skel-stack { display:flex; flex-direction:column; gap:12px; }
     .skel-card {
       height:92px; border-radius:16px;
@@ -920,6 +1044,7 @@
   <main class="container" id="mainView"></main>
   <nav class="bottom-nav" id="bottomNav" hidden aria-label="التنقل السريع"></nav>
   <div id="filePreviewModal" class="preview-modal" hidden role="dialog" aria-modal="true"></div>
+  <div id="examConfirmModal" class="ex-confirm-backdrop" hidden role="dialog" aria-modal="true"></div>
   <div id="pwaUpdateBar" class="pwa-update-bar" hidden>
     <div style="font-size:.82rem;font-weight:800;">تحديث جديد متاح لمنصة APPLIX</div>
     <button type="button" class="btn btn-teal btn-sm" id="pwaReloadNowBtn">تحديث الآن</button>
@@ -1071,7 +1196,7 @@
       bulkSchoolId: null, bulkRows: [],
       studentStatsCache: { userId: null, points: 0, rank: "#—", loadedAt: 0 },
       aiMode: "explain", aiSubject: "عام", aiMessages: [], aiLoadedUserId: null,
-      aiQuota: { remaining: null, limit: null }, aiGeneratedMcqs: [], aiSettingsOpen: false, aiPendingFile: null, aiLoadingFile: null, aiLoadedPdf: null, aiTone: "egyptian", aiQuizCount: 5, aiQuizDiff: "medium", aiDraftPrompt: "", studentMyGradeId: "", adminStuSearch: "", adminStaffSearch: "",
+      aiQuota: { remaining: null, limit: null }, aiGeneratedMcqs: [], aiSettingsOpen: false, aiPendingFile: null, aiLoadingFile: null, aiLoadedPdf: null, aiTone: "egyptian", aiQuizCount: 5, aiQuizDiff: "medium", aiDraftPrompt: "", studentMyGradeId: "", adminStuSearch: "", adminStaffSearch: "", examsSubTab: "list", examResultsSearch: "", examResultsFilter: "all", examGradesFilterExam: "all", teacherAssignSearch: "", teacherAssignFilter: "all", aiDepth: "deep",
     };
 
     function showToast(msg, isError = false) {
@@ -1125,6 +1250,7 @@
       staff: { schoolId: null, teachers: [], assistants: [], assignments: [], permDefs: [], permAssigns: [], loadedAt: 0 },
       students: { schoolId: null, list: [], loadedAt: 0 },
       timetables: { schoolId: null, list: [], loadedAt: 0 },
+      studentsDir: { schoolId: null, map: new Map(), loadedAt: 0 },
       superDb: { users: [], audits: [], alerts: [], loadedAt: 0 },
       superOv: { schools: [], members: [], alertsCount: 0, has2FA: false, loadedAt: 0 },
     };
@@ -1669,6 +1795,7 @@
       const t = [];
       if (STATE.assistantPermissions.has("manage_content") || STATE.assistantPermissions.has("delete_files")) t.push({ id: "curriculum", ar: "المناهج" }, { id: "library", ar: "المكتبة" });
       if (STATE.assistantPermissions.has("view_students")) t.push({ id: "students", ar: "الطلاب" });
+      t.push({ id: "exams", ar: "الدرجات" });
       if (STATE.assistantPermissions.has("manage_announcements")) t.push({ id: "announcements", ar: "الإعلانات" });
       return t;
     }
@@ -3185,7 +3312,7 @@
           </div>
 
           <div class="ai-settings-drawer" id="aiSettingsDrawer" ${STATE.aiSettingsOpen ? "" : "hidden"}>
-            <div class="grid-2" style="gap:10px;">
+            <div class="grid-3" style="gap:10px;">
               <div class="field" style="margin:0;">
                 <label class="field-label text-xs" for="aiSubSel">المادة الدراسية</label>
                 <select class="input" id="aiSubSel" style="min-height:38px;">
@@ -3197,6 +3324,12 @@
                 <label class="field-label text-xs">أسلوب الشرح واللهجة</label>
                 <div class="ai-tone-row">
                   ${Object.entries(toneLabels).map(([tk, tl]) => `<button type="button" class="btn btn-sm ${STATE.aiTone === tk ? "btn-teal" : "btn-outline"}" data-aitone="${tk}" style="flex:1;min-height:36px;padding:0 8px;font-size:.76rem;">${tl}</button>`).join("")}
+                </div>
+              </div>
+              <div class="field" style="margin:0;">
+                <label class="field-label text-xs">جودة وعمق الإجابة</label>
+                <div class="ai-tone-row">
+                  ${Object.entries({ quick: "مختصر", balanced: "متوازن", deep: "معمّق ★" }).map(([dk, dl]) => `<button type="button" class="btn btn-sm ${STATE.aiDepth === dk ? "btn-teal" : "btn-outline"}" data-aidepth="${dk}" style="flex:1;min-height:36px;padding:0 8px;font-size:.76rem;">${dl}</button>`).join("")}
                 </div>
               </div>
             </div>
@@ -3359,6 +3492,15 @@
         });
         updateCtxLabel();
       }));
+      document.querySelectorAll("[data-aidepth]").forEach((b) => b.addEventListener("click", () => {
+        STATE.aiDepth = b.getAttribute("data-aidepth");
+        document.querySelectorAll("[data-aidepth]").forEach((x) => {
+          const on = x.getAttribute("data-aidepth") === STATE.aiDepth;
+          x.classList.toggle("btn-teal", on);
+          x.classList.toggle("btn-outline", !on);
+        });
+        updateCtxLabel();
+      }));
       document.querySelectorAll("[data-aimode]").forEach((b) => b.addEventListener("click", () => {
         STATE.aiMode = b.getAttribute("data-aimode");
         document.querySelectorAll("[data-aimode]").forEach((x) => x.classList.toggle("active", x.getAttribute("data-aimode") === STATE.aiMode));
@@ -3469,11 +3611,12 @@
         chatBox.scrollTop = chatBox.scrollHeight;
 
         try {
-          const histPayload = STATE.aiMessages.slice(-9, -1).map((x) => ({ role: x.role, text: x.text }));
+          const histPayload = STATE.aiMessages.slice(-11, -1).map((x) => ({ role: x.role, text: x.text }));
           const reqPayload = {
             mode: apiMode,
             sub_mode: m,
             tone: STATE.aiTone,
+            depth: STATE.aiDepth,
             count: STATE.aiQuizCount,
             difficulty: STATE.aiQuizDiff,
             subject_name: STATE.aiSubject,
@@ -4258,58 +4401,508 @@
       });
     }
 
-    async function renderExamResultsViewer(schoolId, school, examId) {
-      $("mainView").innerHTML = `<div class="notice">جارٍ تحميل النتائج...</div>`;
-      const [exR, resR, stuR] = await Promise.all([
-        sb.from("exams").select("*").eq("id", examId).single(),
-        sb.from("exam_results").select("*").eq("exam_id", examId).order("graded_at", { ascending: false }),
-        sb.from("school_memberships").select("user_id, users(platform_code, profiles(full_name_ar))").eq("school_id", schoolId).eq("role", "student"),
+    async function loadSchoolStudentsMap(schoolId, force = false) {
+      const c = CACHE.studentsDir;
+      if (!force && c.schoolId === schoolId && Date.now() - c.loadedAt <= CACHE_TTL_MS && c.map.size > 0) return c.map;
+      const map = new Map();
+      const upsertStu = (raw) => {
+        if (!raw) return;
+        const uid = raw.user_id || raw.student_user_id || raw.id;
+        if (!uid) return;
+        const prev = map.get(uid) || {};
+        map.set(uid, {
+          user_id: uid,
+          platform_code: raw.platform_code || raw.users?.platform_code || prev.platform_code || "",
+          full_name_ar: raw.full_name_ar || raw.users?.profiles?.full_name_ar || prev.full_name_ar || "",
+          full_name_en: raw.full_name_en || raw.users?.profiles?.full_name_en || prev.full_name_en || "",
+          avatar_path: raw.avatar_path || raw.users?.profiles?.avatar_path || prev.avatar_path || "",
+          membership_status: raw.membership_status || prev.membership_status || "active",
+          joined_at: raw.joined_at || prev.joined_at || null,
+          total_points: typeof raw.total_points === "number" ? raw.total_points : (prev.total_points ?? null),
+          school_rank: typeof raw.school_rank === "number" ? raw.school_rank : (prev.school_rank ?? null),
+        });
+      };
+
+      const [rpcRes, lbRes] = await Promise.all([
+        sb.rpc("get_school_students_directory", { p_school_id: schoolId }).then((r) => r).catch(() => ({ data: null, error: true })),
+        sb.from("school_leaderboards_view").select("student_user_id, full_name_ar, total_points, school_rank").eq("school_id", schoolId).then((r) => r).catch(() => ({ data: [] })),
       ]);
-      const results = resR.data || [], students = stuR.data || [];
+
+      if (!rpcRes?.error && Array.isArray(rpcRes?.data) && rpcRes.data.length) {
+        rpcRes.data.forEach(upsertStu);
+      } else {
+        let fetched = false;
+        try {
+          const accRes = await callManageAccounts({ action: "list_school_accounts", school_id: schoolId, roles: ["student"] });
+          if (Array.isArray(accRes?.accounts) && accRes.accounts.length) {
+            accRes.accounts.forEach(upsertStu);
+            fetched = true;
+          }
+        } catch (_) {}
+        if (!fetched) {
+          const memRes = await sb.from("school_memberships")
+            .select("user_id, membership_status, joined_at, users(platform_code, profiles(full_name_ar, full_name_en, avatar_path))")
+            .eq("school_id", schoolId).eq("role", "student");
+          (memRes.data || []).forEach(upsertStu);
+        }
+      }
+
+      (lbRes?.data || []).forEach((lb) => {
+        upsertStu({
+          user_id: lb.student_user_id,
+          full_name_ar: lb.full_name_ar,
+          total_points: Number(lb.total_points ?? 0),
+          school_rank: Number(lb.school_rank ?? 0) || null,
+        });
+      });
+
+      Object.assign(c, { schoolId, map, loadedAt: Date.now() });
+      return map;
+    }
+
+    async function loadSchoolExamResultsData(schoolId, examId = null) {
+      const [rpcRes, stuMap] = await Promise.all([
+        sb.rpc("get_school_exam_results", { p_school_id: schoolId, p_exam_id: examId || null }).then((r) => r).catch(() => ({ data: null, error: true })),
+        loadSchoolStudentsMap(schoolId),
+      ]);
+
+      if (!rpcRes?.error && Array.isArray(rpcRes?.data)) {
+        return rpcRes.data.map((r) => {
+          const st = stuMap.get(r.student_user_id) || {};
+          return {
+            ...r,
+            platform_code: r.platform_code || st.platform_code || "—",
+            full_name_ar: r.full_name_ar || st.full_name_ar || "طالب",
+            full_name_en: r.full_name_en || st.full_name_en || "",
+            avatar_path: r.avatar_path || st.avatar_path || "",
+            membership_status: r.membership_status || st.membership_status || "active",
+            total_points: st.total_points ?? null,
+            school_rank: st.school_rank ?? null,
+          };
+        });
+      }
+
+      // Fallback direct query
+      let exQuery = sb.from("exams").select("id, title, exam_type, subject_id, grade_id, specialization_id").eq("school_id", schoolId);
+      if (examId) exQuery = exQuery.eq("id", examId);
+      const { data: exList } = await exQuery;
+      const exMap = new Map((exList || []).map((e) => [e.id, e]));
+      const exIds = [...exMap.keys()];
+      if (!exIds.length) return [];
+
+      const { data: resRows } = await sb.from("exam_results").select("*").in("exam_id", exIds).order("graded_at", { ascending: false });
+      return (resRows || []).map((r) => {
+        const ex = exMap.get(r.exam_id) || {};
+        const st = stuMap.get(r.student_user_id) || {};
+        return {
+          result_id: r.id,
+          exam_id: r.exam_id,
+          exam_title: ex.title || "اختبار",
+          exam_type: ex.exam_type || "official",
+          subject_id: ex.subject_id || null,
+          grade_id: ex.grade_id || null,
+          specialization_id: ex.specialization_id || null,
+          student_user_id: r.student_user_id,
+          platform_code: st.platform_code || "—",
+          full_name_ar: st.full_name_ar || "طالب",
+          full_name_en: st.full_name_en || "",
+          avatar_path: st.avatar_path || "",
+          membership_status: st.membership_status || "active",
+          total_points: st.total_points ?? null,
+          school_rank: st.school_rank ?? null,
+          raw_score: r.raw_score,
+          max_score: r.max_score,
+          percentage: r.percentage,
+          is_released: r.is_released,
+          graded_at: r.graded_at,
+        };
+      });
+    }
+
+    function openExamSubmitModal({ examTitle, total, answeredCount, unansweredIndexes, remainingText, onJumpToQuestion, onConfirmSubmit }) {
+      const modal = $("examConfirmModal");
+      if (!modal) { onConfirmSubmit(); return; }
+      const left = Math.max(0, total - answeredCount);
+      const hasWarn = left > 0;
+      const closeModal = () => {
+        modal.hidden = true;
+        modal.innerHTML = "";
+        document.removeEventListener("keydown", onKey);
+      };
+      const onKey = (ev) => { if (ev.key === "Escape") closeModal(); };
+      document.addEventListener("keydown", onKey);
+
+      modal.hidden = false;
+      modal.innerHTML = `
+        <div class="ex-confirm-card ${hasWarn ? "has-warn" : ""}">
+          <div class="ex-confirm-orb">
+            ${hasWarn
+              ? `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`
+              : `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`}
+          </div>
+          <div>
+            <h2 style="margin:0 0 4px;font-size:1.22rem;font-weight:900;">${hasWarn ? "تنبيه: توجد أسئلة بدون إجابة!" : "جاهز لتسليم الاختبار؟"}</h2>
+            <div class="text-xs muted">${esc(examTitle)}</div>
+          </div>
+
+          <div class="ex-confirm-stats">
+            <div class="ex-confirm-stat">
+              <strong style="color:var(--status-ok);" class="mono">${answeredCount} / ${total}</strong>
+              <span>تمت الإجابة</span>
+            </div>
+            <div class="ex-confirm-stat">
+              <strong style="color:${hasWarn ? "var(--status-warn)" : "var(--status-ok)"};" class="mono">${left}</strong>
+              <span>بدون إجابة</span>
+            </div>
+            <div class="ex-confirm-stat">
+              <strong style="color:var(--accent-teal);" class="mono">${esc(remainingText || "--:--")}</strong>
+              <span>الوقت المتبقي</span>
+            </div>
+          </div>
+
+          ${hasWarn && unansweredIndexes.length ? `
+            <div class="ex-unans-wrap">
+              <div class="text-xs" style="font-weight:800;color:var(--status-warn);">الأسئلة التي لم تُجب عنها (اضغط على الرقم للرجوع للسؤال فورًا):</div>
+              <div class="ex-unans-pills">
+                ${unansweredIndexes.map((qi) => `<button type="button" class="ex-unans-pill" data-exjump="${qi}">س ${qi + 1}</button>`).join("")}
+              </div>
+            </div>` : `<div class="notice notice-ok" style="text-align:center;font-weight:700;">ممتاز! أجبت على جميع أسئلة الاختبار بنجاح.</div>`}
+
+          <div class="text-xs muted">بعد التأكيد، سيتم حفظ إجاباتك وتصحيح الاختبار تلقائيًا ولن يمكنك التعديل بعدها.</div>
+
+          <div class="ex-confirm-actions">
+            <button type="button" class="btn btn-outline" id="exConfCancelBtn">العودة للمراجعة</button>
+            <button type="button" class="btn ${hasWarn ? "btn-warn" : "btn-teal"}" id="exConfOkBtn">${ICO.check} تأكيد التسليم الآن</button>
+          </div>
+        </div>`;
+
+      modal.onclick = (ev) => { if (ev.target === modal) closeModal(); };
+      $("exConfCancelBtn").addEventListener("click", closeModal);
+      $("exConfOkBtn").addEventListener("click", () => { closeModal(); onConfirmSubmit(); });
+      modal.querySelectorAll("[data-exjump]").forEach((b) => b.addEventListener("click", () => {
+        const qi = Number(b.getAttribute("data-exjump"));
+        closeModal();
+        if (typeof onJumpToQuestion === "function") onJumpToQuestion(qi);
+      }));
+    }
+
+    async function renderExamResultsViewer(schoolId, school, examId) {
+      $("mainView").innerHTML = skeletonHtml(3, false);
+      const [exR, cur, rows] = await Promise.all([
+        sb.from("exams").select("*").eq("id", examId).maybeSingle(),
+        loadCurriculum(schoolId),
+        loadSchoolExamResultsData(schoolId, examId),
+      ]);
+      const exam = exR.data || {};
+      const subName = cur.subjects.find((s) => s.id === exam.subject_id)?.name_ar || "";
+      const gradeName = cur.grades.find((g) => g.id === exam.grade_id)?.name_ar || "";
+      const totalCnt = rows.length;
+      const passCnt = rows.filter((r) => Number(r.percentage) >= 50).length;
+      const passRate = totalCnt ? Math.round((passCnt / totalCnt) * 100) : 0;
+      const avgPct = totalCnt ? (rows.reduce((s, r) => s + Number(r.percentage || 0), 0) / totalCnt).toFixed(1) : "0";
+      const topScore = totalCnt ? rows.reduce((best, r) => (Number(r.percentage) > Number(best.percentage) ? r : best), rows[0]) : null;
+
+      const getFiltered = () => {
+        const q = STATE.examResultsSearch.trim().toLowerCase();
+        const flt = STATE.examResultsFilter;
+        return rows.filter((r) => {
+          if (flt === "pass" && Number(r.percentage) < 50) return false;
+          if (flt === "fail" && Number(r.percentage) >= 50) return false;
+          if (!q) return true;
+          return `${r.platform_code || ""} ${r.full_name_ar || ""} ${r.full_name_en || ""}`.toLowerCase().includes(q);
+        });
+      };
+
+      const renderRowsHtml = () => {
+        const list = getFiltered();
+        if (!list.length) return `<tr><td colspan="6" class="muted" style="text-align:center;padding:20px;">لا توجد نتائج مطابقة للبحث.</td></tr>`;
+        return list.map((r) => {
+          const avUrl = resolveAvatarUrl(r.avatar_path || "");
+          const initCh = (r.full_name_en || r.full_name_ar || "ط").trim().charAt(0).toUpperCase();
+          const isAct = (r.membership_status || "active") === "active";
+          return `<tr>
+            <td class="mono"><span class="code-chip">${esc(r.platform_code || "—")}</span></td>
+            <td>
+              <div class="row" style="gap:8px;">
+                ${avUrl ? `<img src="${esc(avUrl)}" class="stu-av-mini" alt="" />` : `<span class="stu-av-mini">${esc(initCh)}</span>`}
+                <div>
+                  <strong>${esc(r.full_name_ar || "طالب")}</strong>
+                  ${r.full_name_en ? `<div class="text-xs muted en-font">${esc(r.full_name_en)}</div>` : ""}
+                </div>
+              </div>
+            </td>
+            <td><span class="chip ${isAct ? "chip-ok" : "chip-danger"}">${isAct ? "نشط" : "موقوف"}</span></td>
+            <td class="mono"><strong>${r.raw_score} / ${r.max_score}</strong></td>
+            <td><span class="chip ${Number(r.percentage) >= 50 ? "chip-ok" : "chip-danger"} mono">${r.percentage}%</span></td>
+            <td class="text-xs muted">${r.graded_at ? new Date(r.graded_at).toLocaleString("ar-EG") : "—"}</td>
+          </tr>`;
+        }).join("");
+      };
+
       $("mainView").innerHTML = `
-        <div class="row-between" style="margin-bottom:12px;"><button type="button" class="btn btn-outline btn-sm" id="bkR">← الاختبارات</button><span class="chip chip-teal">${results.length} نتيجة</span></div>
-        <h1 style="margin:0 0 12px;font-size:1.3rem;">نتائج: ${esc(exR.data?.title || "")}</h1>
-        <section class="card">${results.length ? `<div class="table-wrap"><table><thead><tr><th>ID</th><th>الطالب</th><th>الدرجة</th><th>النسبة</th><th>التاريخ</th></tr></thead><tbody>${results.map((r) => { const st = students.find((x) => x.user_id === r.student_user_id); return `<tr><td class="mono">${esc(st?.users?.platform_code || "—")}</td><td>${esc(st?.users?.profiles?.full_name_ar || "طالب")}</td><td class="mono"><strong>${r.raw_score}/${r.max_score}</strong></td><td><span class="chip ${Number(r.percentage) >= 50 ? "chip-ok" : "chip-danger"}">${r.percentage}%</span></td><td class="text-xs muted">${new Date(r.graded_at).toLocaleString("ar-EG")}</td></tr>`; }).join("")}</tbody></table></div>` : `<div class="text-xs muted">لا توجد نتائج بعد.</div>`}</section>`;
+        <div class="row-between" style="margin-bottom:12px;">
+          <button type="button" class="btn btn-outline btn-sm" id="bkR">← قائمة الاختبارات</button>
+          <div class="row" style="gap:6px;">
+            ${totalCnt ? `<button type="button" class="btn btn-teal btn-sm" id="expExamXls">${ICO.download} تصدير Excel</button>` : ""}
+            <span class="chip chip-teal">${totalCnt} نتيجة</span>
+          </div>
+        </div>
+        <div style="margin-bottom:12px;">
+          <span class="chip ${exam.exam_type === "official" ? "chip-warn" : "chip-blue"}">${exam.exam_type === "official" ? "اختبار رسمي" : "اختبار تدريبي"}</span>
+          <h1 style="margin:6px 0 2px;font-size:1.3rem;">نتائج: ${esc(exam.title || "")}</h1>
+          ${subName || gradeName ? `<div class="text-xs muted">${esc(subName)}${gradeName ? " · " + esc(gradeName) : ""}</div>` : ""}
+        </div>
+
+        <div class="stats-grid" style="margin-bottom:14px;">
+          <div class="stat-card"><div><div class="stat-val" style="color:var(--accent-teal);">${totalCnt}</div><div class="stat-lbl">عدد المختبرين</div></div></div>
+          <div class="stat-card"><div><div class="stat-val" style="color:var(--status-ok);">${passRate}%</div><div class="stat-lbl">نسبة النجاح (${passCnt})</div></div></div>
+          <div class="stat-card"><div><div class="stat-val">${avgPct}%</div><div class="stat-lbl">متوسط النسبة</div></div></div>
+          <div class="stat-card"><div><div class="stat-val" style="color:#fbbf24;">${topScore ? `${topScore.raw_score}/${topScore.max_score}` : "—"}</div><div class="stat-lbl">أعلى درجة</div></div></div>
+        </div>
+
+        <section class="card stack">
+          <div class="grid-2">
+            <input id="exResQ" class="input" type="search" value="${esc(STATE.examResultsSearch)}" placeholder="ابحث باسم الطالب أو الـ ID..." />
+            <select id="exResFlt" class="input">
+              <option value="all" ${STATE.examResultsFilter === "all" ? "selected" : ""}>كل الطلاب (${totalCnt})</option>
+              <option value="pass" ${STATE.examResultsFilter === "pass" ? "selected" : ""}>ناجح ≥ 50% (${passCnt})</option>
+              <option value="fail" ${STATE.examResultsFilter === "fail" ? "selected" : ""}>أقل من 50% (${totalCnt - passCnt})</option>
+            </select>
+          </div>
+          ${totalCnt ? `<div class="table-wrap"><table><thead><tr><th>ID الطالب</th><th>بيانات الطالب</th><th>الحالة</th><th>الدرجة</th><th>النسبة</th><th>تاريخ التصحيح</th></tr></thead><tbody id="exResTbody">${renderRowsHtml()}</tbody></table></div>` : `<div class="text-xs muted">لا توجد نتائج مسجّلة لهذا الاختبار بعد.</div>`}
+        </section>`;
+
       $("bkR").addEventListener("click", () => { STATE.activeExamResultsId = null; render(); });
+      if ($("exResQ")) $("exResQ").addEventListener("input", (e) => { STATE.examResultsSearch = e.target.value; $("exResTbody").innerHTML = renderRowsHtml(); });
+      if ($("exResFlt")) $("exResFlt").addEventListener("change", (e) => { STATE.examResultsFilter = e.target.value; $("exResTbody").innerHTML = renderRowsHtml(); });
+      if ($("expExamXls")) $("expExamXls").addEventListener("click", async () => {
+        try {
+          await loadLib("xlsx");
+          const list = getFiltered();
+          const ws = XLSX.utils.json_to_sheet(list.map((r, i) => ({
+            "#": i + 1,
+            "ID الطالب": r.platform_code || "—",
+            "اسم الطالب بالعربي": r.full_name_ar || "طالب",
+            "الاسم بالإنجليزي": r.full_name_en || "",
+            "الدرجة": `${r.raw_score} / ${r.max_score}`,
+            "النسبة المئوية": `${r.percentage}%`,
+            "تاريخ التصحيح": r.graded_at ? new Date(r.graded_at).toLocaleString("ar-EG") : "",
+          })));
+          ws["!cols"] = [{ wch: 6 }, { wch: 16 }, { wch: 28 }, { wch: 22 }, { wch: 14 }, { wch: 14 }, { wch: 22 }];
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, "ExamResults");
+          XLSX.writeFile(wb, `APPLIX-Exam-Results-${Date.now()}.xlsx`);
+          showToast("تم تصدير كشف الدرجات إلى Excel بنجاح.");
+        } catch (err) { showToast(err.message || "تعذر التصدير.", true); }
+      });
     }
 
     async function renderStaffExamsManager(schoolId, school, opts) {
       const { mode = "official", isSuperManaging = false, teacherMembership = null } = opts;
-      if (STATE.activeExamBuilderId) return renderExamQuestionBuilder(schoolId, school, STATE.activeExamBuilderId, opts);
+      if (STATE.activeExamBuilderId && mode !== "results_only") return renderExamQuestionBuilder(schoolId, school, STATE.activeExamBuilderId, opts);
       if (STATE.activeExamResultsId) return renderExamResultsViewer(schoolId, school, STATE.activeExamResultsId);
+
       const isOfficial = mode === "official";
-      $("mainView").innerHTML = `<div class="notice">جارٍ تحميل الاختبارات...</div>`;
-      const [cur, exRes, taRes] = await Promise.all([
+      const isResultsOnly = mode === "results_only";
+      const isTeacherMode = mode === "practice";
+      $("mainView").innerHTML = skeletonHtml(3, false);
+
+      const [cur, exRes, taRes, allResults] = await Promise.all([
         loadCurriculum(schoolId),
-        isOfficial ? sb.from("exams").select("*").eq("school_id", schoolId).order("created_at", { ascending: false }) : sb.from("exams").select("*").eq("school_id", schoolId).eq("exam_type", "practice").eq("created_by", STATE.session.user.id).order("created_at", { ascending: false }),
+        sb.from("exams").select("*").eq("school_id", schoolId).order("created_at", { ascending: false }),
         teacherMembership ? sb.from("teacher_assignments").select("id, grade_id, subject_id, specialization_id").eq("teacher_membership_id", teacherMembership.id) : Promise.resolve({ data: [] }),
+        loadSchoolExamResultsData(schoolId, null),
       ]);
-      const exams = exRes.data || [], myTA = taRes.data || [], now = new Date(), p7 = new Date(now.getTime() + 604800000);
+
+      const allSchoolExams = exRes.data || [];
+      const myTA = taRes.data || [];
+      const mySubIds = new Set(myTA.map((t) => t.subject_id));
+      const myPracticeExams = isTeacherMode ? allSchoolExams.filter((ex) => ex.exam_type === "practice" && ex.created_by === STATE.session.user.id) : [];
+      const teacherSchoolExams = isTeacherMode
+        ? allSchoolExams.filter((ex) => !(ex.exam_type === "practice" && ex.created_by === STATE.session.user.id) && (!mySubIds.size || mySubIds.has(ex.subject_id) || ex.exam_type === "official"))
+        : [];
+      const visibleExams = isTeacherMode ? [...myPracticeExams, ...teacherSchoolExams] : allSchoolExams;
+      const visibleExamIds = new Set(visibleExams.map((e) => e.id));
+      const scopedResults = isTeacherMode ? allResults.filter((r) => visibleExamIds.has(r.exam_id)) : allResults;
+
+      const countByExam = new Map();
+      scopedResults.forEach((r) => countByExam.set(r.exam_id, (countByExam.get(r.exam_id) || 0) + 1));
+
+      if (isResultsOnly && !["list", "all_grades"].includes(STATE.examsSubTab)) STATE.examsSubTab = "all_grades";
+      const curSubTab = STATE.examsSubTab || (isResultsOnly ? "all_grades" : "list");
+      const now = new Date(), p7 = new Date(now.getTime() + 604800000);
+
+      const renderExamCard = (ex, allowEdit) => {
+        const subName = cur.subjects.find((s) => s.id === ex.subject_id)?.name_ar || "";
+        const gradeName = cur.grades.find((g) => g.id === ex.grade_id)?.name_ar || "";
+        const resCnt = countByExam.get(ex.id) || 0;
+        return `<div class="notice stack" style="background:var(--bg-elevated);border-color:var(--border-subtle);">
+          <div class="row-between">
+            <div>
+              <span class="chip ${ex.exam_type === "official" ? "chip-warn" : "chip-blue"}">${ex.exam_type === "official" ? "رسمي" : "تدريبي"}</span>
+              <strong style="margin-inline-start:6px;">${esc(ex.title)}</strong>
+              <div class="text-xs muted">${esc(subName)}${gradeName ? " · " + esc(gradeName) : ""} · ${ex.duration_minutes} د · ${ex.max_attempts} محاولة</div>
+            </div>
+            <div class="row" style="gap:6px;">
+              <span class="chip chip-teal">${resCnt} نتيجة</span>
+              <span class="chip ${ex.status === "published" ? "chip-ok" : "chip-warn"}">${esc(EXAM_STATUS_LABELS[ex.status] || ex.status)}</span>
+            </div>
+          </div>
+          <div class="row" style="gap:6px;flex-wrap:wrap;">
+            ${allowEdit ? `<button type="button" class="btn btn-primary btn-sm" data-oex="${esc(ex.id)}">الأسئلة والإعدادات</button>` : ""}
+            <button type="button" class="btn btn-teal btn-sm" data-rex="${esc(ex.id)}">${ICO.clipboard} عرض الدرجات (${resCnt})</button>
+            ${allowEdit ? `<button type="button" class="btn btn-danger btn-sm" data-dex="${esc(ex.id)}">حذف</button>` : ""}
+          </div>
+        </div>`;
+      };
+
+      const renderAllGradesHtml = () => {
+        const q = STATE.examResultsSearch.trim().toLowerCase();
+        const exFlt = STATE.examGradesFilterExam || "all";
+        const flt = scopedResults.filter((r) => {
+          if (exFlt !== "all" && r.exam_id !== exFlt) return false;
+          if (!q) return true;
+          return `${r.platform_code || ""} ${r.full_name_ar || ""} ${r.full_name_en || ""} ${r.exam_title || ""}`.toLowerCase().includes(q);
+        });
+        const passCnt = flt.filter((r) => Number(r.percentage) >= 50).length;
+        const avgPct = flt.length ? (flt.reduce((s, r) => s + Number(r.percentage || 0), 0) / flt.length).toFixed(1) : "0";
+        return {
+          flt,
+          statsHtml: `<div class="stats-grid" style="margin-bottom:12px;">
+            <div class="stat-card"><div><div class="stat-val" style="color:var(--accent-teal);">${flt.length}</div><div class="stat-lbl">إجمالي الدرجات</div></div></div>
+            <div class="stat-card"><div><div class="stat-val" style="color:var(--status-ok);">${flt.length ? Math.round((passCnt / flt.length) * 100) : 0}%</div><div class="stat-lbl">نسبة النجاح (${passCnt})</div></div></div>
+            <div class="stat-card"><div><div class="stat-val">${avgPct}%</div><div class="stat-lbl">متوسط الدرجات</div></div></div>
+            <div class="stat-card"><div><div class="stat-val">${visibleExams.length}</div><div class="stat-lbl">عدد الاختبارات</div></div></div>
+          </div>`,
+          rowsHtml: flt.length ? flt.map((r) => {
+            const avUrl = resolveAvatarUrl(r.avatar_path || "");
+            const initCh = (r.full_name_en || r.full_name_ar || "ط").trim().charAt(0).toUpperCase();
+            const subName = cur.subjects.find((s) => s.id === r.subject_id)?.name_ar || "";
+            const gradeName = cur.grades.find((g) => g.id === r.grade_id)?.name_ar || "";
+            return `<tr>
+              <td class="mono"><span class="code-chip">${esc(r.platform_code || "—")}</span></td>
+              <td>
+                <div class="row" style="gap:8px;">
+                  ${avUrl ? `<img src="${esc(avUrl)}" class="stu-av-mini" alt="" />` : `<span class="stu-av-mini">${esc(initCh)}</span>`}
+                  <div>
+                    <strong>${esc(r.full_name_ar || "طالب")}</strong>
+                    ${r.full_name_en ? `<div class="text-xs muted en-font">${esc(r.full_name_en)}</div>` : ""}
+                  </div>
+                </div>
+              </td>
+              <td>
+                <strong>${esc(r.exam_title || "اختبار")}</strong>
+                <div class="text-xs muted">${r.exam_type === "official" ? "رسمي" : "تدريبي"}${subName ? " · " + esc(subName) : ""}${gradeName ? " · " + esc(gradeName) : ""}</div>
+              </td>
+              <td class="mono"><strong>${r.raw_score} / ${r.max_score}</strong></td>
+              <td><span class="chip ${Number(r.percentage) >= 50 ? "chip-ok" : "chip-danger"} mono">${r.percentage}%</span></td>
+              <td class="text-xs muted">${r.graded_at ? new Date(r.graded_at).toLocaleString("ar-EG") : "—"}</td>
+            </tr>`;
+          }).join("") : `<tr><td colspan="6" class="muted" style="text-align:center;padding:20px;">لا توجد درجات مسجّلة مطابقة للبحث.</td></tr>`,
+        };
+      };
+
+      const titleText = isResultsOnly ? "درجات اختبارات المدرسة" : isOfficial ? "الاختبارات الرسمية وكشف الدرجات" : "الاختبارات وكشف الدرجات";
+      const allG = renderAllGradesHtml();
 
       $("mainView").innerHTML = `
         ${isSuperManaging ? `<div style="margin-bottom:10px;"><button type="button" class="btn btn-outline btn-sm" id="backSuperBtn">← السوبر أدمن</button></div>` : ""}
-        <div class="section-head"><h1 style="margin:0;font-size:1.3rem;">${isOfficial ? "الاختبارات الرسمية (MCQ)" : "اختباراتي التدريبية"}</h1><span class="chip chip-teal">${exams.length} اختبار</span></div>
-        <section class="card stack" style="margin-bottom:16px;border-color:var(--accent-teal-border);">
-          <strong>إنشاء ${isOfficial ? "اختبار رسمي" : "اختبار تدريبي"}</strong>
-          ${(!isOfficial && !myTA.length) ? `<div class="notice notice-warn">لم تُسنَد لك مواد بعد.</div>` : (isOfficial && !cur.subjects.length) ? `<div class="notice notice-warn">أضف مادة من المناهج أولًا.</div>` : `
-          <form id="cExF" class="stack">
-            <input id="exT" class="input" required placeholder="عنوان الاختبار *" />
-            ${isOfficial ? `<div class="grid-3"><select id="exG" class="input" required>${cur.grades.map((g) => `<option value="${esc(g.id)}">${esc(g.name_ar)}</option>`).join("")}</select><select id="exSp" class="input"><option value="">عام</option>${cur.specs.map((sp) => `<option value="${esc(sp.id)}">${esc(sp.name_ar)}</option>`).join("")}</select><select id="exSu" class="input" required>${cur.subjects.map((s) => `<option value="${esc(s.id)}">${esc(s.name_ar)}</option>`).join("")}</select></div>` : `<select id="exTa" class="input" required>${myTA.map((t, i) => `<option value="${i}">${esc(cur.subjects.find((x) => x.id === t.subject_id)?.name_ar)} — ${esc(cur.grades.find((x) => x.id === t.grade_id)?.name_ar)}</option>`).join("")}</select>`}
-            <div class="grid-2"><input id="exSt" class="input mono" type="datetime-local" required value="${formatLocalDT(now)}" /><input id="exEn" class="input mono" type="datetime-local" required value="${formatLocalDT(p7)}" /></div>
-            <div class="grid-3"><input id="exDur" class="input mono" type="number" min="1" value="30" required placeholder="المدة بالدقائق" /><input id="exMax" class="input mono" type="number" min="1" value="${isOfficial ? "1" : "3"}" required />${isOfficial ? `<input id="exRel" class="input mono" type="datetime-local" title="موعد إعلان النتيجة" />` : `<input class="input" disabled value="نتيجة فورية" />`}</div>
-            <div id="exMsg" hidden></div>
-            <button type="submit" class="btn btn-primary" id="exBtn">إنشاء وإضافة الأسئلة ←</button>
-          </form>`}
-        </section>
-        <section class="card stack">${exams.map((ex) => {
-          const canEd = isOfficial || (ex.exam_type === "practice" && ex.created_by === STATE.session.user.id);
-          return `<div class="notice stack" style="background:var(--bg-elevated);border-color:var(--border-subtle);"><div class="row-between"><div><span class="chip ${ex.exam_type === "official" ? "chip-warn" : "chip-blue"}">${ex.exam_type === "official" ? "رسمي" : "تدريبي"}</span> <strong style="margin-inline-start:6px;">${esc(ex.title)}</strong><div class="text-xs muted">${ex.duration_minutes} د · ${ex.max_attempts} محاولة</div></div><span class="chip ${ex.status === "published" ? "chip-ok" : "chip-warn"}">${esc(EXAM_STATUS_LABELS[ex.status] || ex.status)}</span></div><div class="row" style="gap:6px;flex-wrap:wrap;">${canEd ? `<button type="button" class="btn btn-primary btn-sm" data-oex="${esc(ex.id)}">الأسئلة</button>` : ""}<button type="button" class="btn btn-outline btn-sm" data-rex="${esc(ex.id)}">النتائج</button>${canEd ? `<button type="button" class="btn btn-danger btn-sm" data-dex="${esc(ex.id)}">حذف</button>` : ""}</div></div>`;
-        }).join("") || `<div class="text-xs muted">لا توجد اختبارات بعد.</div>`}</section>`;
+        <div class="section-head">
+          <h1 style="margin:0;font-size:1.3rem;">${titleText}</h1>
+          <span class="chip chip-teal">${visibleExams.length} اختبار · ${scopedResults.length} درجة</span>
+        </div>
+
+        <div class="row" style="margin-bottom:14px;">
+          <button type="button" class="btn btn-sm ${curSubTab === "list" ? "btn-primary" : "btn-outline"}" style="flex:1;" data-exsub="list">${isResultsOnly ? `الاختبارات (${visibleExams.length})` : `إدارة الاختبارات (${visibleExams.length})`}</button>
+          <button type="button" class="btn btn-sm ${curSubTab === "all_grades" ? "btn-primary" : "btn-outline"}" style="flex:1;" data-exsub="all_grades">${ICO.clipboard} كشف الدرجات الشامل (${scopedResults.length})</button>
+        </div>
+
+        ${curSubTab === "all_grades" ? `
+          <div id="allGradesStats">${allG.statsHtml}</div>
+          <section class="card stack">
+            <div class="grid-3">
+              <input id="allGrQ" class="input" type="search" value="${esc(STATE.examResultsSearch)}" placeholder="ابحث باسم الطالب أو الـ ID أو الامتحان..." />
+              <select id="allGrExSel" class="input">
+                <option value="all">كل الاختبارات (${visibleExams.length})</option>
+                ${visibleExams.map((ex) => `<option value="${esc(ex.id)}" ${STATE.examGradesFilterExam === ex.id ? "selected" : ""}>${esc(ex.title)} (${countByExam.get(ex.id) || 0})</option>`).join("")}
+              </select>
+              <button type="button" class="btn btn-teal btn-sm" id="expAllGradesXls" ${scopedResults.length ? "" : "disabled"}>${ICO.download} تصدير الكشف Excel</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>ID الطالب</th><th>بيانات الطالب</th><th>الاختبار</th><th>الدرجة</th><th>النسبة</th><th>تاريخ التصحيح</th></tr></thead>
+                <tbody id="allGrTbody">${allG.rowsHtml}</tbody>
+              </table>
+            </div>
+          </section>
+        ` : `
+          ${!isResultsOnly ? `
+          <section class="card stack" style="margin-bottom:16px;border-color:var(--accent-teal-border);">
+            <strong>إنشاء ${isOfficial ? "اختبار رسمي" : "اختبار تدريبي"}</strong>
+            ${(!isOfficial && !myTA.length) ? `<div class="notice notice-warn">لم تُسنَد لك مواد بعد.</div>` : (isOfficial && !cur.subjects.length) ? `<div class="notice notice-warn">أضف مادة من المناهج أولًا.</div>` : `
+            <form id="cExF" class="stack">
+              <input id="exT" class="input" required placeholder="عنوان الاختبار *" />
+              ${isOfficial ? `<div class="grid-3"><select id="exG" class="input" required>${cur.grades.map((g) => `<option value="${esc(g.id)}">${esc(g.name_ar)}</option>`).join("")}</select><select id="exSp" class="input"><option value="">عام</option>${cur.specs.map((sp) => `<option value="${esc(sp.id)}">${esc(sp.name_ar)}</option>`).join("")}</select><select id="exSu" class="input" required>${cur.subjects.map((s) => `<option value="${esc(s.id)}">${esc(s.name_ar)}</option>`).join("")}</select></div>` : `<select id="exTa" class="input" required>${myTA.map((t, i) => `<option value="${i}">${esc(cur.subjects.find((x) => x.id === t.subject_id)?.name_ar)} — ${esc(cur.grades.find((x) => x.id === t.grade_id)?.name_ar)}</option>`).join("")}</select>`}
+              <div class="grid-2"><input id="exSt" class="input mono" type="datetime-local" required value="${formatLocalDT(now)}" /><input id="exEn" class="input mono" type="datetime-local" required value="${formatLocalDT(p7)}" /></div>
+              <div class="grid-3"><input id="exDur" class="input mono" type="number" min="1" value="30" required placeholder="المدة بالدقائق" /><input id="exMax" class="input mono" type="number" min="1" value="${isOfficial ? "1" : "3"}" required />${isOfficial ? `<input id="exRel" class="input mono" type="datetime-local" title="موعد إعلان النتيجة" />` : `<input class="input" disabled value="نتيجة فورية" />`}</div>
+              <div id="exMsg" hidden></div>
+              <button type="submit" class="btn btn-primary" id="exBtn">إنشاء وإضافة الأسئلة ←</button>
+            </form>`}
+          </section>` : ""}
+
+          ${isTeacherMode ? `
+            <section class="card stack" style="margin-bottom:14px;">
+              <strong>اختباراتي التدريبية (${myPracticeExams.length})</strong>
+              ${myPracticeExams.map((ex) => renderExamCard(ex, true)).join("") || `<div class="text-xs muted">لا توجد اختبارات تدريبية أنشأتها بعد.</div>`}
+            </section>
+            <section class="card stack">
+              <strong>اختبارات المدرسة الرسمية لموادك — عرض الدرجات (${teacherSchoolExams.length})</strong>
+              ${teacherSchoolExams.map((ex) => renderExamCard(ex, false)).join("") || `<div class="text-xs muted">لا توجد اختبارات مدرسة أخرى متاحة حاليًا.</div>`}
+            </section>
+          ` : `
+            <section class="card stack">
+              ${visibleExams.map((ex) => renderExamCard(ex, !isResultsOnly)).join("") || `<div class="text-xs muted">لا توجد اختبارات بعد.</div>`}
+            </section>
+          `}
+        `}`;
 
       if ($("backSuperBtn")) $("backSuperBtn").addEventListener("click", () => { STATE.superManagedSchool = null; STATE.route = "super_admin"; STATE.section = "schools"; render(); });
+      document.querySelectorAll("[data-exsub]").forEach((b) => b.addEventListener("click", () => { STATE.examsSubTab = b.getAttribute("data-exsub"); renderStaffExamsManager(schoolId, school, opts); }));
       document.querySelectorAll("[data-oex]").forEach((b) => b.addEventListener("click", () => { STATE.activeExamBuilderId = b.getAttribute("data-oex"); render(); }));
       document.querySelectorAll("[data-rex]").forEach((b) => b.addEventListener("click", () => { STATE.activeExamResultsId = b.getAttribute("data-rex"); render(); }));
       document.querySelectorAll("[data-dex]").forEach((b) => b.addEventListener("click", async () => { if (!confirm("حذف الاختبار؟")) return; await must(sb.from("exams").delete().eq("id", b.getAttribute("data-dex"))); renderStaffExamsManager(schoolId, school, opts); }));
+
+      const refreshAllGradesUi = () => {
+        const g = renderAllGradesHtml();
+        if ($("allGradesStats")) $("allGradesStats").innerHTML = g.statsHtml;
+        if ($("allGrTbody")) $("allGrTbody").innerHTML = g.rowsHtml;
+      };
+      if ($("allGrQ")) $("allGrQ").addEventListener("input", (e) => { STATE.examResultsSearch = e.target.value; refreshAllGradesUi(); });
+      if ($("allGrExSel")) $("allGrExSel").addEventListener("change", (e) => { STATE.examGradesFilterExam = e.target.value; refreshAllGradesUi(); });
+      if ($("expAllGradesXls")) $("expAllGradesXls").addEventListener("click", async () => {
+        try {
+          await loadLib("xlsx");
+          const list = renderAllGradesHtml().flt;
+          if (!list.length) return showToast("لا توجد درجات للتصدير.", true);
+          const ws = XLSX.utils.json_to_sheet(list.map((r, i) => ({
+            "#": i + 1,
+            "ID الطالب": r.platform_code || "—",
+            "اسم الطالب": r.full_name_ar || "طالب",
+            "الاسم بالإنجليزي": r.full_name_en || "",
+            "الاختبار": r.exam_title || "",
+            "النوع": r.exam_type === "official" ? "رسمي" : "تدريبي",
+            "الدرجة": `${r.raw_score} / ${r.max_score}`,
+            "النسبة": `${r.percentage}%`,
+            "تاريخ التصحيح": r.graded_at ? new Date(r.graded_at).toLocaleString("ar-EG") : "",
+          })));
+          ws["!cols"] = [{ wch: 6 }, { wch: 16 }, { wch: 26 }, { wch: 22 }, { wch: 28 }, { wch: 10 }, { wch: 13 }, { wch: 11 }, { wch: 22 }];
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, "Grades");
+          XLSX.writeFile(wb, `APPLIX-All-Grades-${Date.now()}.xlsx`);
+          showToast("تم تصدير كشف الدرجات الشامل بنجاح.");
+        } catch (err) { showToast(err.message || "تعذر التصدير.", true); }
+      });
+
       if ($("cExF")) $("cExF").addEventListener("submit", async (e) => {
         e.preventDefault(); const btn = $("exBtn"), msg = $("exMsg"); btn.disabled = true; msg.hidden = true;
         try {
@@ -4373,8 +4966,20 @@
       const submit = async (auto = false) => {
         if (busy) return;
         const left = total - cnt();
-        if (!auto && left > 0 && !confirm(`تبقّى ${left} سؤال بدون إجابة. هل تريد تسليم الاختبار الآن؟`)) return;
-        if (!auto && left === 0 && !confirm("تأكيد تسليم الاختبار الآن وتصحيحه تلقائيًا؟")) return;
+        if (!auto) {
+          const unansweredIndexes = questions.map((qq, qi) => (answers[qq.id] ? -1 : qi)).filter((qi) => qi >= 0);
+          const remTxt = $("exCnt")?.textContent || "--:--";
+          openExamSubmitModal({
+            examTitle: exam.title || "اختبار",
+            total,
+            answeredCount: cnt(),
+            unansweredIndexes,
+            remainingText: remTxt,
+            onJumpToQuestion: (qi) => { st.currentIdx = qi; drawStep(); },
+            onConfirmSubmit: () => submit(true),
+          });
+          return;
+        }
         busy = true; clearExamTimer();
         const subBtn = $("subExNow") || $("stepFinishBtn");
         if (subBtn) { subBtn.disabled = true; subBtn.textContent = "جارٍ التصحيح الآمن..."; }
@@ -4808,13 +5413,13 @@
 
     async function renderTeacherAssignments(schoolId, school, tm) {
       $("mainView").innerHTML = skeletonHtml(3, false);
-      const [cur, taR, assR, stuR] = await Promise.all([
+      const [cur, taR, assR, stuMap] = await Promise.all([
         loadCurriculum(schoolId),
         sb.from("teacher_assignments").select("id, grade_id, subject_id, specialization_id").eq("teacher_membership_id", tm.id),
         sb.from("assignments").select("*, file_metadata(object_key, original_filename, mime_type, size_bytes)").eq("school_id", schoolId).eq("created_by", STATE.session.user.id).order("created_at", { ascending: false }),
-        sb.from("school_memberships").select("user_id, users(platform_code, profiles(full_name_ar, avatar_path))").eq("school_id", schoolId).eq("role", "student"),
+        loadSchoolStudentsMap(schoolId),
       ]);
-      const myTA = taR.data || [], myAss = assR.data || [], students = stuR.data || [], assIds = myAss.map((a) => a.id);
+      const myTA = taR.data || [], myAss = assR.data || [], assIds = myAss.map((a) => a.id);
       let subs = [], revs = [], fmMap = new Map();
       if (assIds.length) {
         const { data: sd } = await sb.from("submissions").select("*").in("assignment_id", assIds).order("submitted_at", { ascending: false });
@@ -4847,10 +5452,104 @@
         </div>`;
       };
 
+      const filterSubsForAssignment = (aId) => {
+        const q = STATE.teacherAssignSearch.trim().toLowerCase();
+        const flt = STATE.teacherAssignFilter || "all";
+        return subs.filter((s) => {
+          if (s.assignment_id !== aId) return false;
+          const rv = revs.find((r) => r.submission_id === s.id);
+          if (flt === "pending" && rv) return false;
+          if (flt === "reviewed" && !rv) return false;
+          if (!q) return true;
+          const st = stuMap.get(s.student_user_id) || {};
+          return `${st.platform_code || ""} ${st.full_name_ar || ""} ${st.full_name_en || ""} ${s.notes || ""}`.toLowerCase().includes(q);
+        });
+      };
+
+      const renderAssignmentsListHtml = () => myAss.map((a) => {
+        const allAs = subs.filter((s) => s.assignment_id === a.id);
+        const aS = filterSubsForAssignment(a.id);
+        const unreviewedCnt = allAs.filter((s) => !revs.some((r) => r.submission_id === s.id)).length;
+        const subName = cur.subjects.find((x) => x.id === a.subject_id)?.name_ar || "عام";
+        const gradeName = cur.grades.find((x) => x.id === a.grade_id)?.name_ar || "";
+        const specName = cur.specs.find((x) => x.id === a.specialization_id)?.name_ar || "";
+        const dueMs = a.due_at ? new Date(a.due_at).getTime() : 0;
+        return `<section class="card stack">
+          <div class="row-between">
+            <div>
+              <span class="chip ${a.assignment_kind === "project" ? "chip-warn" : "chip-blue"}">${a.assignment_kind === "project" ? "مشروع" : "واجب"}</span>
+              <strong style="margin-inline-start:6px;font-size:1.02rem;">${esc(a.title)}</strong>
+              <div class="text-xs muted">${esc(subName)}${gradeName ? " · " + esc(gradeName) : ""}${specName ? " · " + esc(specName) : ""} · آخر موعد: ${new Date(a.due_at).toLocaleString("ar-EG")}</div>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" data-da="${esc(a.id)}">${ICO.trash} حذف</button>
+          </div>
+          ${a.description ? `<div class="text-xs muted">${esc(a.description)}</div>` : ""}
+          ${a.file_metadata?.object_key ? renderFileItemHtml(a.file_metadata, subName) : ""}
+          <details ${allAs.length ? "open" : ""}>
+            <summary class="sub-details-summary">
+              <span>${ICO.users} تسليمات الطلاب (${aS.length}${aS.length !== allAs.length ? ` من ${allAs.length}` : ""})</span>
+              <span class="chip ${unreviewedCnt ? "chip-warn" : "chip-ok"}">${unreviewedCnt ? `${unreviewedCnt} بانتظار المراجعة` : allAs.length ? "تمت المراجعة" : "لا توجد تسليمات بعد"}</span>
+            </summary>
+            <div class="stack" style="margin-top:12px;">
+              ${aS.map((s) => {
+                const st = stuMap.get(s.student_user_id) || {};
+                const rv = revs.find((r) => r.submission_id === s.id);
+                const stuName = st.full_name_ar || "طالب";
+                const stuNameEn = st.full_name_en || "";
+                const stuCode = st.platform_code || "—";
+                const isAct = (st.membership_status || "active") === "active";
+                const avUrl = resolveAvatarUrl(st.avatar_path || "");
+                const initCh = (stuNameEn || stuName).trim().charAt(0).toUpperCase() || "ط";
+                const fList = (Array.isArray(s.file_ids) ? s.file_ids : []).map((fid) => fmMap.get(fid)).filter(Boolean);
+                const subMs = s.submitted_at ? new Date(s.submitted_at).getTime() : 0;
+                const subTime = s.submitted_at ? new Date(s.submitted_at).toLocaleString("ar-EG") : "";
+                const isLate = Boolean(dueMs && subMs && subMs > dueMs);
+                return `<article class="sub-card">
+                  <div class="row-between">
+                    <div class="row" style="gap:10px;min-width:0;">
+                      ${avUrl ? `<img class="stu-av-mini" src="${esc(avUrl)}" alt="${esc(stuName)}" />` : `<span class="stu-av-mini">${esc(initCh)}</span>`}
+                      <div style="min-width:0;">
+                        <strong style="display:block;font-size:.96rem;">${esc(stuName)} <span class="code-chip" style="font-size:.73rem;margin-inline-start:4px;">${esc(stuCode)}</span></strong>
+                        ${stuNameEn ? `<div class="text-xs muted en-font">${esc(stuNameEn)}</div>` : ""}
+                      </div>
+                    </div>
+                    <div class="row" style="gap:6px;flex-wrap:wrap;">
+                      <span class="chip ${isLate ? "chip-danger" : "chip-ok"}">${isLate ? "متأخر عن الموعد" : "في الموعد ✓"}</span>
+                      <span class="chip ${rv ? "chip-ok" : "chip-warn"}">${rv ? esc(rv.evaluation_label) : "قيد المراجعة"}</span>
+                    </div>
+                  </div>
+
+                  <div class="stu-meta-strip">
+                    <span><strong>الحساب:</strong> ${isAct ? "نشط" : "موقوف"}</span>
+                    ${gradeName ? `<span>· <strong>الصف:</strong> ${esc(gradeName)}</span>` : ""}
+                    ${specName ? `<span>· <strong>التخصص:</strong> ${esc(specName)}</span>` : ""}
+                    ${st.total_points !== null && st.total_points !== undefined ? `<span>· <strong>النقاط:</strong> ${st.total_points}${st.school_rank ? ` (الترتيب #${st.school_rank})` : ""}</span>` : ""}
+                    ${subTime ? `<span>· <strong>وقت التسليم:</strong> ${esc(subTime)}</span>` : ""}
+                  </div>
+
+                  ${s.notes ? `<div class="sub-note-box"><div class="sub-note-lbl">ملاحظات وإجابة الطالب:</div><div class="sub-note-txt">${esc(s.notes)}</div></div>` : ""}
+
+                  ${fList.length ? `<div class="stack" style="gap:8px;">${fList.map((fm) => renderFileItemHtml(fm, subName)).join("")}</div>` : (!s.notes ? `<div class="text-xs muted">لم يُرفق الطالب ملفًا أو ملاحظات.</div>` : "")}
+
+                  <form class="grid-3 rvF" data-rs="${esc(s.id)}" style="padding-top:8px;border-top:1px solid var(--border-subtle);">
+                    <select class="input rL">${evalChoices.map((opt) => `<option value="${opt}" ${(rv?.evaluation_label || "ممتاز") === opt ? "selected" : ""}>${opt}</option>`).join("")}</select>
+                    <input class="input rFb" value="${esc(rv?.feedback || "")}" placeholder="ملاحظة المدرس للطالب..." />
+                    <button type="submit" class="btn btn-teal btn-sm rBtn">${rv ? "تحديث التقييم" : "حفظ التقييم"}</button>
+                  </form>
+                </article>`;
+              }).join("") || `<div class="text-xs muted" style="padding:8px 4px;">${allAs.length ? "لا توجد تسليمات مطابقة لفلتر البحث." : "لم يُسلّم أي طالب هذا الواجب بعد."}</div>`}
+            </div>
+          </details>
+        </section>`;
+      }).join("") || `<section class="card"><div class="text-xs muted">لا توجد واجبات منشورة بعد.</div></section>`;
+
       $("mainView").innerHTML = `
         <div class="section-head">
           <h1 style="margin:0;font-size:1.3rem;">الواجبات والمشروعات</h1>
-          <span class="chip chip-teal">${myAss.length} واجب · ${subs.length} تسليم</span>
+          <div class="row" style="gap:6px;flex-wrap:wrap;">
+            ${subs.length ? `<button type="button" class="btn btn-teal btn-sm" id="expSubsXls">${ICO.download} تصدير التسليمات Excel</button>` : ""}
+            <span class="chip chip-teal">${myAss.length} واجب · ${subs.length} تسليم</span>
+          </div>
         </div>
         <section class="card stack" style="margin-bottom:14px;">
           ${!myTA.length ? `<div class="notice notice-warn">لم تُسنَد لك مواد بعد.</div>` : `
@@ -4870,68 +5569,83 @@
           </form>`}
         </section>
 
-        <section class="stack">
-          ${myAss.map((a) => {
-            const aS = subs.filter((s) => s.assignment_id === a.id);
-            const unreviewedCnt = aS.filter((s) => !revs.some((r) => r.submission_id === s.id)).length;
-            const subName = cur.subjects.find((x) => x.id === a.subject_id)?.name_ar || "عام";
-            const gradeName = cur.grades.find((x) => x.id === a.grade_id)?.name_ar || "";
-            return `<section class="card stack">
-              <div class="row-between">
-                <div>
-                  <span class="chip ${a.assignment_kind === "project" ? "chip-warn" : "chip-blue"}">${a.assignment_kind === "project" ? "مشروع" : "واجب"}</span>
-                  <strong style="margin-inline-start:6px;font-size:1.02rem;">${esc(a.title)}</strong>
-                  <div class="text-xs muted">${esc(subName)}${gradeName ? " · " + esc(gradeName) : ""} · آخر موعد: ${new Date(a.due_at).toLocaleString("ar-EG")}</div>
-                </div>
-                <button type="button" class="btn btn-danger btn-sm" data-da="${esc(a.id)}">${ICO.trash} حذف</button>
-              </div>
-              ${a.description ? `<div class="text-xs muted">${esc(a.description)}</div>` : ""}
-              ${a.file_metadata?.object_key ? renderFileItemHtml(a.file_metadata, subName) : ""}
-              <details ${aS.length ? "open" : ""}>
-                <summary class="sub-details-summary">
-                  <span>${ICO.users} تسليمات الطلاب (${aS.length})</span>
-                  <span class="chip ${unreviewedCnt ? "chip-warn" : "chip-ok"}">${unreviewedCnt ? `${unreviewedCnt} بانتظار المراجعة` : aS.length ? "تمت المراجعة" : "لا توجد تسليمات بعد"}</span>
-                </summary>
-                <div class="stack" style="margin-top:12px;">
-                  ${aS.map((s) => {
-                    const st = students.find((x) => x.user_id === s.student_user_id);
-                    const rv = revs.find((r) => r.submission_id === s.id);
-                    const stuName = st?.users?.profiles?.full_name_ar || "طالب";
-                    const stuCode = st?.users?.platform_code || "";
-                    const avUrl = resolveAvatarUrl(st?.users?.profiles?.avatar_path || "");
-                    const initCh = stuName.trim().charAt(0).toUpperCase() || "ط";
-                    const fList = (Array.isArray(s.file_ids) ? s.file_ids : []).map((fid) => fmMap.get(fid)).filter(Boolean);
-                    const subTime = s.submitted_at ? new Date(s.submitted_at).toLocaleString("ar-EG") : "";
-                    return `<article class="sub-card">
-                      <div class="row-between">
-                        <div class="row" style="gap:10px;min-width:0;">
-                          ${avUrl ? `<img class="stu-av-mini" src="${esc(avUrl)}" alt="${esc(stuName)}" />` : `<span class="stu-av-mini">${esc(initCh)}</span>`}
-                          <div style="min-width:0;">
-                            <strong style="display:block;font-size:.95rem;">${esc(stuName)} ${stuCode ? `<span class="code-chip" style="font-size:.72rem;margin-inline-start:4px;">${esc(stuCode)}</span>` : ""}</strong>
-                            ${subTime ? `<div class="text-xs muted">تم التسليم: ${esc(subTime)}</div>` : ""}
-                          </div>
-                        </div>
-                        <span class="chip ${rv ? "chip-ok" : "chip-warn"}">${rv ? esc(rv.evaluation_label) : "قيد المراجعة"}</span>
-                      </div>
+        ${subs.length ? `
+        <section class="card" style="margin-bottom:14px;padding:12px 14px;">
+          <div class="grid-2">
+            <input id="taStuQ" class="input" type="search" value="${esc(STATE.teacherAssignSearch)}" placeholder="ابحث في التسليمات باسم الطالب أو الـ ID..." />
+            <select id="taStuFlt" class="input">
+              <option value="all" ${STATE.teacherAssignFilter === "all" ? "selected" : ""}>كل التسليمات (${subs.length})</option>
+              <option value="pending" ${STATE.teacherAssignFilter === "pending" ? "selected" : ""}>بانتظار المراجعة</option>
+              <option value="reviewed" ${STATE.teacherAssignFilter === "reviewed" ? "selected" : ""}>تمت مراجعتها</option>
+            </select>
+          </div>
+        </section>` : ""}
 
-                      ${s.notes ? `<div class="sub-note-box"><div class="sub-note-lbl">ملاحظات وإجابة الطالب:</div><div class="sub-note-txt">${esc(s.notes)}</div></div>` : ""}
+        <section class="stack" id="teacherAssListWrap">${renderAssignmentsListHtml()}</section>`;
 
-                      ${fList.length ? `<div class="stack" style="gap:8px;">${fList.map((fm) => renderFileItemHtml(fm, subName)).join("")}</div>` : (!s.notes ? `<div class="text-xs muted">لم يُرفق الطالب ملفًا أو ملاحظات.</div>` : "")}
+      const bindListEvents = () => {
+        bindDownloadButtons();
+        document.querySelectorAll("[data-da]").forEach((b) => b.addEventListener("click", async () => {
+          if (!confirm("متأكد إنك عايز تحذف الواجب؟ مش هتقدر ترجّعه.")) return;
+          await must(sb.from("assignments").delete().eq("id", b.getAttribute("data-da")));
+          showToast("تم حذف الواجب.");
+          renderTeacherAssignments(schoolId, school, tm);
+        }));
+        document.querySelectorAll(".rvF").forEach((f) => f.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const sid = f.getAttribute("data-rs"), btn = f.querySelector(".rBtn");
+          btn.disabled = true; btn.textContent = "جارٍ الحفظ...";
+          try {
+            const { data: oldRv, error: oldErr } = await sb.from("submission_reviews").select("*").eq("submission_id", sid);
+            if (oldErr) throw new DbError(oldErr);
+            await must(sb.from("submission_reviews").delete().eq("submission_id", sid));
+            try {
+              await must(sb.from("submission_reviews").insert({ submission_id: sid, reviewed_by: STATE.session.user.id, evaluation_label: f.querySelector(".rL").value, feedback: f.querySelector(".rFb").value.trim() || null }));
+            } catch (insErr) {
+              if (oldRv?.length) await sb.from("submission_reviews").insert(oldRv);
+              throw insErr;
+            }
+            await sb.from("submissions").update({ status: "reviewed" }).eq("id", sid);
+            showToast("تم حفظ التقييم بنجاح.");
+            renderTeacherAssignments(schoolId, school, tm);
+          } catch (err) {
+            showToast(err.message || "تعذر حفظ التقييم.", true);
+            btn.disabled = false; btn.textContent = "حفظ التقييم";
+          }
+        }));
+      };
+      bindListEvents();
 
-                      <form class="grid-3 rvF" data-rs="${esc(s.id)}" style="padding-top:8px;border-top:1px solid var(--border-subtle);">
-                        <select class="input rL">${evalChoices.map((opt) => `<option value="${opt}" ${(rv?.evaluation_label || "ممتاز") === opt ? "selected" : ""}>${opt}</option>`).join("")}</select>
-                        <input class="input rFb" value="${esc(rv?.feedback || "")}" placeholder="ملاحظة المدرس للطالب..." />
-                        <button type="submit" class="btn btn-teal btn-sm rBtn">${rv ? "تحديث التقييم" : "حفظ التقييم"}</button>
-                      </form>
-                    </article>`;
-                  }).join("") || `<div class="text-xs muted" style="padding:8px 4px;">لم يُسلّم أي طالب هذا الواجب بعد.</div>`}
-                </div>
-              </details>
-            </section>`;
-          }).join("") || `<section class="card"><div class="text-xs muted">لا توجد واجبات منشورة بعد.</div></section>`}
-        </section>`;
+      if ($("taStuQ")) $("taStuQ").addEventListener("input", (e) => { STATE.teacherAssignSearch = e.target.value; $("teacherAssListWrap").innerHTML = renderAssignmentsListHtml(); bindListEvents(); });
+      if ($("taStuFlt")) $("taStuFlt").addEventListener("change", (e) => { STATE.teacherAssignFilter = e.target.value; $("teacherAssListWrap").innerHTML = renderAssignmentsListHtml(); bindListEvents(); });
+      if ($("expSubsXls")) $("expSubsXls").addEventListener("click", async () => {
+        try {
+          await loadLib("xlsx");
+          const rows = subs.map((s, i) => {
+            const a = myAss.find((x) => x.id === s.assignment_id) || {};
+            const st = stuMap.get(s.student_user_id) || {};
+            const rv = revs.find((r) => r.submission_id === s.id);
+            return {
+              "#": i + 1,
+              "الواجب": a.title || "",
+              "ID الطالب": st.platform_code || "—",
+              "اسم الطالب": st.full_name_ar || "طالب",
+              "الاسم بالإنجليزي": st.full_name_en || "",
+              "وقت التسليم": s.submitted_at ? new Date(s.submitted_at).toLocaleString("ar-EG") : "",
+              "ملاحظات الطالب": s.notes || "",
+              "التقييم": rv?.evaluation_label || "قيد المراجعة",
+              "ملاحظة المدرس": rv?.feedback || "",
+            };
+          });
+          const ws = XLSX.utils.json_to_sheet(rows);
+          ws["!cols"] = [{ wch: 6 }, { wch: 26 }, { wch: 15 }, { wch: 26 }, { wch: 20 }, { wch: 22 }, { wch: 30 }, { wch: 15 }, { wch: 24 }];
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, "Submissions");
+          XLSX.writeFile(wb, `APPLIX-Submissions-${Date.now()}.xlsx`);
+          showToast("تم تصدير كشف تسليمات الواجبات بنجاح.");
+        } catch (err) { showToast(err.message || "تعذر التصدير.", true); }
+      });
 
-      bindDownloadButtons();
       if ($("cAssF")) $("cAssF").addEventListener("submit", async (e) => {
         e.preventDefault();
         const btn = $("aSb"), msg = $("cAssMsg");
@@ -4954,34 +5668,6 @@
           btn.disabled = false; btn.textContent = "نشر الواجب";
         }
       });
-      document.querySelectorAll("[data-da]").forEach((b) => b.addEventListener("click", async () => {
-        if (!confirm("متأكد إنك عايز تحذف الواجب؟ مش هتقدر ترجّعه.")) return;
-        await must(sb.from("assignments").delete().eq("id", b.getAttribute("data-da")));
-        showToast("تم حذف الواجب.");
-        renderTeacherAssignments(schoolId, school, tm);
-      }));
-      document.querySelectorAll(".rvF").forEach((f) => f.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const sid = f.getAttribute("data-rs"), btn = f.querySelector(".rBtn");
-        btn.disabled = true; btn.textContent = "جارٍ الحفظ...";
-        try {
-          const { data: oldRv, error: oldErr } = await sb.from("submission_reviews").select("*").eq("submission_id", sid);
-          if (oldErr) throw new DbError(oldErr);
-          await must(sb.from("submission_reviews").delete().eq("submission_id", sid));
-          try {
-            await must(sb.from("submission_reviews").insert({ submission_id: sid, reviewed_by: STATE.session.user.id, evaluation_label: f.querySelector(".rL").value, feedback: f.querySelector(".rFb").value.trim() || null }));
-          } catch (insErr) {
-            if (oldRv?.length) await sb.from("submission_reviews").insert(oldRv);
-            throw insErr;
-          }
-          await sb.from("submissions").update({ status: "reviewed" }).eq("id", sid);
-          showToast("تم حفظ التقييم بنجاح.");
-          renderTeacherAssignments(schoolId, school, tm);
-        } catch (err) {
-          showToast(err.message || "تعذر حفظ التقييم.", true);
-          btn.disabled = false; btn.textContent = "حفظ التقييم";
-        }
-      }));
     }
 
     async function renderStudentAssignments(schoolId, school) {
@@ -5373,6 +6059,7 @@
       if (STATE.assistantTab === "curriculum") return renderCurriculumManager(m.school_id, m.schools, { canUpload: STATE.assistantPermissions.has("manage_content"), canDelete: STATE.assistantPermissions.has("delete_files"), showQuickNav: false });
       if (STATE.assistantTab === "library") return renderDigitalLibrary(m.school_id, m.schools, { canUpload: STATE.assistantPermissions.has("manage_content"), canDelete: STATE.assistantPermissions.has("delete_files") });
       if (STATE.assistantTab === "students") return renderStudentsManager(m.school_id, m.schools, { canCreate: false });
+      if (STATE.assistantTab === "exams") return renderStaffExamsManager(m.school_id, m.schools, { mode: "results_only" });
       return renderAnnouncementsManager(m.school_id, m.schools, { canDelete: false });
     }
 
