@@ -1,25 +1,23 @@
-const CACHE_NAME = "applix-pwa-v19";
+const CACHE_NAME = "applix-pwa-v20";
 const FONT_CACHE = "applix-fonts-v2";
 const SUPABASE_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./super.html",
+  "./styles.css?v=15",
+  "./app.js?v=15",
+  "./mascot-sprites.webp",
+  "./certificate-template.png",
   "./manifest.json",
   "./manifest-super.json",
   "./icon.svg",
   "./icon-super-192.png",
-  "./icon-super-512.png",
-  "./certificate-template.png"
+  "./icon-super-512.png"
 ];
 
-self.addEventListener("message", (event) => {
-  if (event.data && event.data.type === "SKIP_WAITING") {
-    self.skipWaiting();
-  }
-});
-
 self.addEventListener("install", (event) => {
+  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
       Promise.allSettled([...CORE_ASSETS, SUPABASE_LIB].map((url) => cache.add(url)))
@@ -46,10 +44,8 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 
-  // Never intercept Supabase API / Storage / Edge Function calls
   if (url.hostname.endsWith(".supabase.co")) return;
 
-  // Cache-first for Google Fonts (CSS & woff2) for instant text rendering on mobile
   if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
     event.respondWith(
       caches.open(FONT_CACHE).then((cache) =>
@@ -65,7 +61,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Supabase JS CDN: Stale-while-revalidate for instant startup + background freshness
   if (url.href === SUPABASE_LIB) {
     event.respondWith(
       caches.match(SUPABASE_LIB).then((cached) => {
@@ -81,8 +76,7 @@ self.addEventListener("fetch", (event) => {
 
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML navigations so updates appear immediately and super.html never falls back to index.html
-  if (req.mode === "navigate" || url.pathname.endsWith(".html")) {
+  if (req.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith(".js") || url.pathname.endsWith(".css")) {
     const fallbackPage = url.pathname.toLowerCase().endsWith("/super.html") ? "./super.html" : "./index.html";
     event.respondWith(
       fetch(req)
@@ -90,12 +84,11 @@ self.addEventListener("fetch", (event) => {
           saveToCache(CACHE_NAME, req, res);
           return res;
         })
-        .catch(() => caches.match(req).then((r) => r || caches.match(fallbackPage)).then((r) => r || Response.error()))
+        .catch(() => caches.match(req).then((r) => r || (req.mode === "navigate" ? caches.match(fallbackPage) : null)).then((r) => r || Response.error()))
     );
     return;
   }
 
-  // Stale-while-revalidate for static assets & manifests
   event.respondWith(
     caches.match(req).then((cached) => {
       const netFetch = fetch(req)
