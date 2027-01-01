@@ -162,7 +162,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
       bulkSchoolId: null, bulkRows: [],
       studentStatsCache: { userId: null, points: 0, rank: "#—", loadedAt: 0 },
       aiMode: "explain", aiSubject: "عام", aiMessages: [], aiLoadedUserId: null,
-      aiQuota: { remaining: null, limit: null }, aiGeneratedMcqs: [], aiSettingsOpen: false, aiPendingFile: null, aiLoadingFile: null, aiLoadedPdf: null, aiTone: "egyptian", aiQuizCount: 5, aiQuizDiff: "medium", aiDraftPrompt: "", studentMyGradeId: "", adminStuSearch: "", adminStuSort: "recent", adminStaffSearch: "", portfolioTarget: null, activeSchoolsCount: 0, schoolsLoadedAt: 0, superSchoolsSearch: "", _lastDrawerKey: "", _lastBottomKey: "", examsSubTab: "list", examResultsSearch: "", examResultsFilter: "all", examGradesFilterExam: "all", bankSearch: "", bankSubjectFilter: "all", bankDiffFilter: "all", aiVoiceLang: "ar-EG", teacherAssignSearch: "", teacherAssignFilter: "all", aiDepth: "deep", apploMuted: false, apploCollapsed: false, axDockHidden: false,
+      aiQuota: { remaining: null, limit: null }, aiGeneratedMcqs: [], aiSettingsOpen: false, aiPendingFile: null, aiLoadingFile: null, aiLoadedPdf: null, aiTone: "egyptian", aiQuizCount: 5, aiQuizDiff: "medium", aiDraftPrompt: "", studentMyGradeId: "", adminStuSearch: "", adminStuSort: "recent", adminStaffSearch: "", portfolioTarget: null, activeSchoolsCount: 0, schoolsLoadedAt: 0, superSchoolsSearch: "", _lastDrawerKey: "", _lastBottomKey: "", examsSubTab: "list", examResultsSearch: "", examResultsFilter: "all", examGradesFilterExam: "all", bankSearch: "", bankSubjectFilter: "all", bankDiffFilter: "all", aiVoiceLang: "ar-EG", notifCenterTab: "all", notifCloudItems: [], notifLiveAlerts: [], teacherAssignSearch: "", teacherAssignFilter: "all", aiDepth: "deep", apploMuted: false, apploCollapsed: false, axDockHidden: false,
     };
 
     function showToast(msg, isError = false) {
@@ -467,6 +467,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
         if (error || !data?.signedUrl) throw new Error(error?.message || "تعذر تجهيز رابط التحميل.");
         if (id && kind === "library") sb.rpc("increment_library_download", { p_lib_id: id }).then(() => {});
         else if (id && kind === "lesson") sb.rpc("increment_lesson_download", { p_lesson_id: id }).then(() => {});
+        if (STATE.memberships?.some((m) => m.role === "student")) { recordAxQuestProgress("study"); awardAxXp(5); }
         window.location.assign(data.signedUrl);
       } catch (err) { showToast(err.message || "خطأ أثناء التحميل.", true); }
       finally { setTimeout(() => { btnEl.disabled = false; btnEl.textContent = orig; }, 900); }
@@ -888,6 +889,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
       }
       const stuMem = STATE.memberships.find((m) => m.role === "student");
       if (stuMem) { syncAxProgressToCloud(stuMem.school_id).catch(() => {}); }
+      refreshNotificationCenter().catch(() => {});
     }
 
     function routeByRole() {
@@ -1175,22 +1177,71 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
       return `applix_ax_streak_${uid}`;
     }
 
+    function defaultAxQuests() {
+      return { aiStudy: 0, practice: 0, xpClaimed: false, studyClaimed: false, practiceClaimed: false, chestClaimed: false };
+    }
+
     function loadAxStreak() {
       const today = getAxLocalDay(0);
-      const def = { days: 0, best: 0, lastDate: "", todayXp: 0, totalXp: 0, xpDate: today, brokenFrom: 0, goalHitDate: "" };
+      const def = {
+        days: 0, best: 0, lastDate: "", todayXp: 0, totalXp: 0, xpDate: today,
+        brokenFrom: 0, goalHitDate: "",
+        freezeCount: 1, lastFreezeDate: "",
+        questsDate: today, quests: defaultAxQuests(),
+      };
       try {
         const raw = localStorage.getItem(getAxStreakKey());
         if (!raw) return def;
         const parsed = JSON.parse(raw);
         const s = { ...def, ...(parsed && typeof parsed === "object" ? parsed : {}) };
         s.totalXp = Math.max(Number(s.totalXp) || 0, Number(s.todayXp) || 0);
+        s.freezeCount = Math.max(0, Math.min(3, typeof s.freezeCount === "number" ? s.freezeCount : 1));
         if (s.xpDate !== today) { s.todayXp = 0; s.xpDate = today; }
+        if (s.questsDate !== today || !s.quests || typeof s.quests !== "object") {
+          s.questsDate = today;
+          s.quests = defaultAxQuests();
+        } else {
+          s.quests = { ...defaultAxQuests(), ...s.quests };
+        }
         return s;
       } catch (_) { return def; }
     }
 
     function saveAxStreak(s) {
       try { localStorage.setItem(getAxStreakKey(), JSON.stringify(s)); } catch (_) {}
+    }
+
+    function getAxDailyQuestsList(s = loadAxStreak()) {
+      const q = s.quests || defaultAxQuests();
+      const xpVal = Math.min(50, Number(s.todayXp) || 0);
+      const stVal = Math.min(1, Number(q.aiStudy) || 0);
+      const prVal = Math.min(1, Number(q.practice) || 0);
+      return [
+        {
+          key: "xp",
+          title: "هدف الـ XP اليومي",
+          desc: "اجمع 50 XP من أي نشاط داخل المنصة",
+          progress: xpVal, target: 50, rewardXp: 15,
+          completed: xpVal >= 50, claimed: Boolean(q.xpClaimed),
+          actionLabel: "اسأل المعلم الذكي", actionRoute: "ai",
+        },
+        {
+          key: "study",
+          title: "جلسة مذاكرة ذكية",
+          desc: "اسأل المعلم الذكي أو افتح درسًا من المناهج",
+          progress: stVal, target: 1, rewardXp: 15,
+          completed: stVal >= 1, claimed: Boolean(q.studyClaimed),
+          actionLabel: "افتح المعلم الذكي", actionRoute: "ai",
+        },
+        {
+          key: "practice",
+          title: "تحدّي وتطبيق عملي",
+          desc: "حل اختبارًا أو اختبار AI تفاعلي أو سلّم واجبًا",
+          progress: prVal, target: 1, rewardXp: 20,
+          completed: prVal >= 1, claimed: Boolean(q.practiceClaimed),
+          actionLabel: "الاختبارات", actionRoute: "exams",
+        },
+      ];
     }
 
     let _axCloudSyncTimer = null;
@@ -1201,7 +1252,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
       if (!uid || !schoolId) return null;
       const local = loadAxStreak();
       try {
-        const { data, error } = await sb.rpc("sync_my_ax_progress", {
+        let res = await sb.rpc("sync_my_ax_progress", {
           p_school_id: schoolId,
           p_streak_days: Number(local.days) || 0,
           p_best_streak: Number(local.best) || 0,
@@ -1210,9 +1261,35 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
           p_total_xp: Number(local.totalXp) || 0,
           p_xp_date: local.xpDate || getAxLocalDay(0),
           p_goal_hit_date: local.goalHitDate || null,
+          p_freeze_count: Number(local.freezeCount ?? 1),
+          p_last_freeze_date: local.lastFreezeDate || null,
+          p_daily_quests: local.quests || defaultAxQuests(),
+          p_quests_date: local.questsDate || getAxLocalDay(0),
         });
-        if (error || !data || typeof data !== "object") return null;
+        if (res.error && /function|signature|parameter|PGRST202/i.test(String(res.error.message || "") + String(res.error.code || ""))) {
+          res = await sb.rpc("sync_my_ax_progress", {
+            p_school_id: schoolId,
+            p_streak_days: Number(local.days) || 0,
+            p_best_streak: Number(local.best) || 0,
+            p_last_checkin_date: local.lastDate || null,
+            p_today_xp: Number(local.todayXp) || 0,
+            p_total_xp: Number(local.totalXp) || 0,
+            p_xp_date: local.xpDate || getAxLocalDay(0),
+            p_goal_hit_date: local.goalHitDate || null,
+          });
+        }
+        const data = res?.data;
+        if (res?.error || !data || typeof data !== "object") return null;
         const today = getAxLocalDay(0);
+        const cloudQuests = (data.questsDate === today && data.dailyQuests && typeof data.dailyQuests === "object") ? data.dailyQuests : {};
+        const mergedQuests = {
+          aiStudy: Math.max(Number(local.quests?.aiStudy) || 0, Number(cloudQuests.aiStudy) || 0),
+          practice: Math.max(Number(local.quests?.practice) || 0, Number(cloudQuests.practice) || 0),
+          xpClaimed: Boolean(local.quests?.xpClaimed || cloudQuests.xpClaimed),
+          studyClaimed: Boolean(local.quests?.studyClaimed || cloudQuests.studyClaimed),
+          practiceClaimed: Boolean(local.quests?.practiceClaimed || cloudQuests.practiceClaimed),
+          chestClaimed: Boolean(local.quests?.chestClaimed || cloudQuests.chestClaimed),
+        };
         const merged = {
           ...local,
           days: Math.max(Number(data.days) || 0, Number(local.days) || 0),
@@ -1222,6 +1299,10 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
           totalXp: Math.max(Number(data.totalXp) || 0, Number(local.totalXp) || 0),
           xpDate: today,
           goalHitDate: data.goalHitDate || local.goalHitDate || "",
+          freezeCount: typeof data.freezeCount === "number" ? data.freezeCount : local.freezeCount,
+          lastFreezeDate: data.lastFreezeDate || local.lastFreezeDate || "",
+          questsDate: today,
+          quests: mergedQuests,
         };
         saveAxStreak(merged);
         syncAxDock();
@@ -1242,6 +1323,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
     function touchAxDailyCheckin() {
       const today = getAxLocalDay(0);
       const yesterday = getAxLocalDay(-1);
+      const twoDaysAgo = getAxLocalDay(-2);
       const s = loadAxStreak();
       let event = "same";
       if (s.lastDate !== today) {
@@ -1249,6 +1331,19 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
           s.days = (Number(s.days) || 0) + 1;
           s.brokenFrom = 0;
           event = "incremented";
+        } else if (s.lastDate === twoDaysAgo && Number(s.days) >= 1 && Number(s.freezeCount) > 0) {
+          // Streak Freeze automatically saves the streak when missing 1 day!
+          s.freezeCount = Math.max(0, Number(s.freezeCount) - 1);
+          s.lastFreezeDate = today;
+          s.days = (Number(s.days) || 0) + 1;
+          s.brokenFrom = 0;
+          event = "frozen_saved";
+          pushInAppNotification({
+            kind: "quest",
+            title: "❄️ تجميد السلسلة أنقذ سلسلتك!",
+            body: `تغيّبت أمس فاستخدم AX تجميد السلسلة تلقائيًا وحافظ على سلسلتك (${s.days} يوم متتالي). المتبقي لديك: ${s.freezeCount} تجميد.`,
+            actionRoute: "home",
+          }).catch(() => {});
         } else if (s.lastDate && Number(s.days) >= 2) {
           s.brokenFrom = Number(s.days) || 0;
           s.days = 1;
@@ -1267,6 +1362,90 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
         scheduleAxCloudSync();
       }
       return { streak: s, event };
+    }
+
+    function recordAxQuestProgress(kind = "study") {
+      if (!STATE.session || !STATE.memberships?.some((m) => m.role === "student")) return;
+      const s = loadAxStreak();
+      const q = s.quests || defaultAxQuests();
+      let newlyDone = "";
+      if (kind === "study") {
+        if ((Number(q.aiStudy) || 0) < 1) newlyDone = "جلسة مذاكرة ذكية";
+        q.aiStudy = (Number(q.aiStudy) || 0) + 1;
+      } else if (kind === "practice") {
+        if ((Number(q.practice) || 0) < 1) newlyDone = "تحدّي وتطبيق عملي";
+        q.practice = (Number(q.practice) || 0) + 1;
+      }
+      s.quests = q;
+      s.questsDate = getAxLocalDay(0);
+      saveAxStreak(s);
+      scheduleAxCloudSync();
+      syncAxDock();
+      if (newlyDone) {
+        showAxDockBubble("cheer", `عاش! أتممت مهمة «${newlyDone}» — افتح الرئيسية لاستلام الجائزة!`, 6000);
+      }
+    }
+
+    function claimAxQuestReward(questKey) {
+      const s = loadAxStreak();
+      const list = getAxDailyQuestsList(s);
+      const item = list.find((x) => x.key === questKey);
+      if (!item || !item.completed || item.claimed) return false;
+      if (questKey === "xp") s.quests.xpClaimed = true;
+      else if (questKey === "study") s.quests.studyClaimed = true;
+      else if (questKey === "practice") s.quests.practiceClaimed = true;
+      saveAxStreak(s);
+      playApploSfx("streak");
+      fireApploConfetti(42);
+      awardAxXp(item.rewardXp, "cheer", `مبروك! استلمت +${item.rewardXp} XP مكافأة مهمة «${item.title}»!`);
+      return true;
+    }
+
+    function claimAxDailyChest() {
+      const s = loadAxStreak();
+      const list = getAxDailyQuestsList(s);
+      const allDone = list.every((q) => q.completed);
+      if (!allDone || s.quests?.chestClaimed) return false;
+      s.quests.xpClaimed = true;
+      s.quests.studyClaimed = true;
+      s.quests.practiceClaimed = true;
+      s.quests.chestClaimed = true;
+      const gotFreeze = s.freezeCount < 3;
+      if (gotFreeze) s.freezeCount = Math.min(3, Number(s.freezeCount) + 1);
+      saveAxStreak(s);
+      playApploSfx("finish");
+      fireApploConfetti(110);
+      awardAxXp(30, "proud", gotFreeze
+        ? "فتحت صندوق المهام اليومي! كسبت +30 XP وتجميد سلسلة مجاني ❄️!"
+        : "فتحت صندوق المهام اليومي! كسبت +30 XP (رصيد التجميدات ممتلئ 3/3 ❄️)!");
+      pushInAppNotification({
+        kind: "quest",
+        title: "🎁 فتحت صندوق مهام AX اليومي!",
+        body: gotFreeze ? "أتممت جميع المهام اليومية وحصلت على +30 XP وتجميد سلسلة ❄️ مجاني." : "أتممت جميع المهام اليومية وحصلت على +30 XP.",
+        actionRoute: "home",
+      }).catch(() => {});
+      return true;
+    }
+
+    function buyAxStreakFreeze() {
+      const s = loadAxStreak();
+      if (Number(s.freezeCount) >= 3) {
+        showToast("لديك بالفعل الحد الأقصى من تجميدات السلسلة (3/3 ❄️).");
+        return false;
+      }
+      if (Number(s.totalXp) < 100) {
+        showToast(`تحتاج إلى 100 XP لشراء تجميد سلسلة (رصيدك الحالي: ${s.totalXp} XP).`, true);
+        return false;
+      }
+      s.totalXp = Math.max(0, Number(s.totalXp) - 100);
+      s.freezeCount = Math.min(3, Number(s.freezeCount) + 1);
+      saveAxStreak(s);
+      scheduleAxCloudSync();
+      syncAxDock("cheer");
+      playApploSfx("love");
+      fireApploConfetti(38);
+      showToast(`تم تفعيل تجميد سلسلة جديد! رصيدك الآن: ${s.freezeCount}/3 ❄️`);
+      return true;
     }
 
     function awardAxXp(amount = 5, announceMood = null, announceText = "") {
@@ -1566,8 +1745,9 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
         </div>
         <div>${esc(text)}</div>
         <div class="ax-dock-xp-bar" title="تقدم هدف اليوم: ${s.todayXp}/50 XP"><div class="ax-dock-xp-fill" style="width:${pct}%;"></div></div>
-        <div class="row-between" style="margin-top:4px;font-size:.69rem;color:var(--text-secondary);">
-          <span>${ICO.flame} سلسلة: <strong>${Math.max(1, s.days)}</strong> (أفضل: ${Math.max(1, s.best)})</span>
+        <div class="row-between" style="margin-top:4px;font-size:.69rem;color:var(--text-secondary);gap:6px;flex-wrap:wrap;">
+          <span>${ICO.flame} سلسلة: <strong>${Math.max(1, s.days)}</strong></span>
+          <span>❄️ تجميد: <strong>${Number(s.freezeCount ?? 1)}/3</strong></span>
           <span class="mono">${s.todayXp}/50 XP</span>
         </div>`;
       dock.insertBefore(bubble, dock.firstChild);
@@ -2733,6 +2913,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
           const pct = Math.round((cor / Math.max(1, qs.length)) * 100);
           playApploSfx(pct >= 50 ? "finish" : "wrong");
           if (pct >= 75) fireApploConfetti(pct === 100 ? 90 : 48);
+          recordAxQuestProgress("practice");
           awardAxXp(pct >= 75 ? 15 : 5);
         } else if (isRight) {
           if (streak >= 3) { playApploSfx("streak"); fireApploConfetti(22); msg.apploNote = pickApploLine("quiz_streak"); awardAxXp(10); }
@@ -3522,6 +3703,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
             createdAt: new Date().toISOString(),
           };
           STATE.aiMessages.push(aiMsg);
+          if (isStudent) { recordAxQuestProgress("study"); awardAxXp(10); }
           chatBox.innerHTML = renderFeedHtml();
           bindFeedEvents();
           chatBox.scrollTop = chatBox.scrollHeight;
@@ -6350,6 +6532,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
             </section>`;
           $("doneExB").addEventListener("click", () => render());
           bindApploBar("examDoneApplo");
+          recordAxQuestProgress("practice");
           if (data?.is_released) {
             if (pct >= 80) { playApploSfx("finish"); fireExamCelebration(pct === 100 ? 140 : 105); awardAxXp(45); }
             else if (pct >= 50) { playApploSfx("correct"); awardAxXp(25); }
@@ -7306,6 +7489,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
           if (error) throw error;
           playApploSfx("love");
           fireApploConfetti(55);
+          recordAxQuestProgress("practice");
           awardAxXp(20, "love", pickApploLine("assignment_done"));
           showToast("تم تسليم الواجب بنجاح! (+20 XP)");
           renderStudentAssignments(schoolId, school);
@@ -7730,38 +7914,316 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
       updateTopAnnBell(_latestVisibleAnns);
     }
 
+    async function pushInAppNotification({ kind = "info", title = "", body = "", actionRoute = "home" }) {
+      const uid = STATE.session?.user?.id;
+      if (!uid || !title) return;
+      const schoolId = getActiveSchool()?.id || null;
+      const localItem = {
+        id: `local_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        kind, title, body, action_route: actionRoute,
+        is_read: false, created_at: new Date().toISOString(),
+      };
+      STATE.notifCloudItems = [localItem, ...(STATE.notifCloudItems || [])].slice(0, 50);
+      updateTopAnnBell(_latestVisibleAnns);
+      try {
+        await sb.from("user_notifications").insert({
+          user_id: uid, school_id: schoolId, kind, title, body, action_route: actionRoute,
+        });
+      } catch (_) {}
+    }
+
+    async function refreshNotificationCenter() {
+      if (!STATE.session || !STATE.userRecord) {
+        STATE.notifCloudItems = [];
+        STATE.notifLiveAlerts = [];
+        updateTopAnnBell([]);
+        return;
+      }
+      const uid = STATE.session.user.id;
+      const school = getActiveSchool();
+      const sid = school?.id || null;
+      const isStudent = STATE.memberships?.some((m) => m.role === "student");
+      const isStaff = STATE.memberships?.some((m) => ["school_admin", "assistant_admin", "teacher"].includes(m.role));
+
+      const tasks = [
+        sb.rpc("get_my_notifications", { p_limit: 40 }).then((r) => r).catch(() => ({ data: null, error: true })),
+      ];
+      if (sid && !_latestVisibleAnns.length) {
+        tasks.push(
+          sb.from("announcements").select("id, title, body, scope, target_audience, created_at")
+            .or(`scope.eq.global,school_id.eq.${sid}`).order("created_at", { ascending: false }).limit(12)
+            .then((r) => r).catch(() => ({ data: [] }))
+        );
+      } else {
+        tasks.push(Promise.resolve({ data: null }));
+      }
+
+      const [cloudR, annR] = await Promise.all(tasks);
+      if (!cloudR?.error && Array.isArray(cloudR?.data)) {
+        STATE.notifCloudItems = cloudR.data;
+      }
+      if (Array.isArray(annR?.data) && annR.data.length) {
+        const filteredAnns = annR.data.filter((a) => {
+          const aud = a.target_audience || "all";
+          if (a.scope === "global") return true;
+          if (isStudent && aud === "teachers") return false;
+          if (!isStudent && aud === "students") return false;
+          return true;
+        });
+        _latestVisibleAnns = filteredAnns;
+      }
+
+      // Compute smart contextual live alerts
+      const live = [];
+      if (isStudent) {
+        const st = loadAxStreak();
+        const qs = getAxDailyQuestsList(st);
+        if (qs.every((q) => q.completed) && !st.quests?.chestClaimed) {
+          live.push({
+            id: `live_chest_${getAxLocalDay(0)}`,
+            kind: "quest",
+            title: "🎁 صندوق مهام AX اليومي جاهز للاستلام!",
+            body: "أتممت الـ 3 مهام اليومية — اضغط لفتح الصندوق وكسب +30 XP وتجميد سلسلة ❄️ مجاني.",
+            action_route: "home",
+            is_read: false,
+            created_at: new Date().toISOString(),
+            isLive: true,
+          });
+        }
+        const avail = Number(STATE.studentStatsCache?.availablePoints ?? STATE.studentStatsCache?.points ?? 0);
+        const th = Number(STATE.studentStatsCache?.certThreshold || 999999);
+        if (avail >= th) {
+          live.push({
+            id: `live_cert_${avail}`,
+            kind: "certificate",
+            title: "🎓 شهادة التقدير جاهزة للإصدار الآن!",
+            body: `وصل رصيدك المتاح إلى ${avail}/${th} نقطة — ادخل لإصدار شهادتك المقفولة باسمك وصورتك.`,
+            action_route: "certificates",
+            is_read: false,
+            created_at: new Date().toISOString(),
+            isLive: true,
+          });
+        }
+      } else if (isStaff && sid) {
+        try {
+          const { count: pCnt } = await sb.from("student_projects").select("id", { count: "exact", head: true }).eq("school_id", sid).is("awarded_points", null);
+          if (pCnt && pCnt > 0) {
+            live.push({
+              id: `live_proj_${pCnt}`,
+              kind: "assignment",
+              title: `توجد ${pCnt} مشروعات طلاب بانتظار التقييم`,
+              body: "ادخل على التميز والمجتمع ← معرض المشروعات لاعتماد النقاط (0–10).",
+              action_route: "projects",
+              is_read: false,
+              created_at: new Date().toISOString(),
+              isLive: true,
+            });
+          }
+        } catch (_) {}
+      }
+      STATE.notifLiveAlerts = live;
+      updateTopAnnBell(_latestVisibleAnns);
+    }
+
     function updateTopAnnBell(anns = []) {
-      const btn = $("topAnnBellBtn"), dot = $("topAnnBellDot");
+      const btn = $("topAnnBellBtn"), dot = $("topAnnBellDot"), badge = $("topAnnBellBadge");
       if (!btn) return;
-      const isStuOrTch = STATE.session && STATE.memberships?.some((x) => x.role === "student" || x.role === "teacher");
-      if (!isStuOrTch || !["student_portal", "teacher_portal"].includes(STATE.route)) {
+      if (!STATE.session || !STATE.userRecord || STATE.activeStudentAttempt) {
         btn.hidden = true;
         return;
       }
-      _latestVisibleAnns = Array.isArray(anns) ? anns : [];
+      if (Array.isArray(anns) && anns.length) _latestVisibleAnns = anns;
       btn.hidden = false;
       const seen = loadSeenAnnsSet();
-      const hasUnread = _latestVisibleAnns.some((a) => !seen.has(String(a.id)));
-      if (dot) dot.hidden = !hasUnread;
+      const unreadAnns = (_latestVisibleAnns || []).filter((a) => !seen.has(String(a.id))).length;
+      const unreadCloud = (STATE.notifCloudItems || []).filter((n) => !n.is_read).length;
+      const unreadLive = (STATE.notifLiveAlerts || []).filter((n) => !seen.has(String(n.id))).length;
+      const totalUnread = unreadAnns + unreadCloud + unreadLive;
+      if (dot) dot.hidden = true;
+      if (badge) {
+        badge.hidden = totalUnread <= 0;
+        badge.textContent = totalUnread > 9 ? "9+" : String(totalUnread);
+      }
+    }
+
+    function navigateByNotifRoute(routeKey) {
+      if (!routeKey) return;
+      const isStu = STATE.memberships?.some((m) => m.role === "student");
+      const isAdm = STATE.memberships?.some((m) => m.role === "school_admin");
+      const isAst = STATE.memberships?.some((m) => m.role === "assistant_admin");
+      const isTch = STATE.memberships?.some((m) => m.role === "teacher");
+      resetSubViews();
+      if (routeKey === "ai") { STATE.route = "ai_assistant"; return render(); }
+      if (routeKey === "portfolio") { STATE.portfolioTarget = null; STATE.route = "portfolio"; return render(); }
+      if (isStu) {
+        STATE.route = "student_portal";
+        if (routeKey === "exams") { STATE.studentTab = "exams"; STATE.studentExamSubTab = "available"; }
+        else if (routeKey === "exams_results") { STATE.studentTab = "exams"; STATE.studentExamSubTab = "results"; }
+        else if (routeKey === "assignments") STATE.studentTab = "assignments";
+        else if (routeKey === "certificates") { STATE.studentTab = "community"; STATE.communitySubTab = "certificates"; }
+        else if (routeKey === "badges") { STATE.studentTab = "community"; STATE.communitySubTab = "badges"; }
+        else if (routeKey === "projects") { STATE.studentTab = "community"; STATE.communitySubTab = "projects"; }
+        else STATE.studentTab = "home";
+        return render();
+      }
+      if (isAdm) {
+        STATE.route = "school_admin";
+        if (routeKey === "projects") { STATE.schoolTab = "community"; STATE.communitySubTab = "projects"; }
+        else if (routeKey === "exams") STATE.schoolTab = "exams";
+        else STATE.schoolTab = "curriculum";
+        return render();
+      }
+      if (isAst) {
+        STATE.route = "assistant_portal";
+        if (routeKey === "projects") { STATE.assistantTab = "community"; STATE.communitySubTab = "projects"; }
+        return render();
+      }
+      if (isTch) {
+        STATE.route = "teacher_portal";
+        if (routeKey === "exams") STATE.teacherTab = "exams";
+        else if (routeKey === "assignments") STATE.teacherTab = "assignments";
+        return render();
+      }
+    }
+
+    function openNotificationCenterModal() {
+      const modal = $("annPopupModal");
+      if (!modal || !STATE.session) return;
+      _annPopupOpen = true;
+      modal.hidden = false;
+
+      const kindIcon = (k) => {
+        if (k === "certificate") return { ico: ICO.award, cls: "gold" };
+        if (k === "badge") return { ico: ICO.star, cls: "gold" };
+        if (k === "grade" || k === "exam") return { ico: ICO.clipboard, cls: "ok" };
+        if (k === "quest") return { ico: ICO.flame, cls: "blue" };
+        if (k === "announcement") return { ico: ICO.bell, cls: "gold" };
+        return { ico: ICO.spark, cls: "" };
+      };
+
+      const draw = () => {
+        const seen = loadSeenAnnsSet();
+        const tab = STATE.notifCenterTab || "all";
+        const annItems = (_latestVisibleAnns || []).map((a) => ({
+          id: `ann:${a.id}`, rawId: String(a.id), isAnn: true,
+          kind: "announcement",
+          title: a.title || "إعلان من المدرسة",
+          body: a.body || "",
+          scopeLabel: a.scope === "global" ? "إعلان عام" : "إدارة المدرسة",
+          is_read: seen.has(String(a.id)),
+          created_at: a.created_at,
+          action_route: "",
+        }));
+        const actItems = [
+          ...(STATE.notifLiveAlerts || []).map((n) => ({ ...n, is_read: seen.has(String(n.id)) })),
+          ...(STATE.notifCloudItems || []),
+        ];
+        const allItems = [...actItems, ...annItems].sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
+        const visible = tab === "announcements" ? annItems : tab === "activity" ? actItems : allItems;
+        const unreadCnt = allItems.filter((x) => !x.is_read).length;
+
+        modal.innerHTML = `
+          <div class="notif-center-card">
+            <div class="ann-modal-head">
+              <div class="row" style="gap:8px;">
+                <span class="chip chip-teal">${ICO.bell} مركز الإشعارات الشامل</span>
+                ${unreadCnt > 0 ? `<span class="chip chip-warn mono">${unreadCnt} جديد</span>` : `<span class="chip chip-ok">الكل مقروء ✓</span>`}
+              </div>
+              <button type="button" class="ann-modal-close" id="ncCloseX" aria-label="إغلاق">×</button>
+            </div>
+            <div class="row-between" style="gap:8px;flex-wrap:wrap;">
+              <div class="notif-tabs">
+                <button type="button" class="btn btn-sm ${tab === "all" ? "btn-primary" : "btn-outline"}" data-nctab="all">الكل (${allItems.length})</button>
+                <button type="button" class="btn btn-sm ${tab === "activity" ? "btn-primary" : "btn-outline"}" data-nctab="activity">النشاط (${actItems.length})</button>
+                <button type="button" class="btn btn-sm ${tab === "announcements" ? "btn-primary" : "btn-outline"}" data-nctab="announcements">الإعلانات (${annItems.length})</button>
+              </div>
+              ${unreadCnt > 0 ? `<button type="button" class="btn btn-teal btn-sm" id="ncMarkAllBtn">${ICO.check} الكل مقروء</button>` : ""}
+            </div>
+            <div class="notif-list">
+              ${visible.length ? visible.slice(0, 40).map((it, idx) => {
+                const ic = kindIcon(it.kind);
+                return `<button type="button" class="notif-item ${it.isAnn ? "ann" : ""} ${it.is_read ? "" : "unread"}" data-ncpick="${idx}">
+                  <span class="notif-ico-box ${ic.cls}">${ic.ico}</span>
+                  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;">
+                    <div class="row-between" style="gap:6px;">
+                      <strong style="font-size:.9rem;">${esc(it.title)}</strong>
+                      ${it.scopeLabel ? `<span class="chip chip-warn" style="font-size:.66rem;padding:1px 7px;">${esc(it.scopeLabel)}</span>` : (!it.is_read ? `<span class="chip chip-teal" style="font-size:.66rem;padding:1px 7px;">جديد</span>` : "")}
+                    </div>
+                    ${it.body ? `<div class="text-xs muted" style="line-height:1.6;white-space:pre-wrap;">${esc(it.body)}</div>` : ""}
+                    <div class="text-xs muted" style="font-size:.7rem;">${it.created_at ? new Date(it.created_at).toLocaleString("ar-EG") : ""}${it.action_route ? " · اضغط للفتح ←" : ""}</div>
+                  </div>
+                </button>`;
+              }).join("") : `<div class="notice" style="text-align:center;">لا توجد إشعارات في هذا القسم حاليًا ✓</div>`}
+            </div>
+          </div>`;
+
+        const closeNc = () => {
+          modal.hidden = true;
+          modal.innerHTML = "";
+          _annPopupOpen = false;
+          updateTopAnnBell(_latestVisibleAnns);
+        };
+        modal.onclick = (ev) => { if (ev.target === modal) closeNc(); };
+        $("ncCloseX").addEventListener("click", closeNc);
+        modal.querySelectorAll("[data-nctab]").forEach((b) => b.addEventListener("click", () => {
+          STATE.notifCenterTab = b.getAttribute("data-nctab");
+          draw();
+        }));
+        if ($("ncMarkAllBtn")) {
+          $("ncMarkAllBtn").addEventListener("click", async () => {
+            markAnnsAsSeen([
+              ...(_latestVisibleAnns || []).map((a) => a.id),
+              ...(STATE.notifLiveAlerts || []).map((n) => n.id),
+            ]);
+            (STATE.notifCloudItems || []).forEach((n) => { n.is_read = true; });
+            sb.rpc("mark_my_notifications_read", { p_notif_id: null }).catch(() => {});
+            updateTopAnnBell(_latestVisibleAnns);
+            draw();
+            showToast("تم تعليم جميع الإشعارات كمقروءة ✓");
+          });
+        }
+        modal.querySelectorAll("[data-ncpick]").forEach((b) => b.addEventListener("click", () => {
+          const item = visible[Number(b.getAttribute("data-ncpick"))];
+          if (!item) return;
+          if (item.isAnn) {
+            markAnnsAsSeen([item.rawId]);
+          } else if (item.isLive) {
+            markAnnsAsSeen([item.id]);
+          } else {
+            item.is_read = true;
+            if (!String(item.id).startsWith("local_")) {
+              sb.rpc("mark_my_notifications_read", { p_notif_id: item.id }).catch(() => {});
+            }
+          }
+          updateTopAnnBell(_latestVisibleAnns);
+          if (item.action_route) {
+            closeNc();
+            navigateByNotifRoute(item.action_route);
+          } else {
+            draw();
+          }
+        }));
+      };
+
+      draw();
+      refreshNotificationCenter().then(() => { if (_annPopupOpen && !modal.hidden) draw(); }).catch(() => {});
     }
 
     function openAnnouncementPopupModal(anns = [], { onlyUnread = false } = {}) {
+      if (!onlyUnread) return openNotificationCenterModal();
       const modal = $("annPopupModal");
       if (!modal) return;
       const seen = loadSeenAnnsSet();
-      const list = onlyUnread ? anns.filter((a) => !seen.has(String(a.id))) : anns;
-      if (!list.length) {
-        if (!onlyUnread) showToast("لا توجد إعلانات حالية.");
-        return;
-      }
-      if (_annPopupOpen && onlyUnread) return;
+      const list = anns.filter((a) => !seen.has(String(a.id)));
+      if (!list.length) return;
+      if (_annPopupOpen) return;
       _annPopupOpen = true;
       modal.hidden = false;
       modal.innerHTML = `
         <div class="ann-modal-card">
           <div class="ann-modal-head">
             <div class="row" style="gap:8px;">
-              <span class="chip chip-warn">${ICO.bell} ${onlyUnread ? "إشعار هام من المدرسة" : "إشعارات وإعلانات المدرسة"}</span>
+              <span class="chip chip-warn">${ICO.bell} إشعار هام من المدرسة</span>
               <span class="chip chip-teal mono">${list.length}</span>
             </div>
             <button type="button" class="ann-modal-close" id="annPopCloseX" aria-label="إغلاق الإشعار">×</button>
@@ -8227,19 +8689,24 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
             const certReady = Number(STATE.studentStatsCache.availablePoints ?? STATE.studentStatsCache.points ?? 0) >= Number(STATE.studentStatsCache.certThreshold || 999999);
             let hMood = "start";
             let hText = `أهلًا يا ${firstName}! ${pickApploLine("home_welcome")}`;
-            if (stInfo.brokenFrom >= 2) {
+            if (chk.event === "frozen_saved") {
+              hMood = "proud";
+              hText = `لحقتك يا ${firstName}! استخدمت تجميد السلسلة ❄️ وحافظت على سلسلتك (${stInfo.days} أيام متتالية)!`;
+            } else if (stInfo.brokenFrom >= 2) {
               hMood = "sad";
-              hText = `يا نهار أبيض يا ${firstName}! سلسلتك (${stInfo.brokenFrom} أيام) اتقطعت — ولا يهمك، هنبدأ سلسلة جديدة النهارده!`;
+              hText = `يا نهار أبيض يا ${firstName}! سلسلتك (${stInfo.brokenFrom} أيام) اتقطعت — ولا يهمك، فعّل تجميد السلسلة ❄️ وابدأ سلسلة جديدة النهارده!`;
             } else if (certReady) {
               hMood = "proud";
               hText = `مبروك يا ${firstName}! استحققت شهادة التقدير — اضغط على «استلام الشهادة» فوق دلوقتي!`;
             } else if (stInfo.days >= 3) {
               hMood = "streak";
-              hText = `عاش يا ${firstName}! ماشي في سلسلة ${stInfo.days} أيام متتالية — كمّل بنفس الفورمة!`;
+              hText = `عاش يا ${firstName}! ماشي في سلسلة ${stInfo.days} أيام متتالية — كمّل مهام اليوم وخُد الجائزة!`;
             }
             return renderApploBarHtml({ id: "homeApplo", mood: hMood, text: hText, dailyDays: stInfo.days, dailyXp: stInfo.todayXp, compact: true, showTools: true });
           })()}
         </div>
+
+        <section class="ax-quests-board reveal-up" id="axDailyQuestsBoard" style="animation-delay:.05s;"></section>
 
         <div class="quick-nav-strip reveal-up" style="animation-delay:.06s;">
           <button type="button" class="quick-nav-tile featured" id="sOpenAiBtn"><span class="qnt-ico">${ICO.spark}</span><span>المعلم الذكي</span></button>
@@ -8286,6 +8753,71 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
         </section>`;
 
       bindApploBar("homeApplo");
+
+      const drawAxQuestsBoard = () => {
+        const box = $("axDailyQuestsBoard");
+        if (!box) return;
+        const st = loadAxStreak();
+        const quests = getAxDailyQuestsList(st);
+        const doneCount = quests.filter((q) => q.completed).length;
+        const allDone = doneCount === quests.length;
+        const chestClaimed = Boolean(st.quests?.chestClaimed);
+        const savedToday = st.lastFreezeDate === getAxLocalDay(0);
+        const freezes = Number(st.freezeCount ?? 1);
+
+        box.innerHTML = `
+          <div class="row-between" style="gap:8px;flex-wrap:wrap;">
+            <div>
+              <span class="chip chip-teal" style="margin-bottom:4px;">${ICO.flame} تحدّي AX اليومي (${doneCount}/${quests.length})</span>
+              <h2 style="margin:0;font-size:1.1rem;font-weight:900;">المهام اليومية وتجميد السلسلة</h2>
+            </div>
+            <div class="row" style="gap:6px;flex-wrap:wrap;">
+              <span class="ax-freeze-pill" title="يحمي سلسلتك تلقائيًا لو غبت يوم واحد">❄️ تجميد السلسلة: <strong class="mono">${freezes}/3</strong></span>
+              <button type="button" class="btn btn-outline btn-sm" id="axBuyFreezeBtn" style="min-height:32px;font-size:.76rem;" ${freezes >= 3 ? "disabled" : ""}>+ شراء تجميد (100 XP)</button>
+            </div>
+          </div>
+
+          ${savedToday ? `<div class="ax-freeze-saved-banner">❄️ حماك AX اليوم! تم استخدام تجميد السلسلة تلقائيًا لحماية سلسلتك المتتالية (${st.days} يوم) بعد غياب أمس.</div>` : ""}
+
+          <div class="ax-quests-grid">
+            ${quests.map((q) => {
+              const pct = Math.min(100, Math.round((q.progress / Math.max(1, q.target)) * 100));
+              const cls = q.claimed ? "done" : q.completed ? "ready" : "";
+              return `<div class="ax-quest-item ${cls}">
+                <div class="row-between" style="gap:6px;">
+                  <strong style="font-size:.88rem;">${esc(q.title)}</strong>
+                  <span class="chip ${q.claimed ? "chip-ok" : q.completed ? "chip-warn" : "chip-blue"} mono" style="font-size:.7rem;">+${q.rewardXp} XP</span>
+                </div>
+                <div class="text-xs muted">${esc(q.desc)}</div>
+                <div class="ax-quest-bar"><div class="ax-quest-bar-fill" style="width:${pct}%;"></div></div>
+                <div class="row-between" style="margin-top:auto;">
+                  <span class="text-xs mono muted">${q.progress} / ${q.target}</span>
+                  ${q.claimed
+                    ? `<span class="chip chip-ok" style="font-size:.7rem;">تم الاستلام ✓</span>`
+                    : q.completed
+                    ? `<button type="button" class="btn btn-gold btn-sm" style="min-height:28px;padding:0 10px;font-size:.74rem;" data-axq-claim="${esc(q.key)}">استلم +${q.rewardXp} XP</button>`
+                    : `<button type="button" class="btn btn-outline btn-sm" style="min-height:28px;padding:0 10px;font-size:.74rem;" data-axq-go="${esc(q.actionRoute)}">${esc(q.actionLabel)}</button>`}
+                </div>
+              </div>`;
+            }).join("")}
+          </div>
+
+          <div class="ax-chest-banner">
+            <div>
+              <strong style="color:#fbbf24;font-size:.94rem;">🎁 صندوق الجائزة اليومي (+30 XP + تجميد سلسلة ❄️)</strong>
+              <div class="text-xs muted">${chestClaimed ? "أحسنت! فتحت صندوق اليوم بنجاح — نلتقي غدًا بتحدّي جديد!" : allDone ? "أتممت جميع مهام اليوم الـ 3! اضغط الآن لفتح الصندوق." : `أتمم المهام الثلاث اليوم (${doneCount}/3) لفتح الصندوق · رصيدك الإجمالي: ${st.totalXp} XP`}</div>
+            </div>
+            <button type="button" class="btn ${allDone && !chestClaimed ? "btn-gold" : "btn-outline"} btn-sm" id="axClaimChestBtn" ${allDone && !chestClaimed ? "" : "disabled"}>${chestClaimed ? "تم الفتح ✓" : "فتح الصندوق 🎁"}</button>
+          </div>`;
+
+        if ($("axBuyFreezeBtn")) $("axBuyFreezeBtn").addEventListener("click", () => { if (buyAxStreakFreeze()) drawAxQuestsBoard(); });
+        if ($("axClaimChestBtn")) $("axClaimChestBtn").addEventListener("click", () => { if (claimAxDailyChest()) drawAxQuestsBoard(); });
+        box.querySelectorAll("[data-axq-claim]").forEach((b) => b.addEventListener("click", () => {
+          if (claimAxQuestReward(b.getAttribute("data-axq-claim"))) drawAxQuestsBoard();
+        }));
+        box.querySelectorAll("[data-axq-go]").forEach((b) => b.addEventListener("click", () => navigateByNotifRoute(b.getAttribute("data-axq-go"))));
+      };
+      drawAxQuestsBoard();
       $("sOpenAiBtn").addEventListener("click", () => { STATE.route = "ai_assistant"; render(); });
       $("sQuickCur").addEventListener("click", () => { STATE.studentTab = "curriculum"; render(); });
       $("sGoLib").addEventListener("click", () => { STATE.studentTab = "library"; render(); });
@@ -8689,7 +9221,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
 
     if ($("topAnnBellBtn")) {
       $("topAnnBellBtn").addEventListener("click", () => {
-        openAnnouncementPopupModal(_latestVisibleAnns, { onlyUnread: false });
+        openNotificationCenterModal();
       });
     }
 

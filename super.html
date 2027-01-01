@@ -39,7 +39,7 @@
   </script>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Cinzel:wght@700;800&family=Great+Vibes&family=IBM+Plex+Mono:wght@400;600&family=Playfair+Display:ital,wght@0,700;1,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Cinzel:wght@700;800&family=Great+Vibes&family=IBM+Plex+Mono:wght@400;600&family=Playfair+Display:ital,wght@0,700;1,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="./styles.css?v=17" />
+  <link rel="stylesheet" href="./styles.css?v=18" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -61,6 +61,7 @@
       <button type="button" class="icon-btn top-bell-btn" id="topAnnBellBtn" title="إشعارات المدرسة" aria-label="إشعارات المدرسة" hidden>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         <span class="top-bell-dot" id="topAnnBellDot" hidden></span>
+        <span class="top-bell-badge" id="topAnnBellBadge" hidden>0</span>
       </button>
       <button type="button" class="avatar-chip" id="topProfileBtn" title="حسابي" hidden>
         <span class="avatar-fallback" id="topAvatarFallback">A</span>
@@ -99,6 +100,6 @@
   <div id="annPopupModal" class="ann-modal-backdrop" hidden role="dialog" aria-modal="true"></div>
   <div class="toast-wrap" id="toastWrap"></div>
 
-  <script src="./app.js?v=17"></script>
+  <script src="./app.js?v=18"></script>
 </body>
 </html>

@@ -2047,3 +2047,130 @@
       50% { box-shadow:0 0 0 9px rgba(239,68,68,0); transform:scale(1.06); }
       100% { box-shadow:0 0 0 0 rgba(239,68,68,0); transform:scale(1); }
     }
+
+/* =========================================================================
+       PHASE 4: AX Daily Quests + Streak Freeze + Comprehensive Notification Center
+       ========================================================================= */
+    .top-bell-badge {
+      position:absolute; top:-4px; inset-inline-end:-4px;
+      min-width:18px; height:18px; padding:0 4px; border-radius:999px;
+      background:linear-gradient(135deg, #ef4444, #dc2626);
+      color:#ffffff; font-size:.66rem; font-weight:900; font-family:var(--font-mono);
+      display:grid; place-items:center;
+      border:1.5px solid var(--bg-deep);
+      box-shadow:0 2px 8px rgba(239,68,68,.65);
+    }
+
+    /* AX Daily Quests & Streak Freeze Board */
+    .ax-quests-board {
+      padding:16px; border-radius:22px;
+      background:
+        radial-gradient(ellipse 80% 45% at 90% 0%, rgba(56,189,248,.16), transparent 62%),
+        radial-gradient(ellipse 60% 45% at 10% 100%, rgba(251,191,36,.14), transparent 65%),
+        var(--bg-surface);
+      border:1.5px solid rgba(56,189,248,.35);
+      box-shadow:var(--card-shadow), var(--glass-highlight);
+      display:flex; flex-direction:column; gap:12px;
+      margin-bottom:16px;
+    }
+    .ax-freeze-pill {
+      display:inline-flex; align-items:center; gap:5px;
+      padding:4px 10px; border-radius:999px;
+      background:linear-gradient(135deg, rgba(56,189,248,.22), rgba(14,165,233,.16));
+      border:1px solid rgba(56,189,248,.52);
+      color:#7dd3fc; font-size:.76rem; font-weight:900;
+    }
+    [data-theme="light"] .ax-freeze-pill { color:#0369a1; background:rgba(14,165,233,.14); }
+    .ax-freeze-saved-banner {
+      padding:10px 13px; border-radius:14px;
+      background:linear-gradient(135deg, rgba(56,189,248,.2), rgba(24,210,189,.16));
+      border:1.5px solid rgba(56,189,248,.55);
+      font-size:.83rem; font-weight:800; color:var(--text-primary);
+      display:flex; align-items:center; gap:9px;
+    }
+    .ax-quests-grid {
+      display:grid; grid-template-columns:1fr; gap:10px;
+    }
+    @media (min-width:720px) {
+      .ax-quests-grid { grid-template-columns:repeat(3, 1fr); }
+    }
+    .ax-quest-item {
+      padding:12px; border-radius:16px;
+      background:var(--bg-input); border:1.5px solid var(--border-subtle);
+      display:flex; flex-direction:column; gap:8px;
+      transition:border-color .18s ease, transform .18s ease;
+    }
+    .ax-quest-item.ready {
+      border-color:rgba(251,191,36,.65);
+      background:linear-gradient(145deg, rgba(251,191,36,.12), var(--bg-input));
+    }
+    .ax-quest-item.done {
+      border-color:rgba(16,185,129,.45);
+      opacity:.86;
+    }
+    .ax-quest-bar {
+      width:100%; height:7px; border-radius:999px;
+      background:rgba(148,184,214,.18); overflow:hidden;
+    }
+    .ax-quest-bar-fill {
+      height:100%; border-radius:999px;
+      background:linear-gradient(90deg, var(--accent-teal), #38bdf8);
+      transition:width .35s ease;
+    }
+    .ax-quest-item.ready .ax-quest-bar-fill,
+    .ax-quest-item.done .ax-quest-bar-fill {
+      background:linear-gradient(90deg, #10b981, #fbbf24);
+    }
+    .ax-chest-banner {
+      padding:12px 14px; border-radius:16px;
+      background:linear-gradient(135deg, rgba(245,158,11,.2), rgba(24,210,189,.16));
+      border:1.5px solid rgba(251,191,36,.58);
+      display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+    }
+
+    /* Comprehensive Notification Center Modal */
+    .notif-center-card {
+      width:min(100%, 540px); max-height:88vh;
+      border-radius:24px; padding:18px;
+      background:radial-gradient(ellipse 90% 35% at 50% 0%, rgba(25,226,202,.18), transparent 65%), var(--bg-surface-solid);
+      border:1.5px solid var(--accent-teal-border);
+      box-shadow:0 24px 64px rgba(0,0,0,.62);
+      display:flex; flex-direction:column; gap:12px;
+      animation:fadeUp 200ms cubic-bezier(.22,1,.36,1);
+    }
+    .notif-tabs {
+      display:flex; align-items:center; gap:6px; flex-wrap:wrap;
+    }
+    .notif-list {
+      overflow-y:auto; max-height:56vh;
+      display:flex; flex-direction:column; gap:8px;
+      padding-inline-end:2px;
+    }
+    .notif-item {
+      width:100%; text-align:start; font:inherit; color:var(--text-primary);
+      padding:12px 13px; border-radius:15px;
+      background:var(--bg-elevated);
+      border:1px solid var(--border-subtle);
+      display:flex; align-items:flex-start; gap:10px;
+      cursor:pointer; transition:border-color .15s, transform .15s;
+    }
+    .notif-item:hover { border-color:var(--accent-teal); transform:translateY(-1px); }
+    .notif-item.unread {
+      border-color:rgba(25,226,202,.52);
+      border-inline-start:4px solid var(--accent-teal);
+      background:linear-gradient(135deg, rgba(25,226,202,.12), var(--bg-elevated));
+    }
+    .notif-item.ann.unread {
+      border-color:rgba(245,158,11,.55);
+      border-inline-start-color:#f59e0b;
+      background:linear-gradient(135deg, rgba(245,158,11,.12), var(--bg-elevated));
+    }
+    .notif-ico-box {
+      width:36px; height:36px; border-radius:11px; flex-shrink:0;
+      display:grid; place-items:center;
+      background:var(--accent-teal-dim); border:1px solid var(--accent-teal-border);
+      color:var(--accent-teal);
+    }
+    .notif-ico-box.gold { background:rgba(245,158,11,.16); border-color:rgba(245,158,11,.45); color:#fbbf24; }
+    .notif-ico-box.blue { background:rgba(56,189,248,.16); border-color:rgba(56,189,248,.45); color:#7dd3fc; }
+    .notif-ico-box.ok { background:rgba(16,185,129,.16); border-color:rgba(16,185,129,.45); color:#34d399; }
