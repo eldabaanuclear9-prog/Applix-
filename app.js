@@ -126,7 +126,23 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
     const DEFAULT_APPLIX_SVG = `<svg width="24" height="24" viewBox="0 0 36 36" fill="none"><path d="M7 27L14 9L21 27" stroke="#F1F7FC" stroke-width="2.6" stroke-linecap="square"/><path d="M10.5 21H17.5" stroke="#18D2BD" stroke-width="2.4" stroke-linecap="square"/><path d="M21 9L29.5 27" stroke="#F1F7FC" stroke-width="2.4" stroke-linecap="square"/><path d="M29.5 9L26.5 15.2" stroke="#18D2BD" stroke-width="2.4" stroke-linecap="square"/><path d="M24 20.6L21 27" stroke="#18D2BD" stroke-width="2.4" stroke-linecap="square"/></svg>`;
 
     let ACTIVE_EXAM_TIMER = null;
-    const clearExamTimer = () => { if (ACTIVE_EXAM_TIMER) { clearInterval(ACTIVE_EXAM_TIMER); ACTIVE_EXAM_TIMER = null; } };
+    let ACTIVE_PROCTOR_CLEANUP = null;
+    let ACTIVE_AI_SPEECH = null;
+    const stopAiVoiceRecognition = () => {
+      if (ACTIVE_AI_SPEECH) {
+        try { ACTIVE_AI_SPEECH.onend = null; ACTIVE_AI_SPEECH.stop(); } catch (_) {}
+        ACTIVE_AI_SPEECH = null;
+      }
+      const mb = $("aiMicBtn");
+      if (mb) mb.classList.remove("recording");
+    };
+    const clearExamTimer = () => {
+      if (ACTIVE_EXAM_TIMER) { clearInterval(ACTIVE_EXAM_TIMER); ACTIVE_EXAM_TIMER = null; }
+      if (typeof ACTIVE_PROCTOR_CLEANUP === "function") {
+        try { ACTIVE_PROCTOR_CLEANUP(); } catch (_) {}
+        ACTIVE_PROCTOR_CLEANUP = null;
+      }
+    };
 
     const STATE = {
       lang: "ar", theme: "dark", route: "landing", section: "overview", superManagedSchool: null,
@@ -146,7 +162,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
       bulkSchoolId: null, bulkRows: [],
       studentStatsCache: { userId: null, points: 0, rank: "#—", loadedAt: 0 },
       aiMode: "explain", aiSubject: "عام", aiMessages: [], aiLoadedUserId: null,
-      aiQuota: { remaining: null, limit: null }, aiGeneratedMcqs: [], aiSettingsOpen: false, aiPendingFile: null, aiLoadingFile: null, aiLoadedPdf: null, aiTone: "egyptian", aiQuizCount: 5, aiQuizDiff: "medium", aiDraftPrompt: "", studentMyGradeId: "", adminStuSearch: "", adminStaffSearch: "", activeSchoolsCount: 0, schoolsLoadedAt: 0, superSchoolsSearch: "", _lastDrawerKey: "", _lastBottomKey: "", examsSubTab: "list", examResultsSearch: "", examResultsFilter: "all", examGradesFilterExam: "all", teacherAssignSearch: "", teacherAssignFilter: "all", aiDepth: "deep", apploMuted: false, apploCollapsed: false, axDockHidden: false,
+      aiQuota: { remaining: null, limit: null }, aiGeneratedMcqs: [], aiSettingsOpen: false, aiPendingFile: null, aiLoadingFile: null, aiLoadedPdf: null, aiTone: "egyptian", aiQuizCount: 5, aiQuizDiff: "medium", aiDraftPrompt: "", studentMyGradeId: "", adminStuSearch: "", adminStuSort: "recent", adminStaffSearch: "", portfolioTarget: null, activeSchoolsCount: 0, schoolsLoadedAt: 0, superSchoolsSearch: "", _lastDrawerKey: "", _lastBottomKey: "", examsSubTab: "list", examResultsSearch: "", examResultsFilter: "all", examGradesFilterExam: "all", bankSearch: "", bankSubjectFilter: "all", bankDiffFilter: "all", aiVoiceLang: "ar-EG", teacherAssignSearch: "", teacherAssignFilter: "all", aiDepth: "deep", apploMuted: false, apploCollapsed: false, axDockHidden: false,
     };
 
     function showToast(msg, isError = false) {
@@ -870,6 +886,8 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
         const { data: perms } = await sb.from("permission_assignments").select("permission_key").eq("membership_id", ast.id);
         STATE.assistantPermissions = new Set((perms || []).map((p) => p.permission_key));
       }
+      const stuMem = STATE.memberships.find((m) => m.role === "student");
+      if (stuMem) { syncAxProgressToCloud(stuMem.school_id).catch(() => {}); }
     }
 
     function routeByRole() {
@@ -980,6 +998,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
         items.push({ label: "حسابي (الصورة والاسم وكلمة المرور)", active: STATE.route === "profile", action: () => { resetSubViews(); STATE.route = "profile"; } });
       } else if (STATE.memberships.some((m) => m.role === "student")) {
         [...STUDENT_TABS, { id: "library", ar: "المكتبة الرقمية" }, { id: "timetable", ar: "الجدول الدراسي" }].forEach((t) => items.push({ label: `بوابة الطالب · ${t.ar}`, active: STATE.route === "student_portal" && STATE.studentTab === t.id, action: () => { resetSubViews(); STATE.route = "student_portal"; STATE.studentTab = t.id; STATE.studentSelectedGradeId = null; } }));
+        items.push({ label: "ملف الإنجاز الرقمي (Portfolio PDF)", active: STATE.route === "portfolio", action: () => { resetSubViews(); STATE.portfolioTarget = null; STATE.route = "portfolio"; } });
         items.push({ label: "المعلم الذكي (APPLIX AI)", active: STATE.route === "ai_assistant", action: () => { resetSubViews(); STATE.route = "ai_assistant"; } });
         items.push({ label: "حسابي (الصورة والاسم وكلمة المرور)", active: STATE.route === "profile", action: () => { resetSubViews(); STATE.route = "profile"; } });
       } else {
@@ -1158,12 +1177,13 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
 
     function loadAxStreak() {
       const today = getAxLocalDay(0);
-      const def = { days: 0, best: 0, lastDate: "", todayXp: 0, xpDate: today, brokenFrom: 0, goalHitDate: "" };
+      const def = { days: 0, best: 0, lastDate: "", todayXp: 0, totalXp: 0, xpDate: today, brokenFrom: 0, goalHitDate: "" };
       try {
         const raw = localStorage.getItem(getAxStreakKey());
         if (!raw) return def;
         const parsed = JSON.parse(raw);
         const s = { ...def, ...(parsed && typeof parsed === "object" ? parsed : {}) };
+        s.totalXp = Math.max(Number(s.totalXp) || 0, Number(s.todayXp) || 0);
         if (s.xpDate !== today) { s.todayXp = 0; s.xpDate = today; }
         return s;
       } catch (_) { return def; }
@@ -1171,6 +1191,52 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
 
     function saveAxStreak(s) {
       try { localStorage.setItem(getAxStreakKey(), JSON.stringify(s)); } catch (_) {}
+    }
+
+    let _axCloudSyncTimer = null;
+    async function syncAxProgressToCloud(explicitSchoolId = null) {
+      const uid = STATE.session?.user?.id;
+      const stuMem = STATE.memberships?.find((m) => m.role === "student");
+      const schoolId = explicitSchoolId || stuMem?.school_id;
+      if (!uid || !schoolId) return null;
+      const local = loadAxStreak();
+      try {
+        const { data, error } = await sb.rpc("sync_my_ax_progress", {
+          p_school_id: schoolId,
+          p_streak_days: Number(local.days) || 0,
+          p_best_streak: Number(local.best) || 0,
+          p_last_checkin_date: local.lastDate || null,
+          p_today_xp: Number(local.todayXp) || 0,
+          p_total_xp: Number(local.totalXp) || 0,
+          p_xp_date: local.xpDate || getAxLocalDay(0),
+          p_goal_hit_date: local.goalHitDate || null,
+        });
+        if (error || !data || typeof data !== "object") return null;
+        const today = getAxLocalDay(0);
+        const merged = {
+          ...local,
+          days: Math.max(Number(data.days) || 0, Number(local.days) || 0),
+          best: Math.max(Number(data.best) || 0, Number(local.best) || 0),
+          lastDate: data.lastDate || local.lastDate || "",
+          todayXp: (data.xpDate === today) ? Math.max(Number(data.todayXp) || 0, Number(local.todayXp) || 0) : (Number(local.todayXp) || 0),
+          totalXp: Math.max(Number(data.totalXp) || 0, Number(local.totalXp) || 0),
+          xpDate: today,
+          goalHitDate: data.goalHitDate || local.goalHitDate || "",
+        };
+        saveAxStreak(merged);
+        syncAxDock();
+        return merged;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function scheduleAxCloudSync() {
+      if (_axCloudSyncTimer) clearTimeout(_axCloudSyncTimer);
+      _axCloudSyncTimer = setTimeout(() => {
+        _axCloudSyncTimer = null;
+        syncAxProgressToCloud().catch(() => {});
+      }, 600);
     }
 
     function touchAxDailyCheckin() {
@@ -1195,23 +1261,28 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
         s.best = Math.max(Number(s.best) || 0, s.days);
         s.lastDate = today;
         s.todayXp = (Number(s.todayXp) || 0) + 10;
+        s.totalXp = (Number(s.totalXp) || 0) + 10;
         s.xpDate = today;
         saveAxStreak(s);
+        scheduleAxCloudSync();
       }
       return { streak: s, event };
     }
 
     function awardAxXp(amount = 5, announceMood = null, announceText = "") {
       const today = getAxLocalDay(0);
+      const inc = Math.max(1, Number(amount) || 5);
       const s = loadAxStreak();
       if (!s.lastDate) { s.days = 1; s.best = Math.max(1, s.best); s.lastDate = today; }
-      s.todayXp = (Number(s.todayXp) || 0) + Math.max(1, Number(amount) || 5);
+      s.todayXp = (Number(s.todayXp) || 0) + inc;
+      s.totalXp = Math.max(Number(s.totalXp) || 0, 0) + inc;
       s.xpDate = today;
       const justHitGoal = s.todayXp >= 50 && s.goalHitDate !== today;
       if (justHitGoal) s.goalHitDate = today;
       saveAxStreak(s);
+      scheduleAxCloudSync();
       syncAxDock();
-      spawnAxXpFloat(`+${amount} XP`);
+      spawnAxXpFloat(`+${inc} XP`);
       if (justHitGoal) {
         playApploSfx("finish");
         fireApploConfetti(75);
@@ -3085,6 +3156,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
                 <input type="file" id="aiFileInput" accept="image/*,.pdf,.docx,.txt,.csv,.md,.json,.py,.js,.html,.css" hidden />
                 <button type="button" class="ai-attach-btn" id="aiAttachBtn" title="إرفاق صورة أو PDF أو Word">${ICO.paperclip}</button>
                 <textarea id="aiInput" class="ai-pill-input" rows="1" placeholder="${esc(getPlaceholder())}"></textarea>
+                <button type="button" class="ai-mic-btn" id="aiMicBtn" title="تحدث بصوتك (الميكروفون)">${ICO.mic}</button>
                 <button type="submit" class="ai-send-circle" id="aiSendBtn" aria-label="إرسال">${ICO.send}</button>
               </form>
             </div>
@@ -3211,7 +3283,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
       $("aiCtxToggle").addEventListener("click", toggleSettings);
       $("aiMenuBtn").addEventListener("click", openDrawer);
 
-      $("aiBackBtn").addEventListener("click", () => { stopAllStudioMedia(); _aiPendingRefreshHook = null; STATE.route = routeByRole(); render(); });
+      $("aiBackBtn").addEventListener("click", () => { stopAllStudioMedia(); stopAiVoiceRecognition(); _aiPendingRefreshHook = null; STATE.route = routeByRole(); render(); });
       if ($("aiGoExamsBtn")) $("aiGoExamsBtn").addEventListener("click", () => {
         stopAllStudioMedia();
         if (STATE.userRecord.is_super_admin) { STATE.route = "super_admin"; STATE.section = "schools"; showToast("اختر المدرسة ← إدارة المدرسة ← الاختبارات."); }
@@ -3258,6 +3330,62 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
       });
 
       $("aiAttachBtn").addEventListener("click", () => $("aiFileInput").click());
+
+      // Voice Input (Speech-to-Text) Microphone in APPLIX AI
+      if ($("aiMicBtn")) {
+        const micBtn = $("aiMicBtn");
+        micBtn.addEventListener("click", () => {
+          if (ACTIVE_AI_SPEECH) {
+            stopAiVoiceRecognition();
+            showToast("تم إيقاف التسجيل الصوتي.");
+            return;
+          }
+          const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+          if (!SpeechRec) {
+            showToast("المتصفح الحالي لا يدعم الإملاء الصوتي — جرّب فتح المنصة من Google Chrome أو Safari.", true);
+            return;
+          }
+          try {
+            const rec = new SpeechRec();
+            rec.lang = STATE.aiVoiceLang || "ar-EG";
+            rec.continuous = false;
+            rec.interimResults = true;
+            const baseText = inp.value.trim();
+            let finalText = "";
+            ACTIVE_AI_SPEECH = rec;
+            micBtn.classList.add("recording");
+            showToast("تحدث الآن... جارٍ تحويل صوتك إلى نص.");
+
+            rec.onresult = (ev) => {
+              let interim = "";
+              finalText = "";
+              for (let i = 0; i < ev.results.length; i++) {
+                const tr = ev.results[i][0]?.transcript || "";
+                if (ev.results[i].isFinal) finalText += tr + " ";
+                else interim += tr;
+              }
+              const combined = [baseText, (finalText + interim).trim()].filter(Boolean).join(" ");
+              inp.value = combined;
+              inp.style.height = "auto";
+              inp.style.height = Math.min(128, inp.scrollHeight) + "px";
+            };
+            rec.onerror = (ev) => {
+              stopAiVoiceRecognition();
+              if (ev.error === "not-allowed") showToast("يرجى السماح بصلاحية الميكروفون من إعدادات المتصفح.", true);
+              else if (ev.error !== "no-speech" && ev.error !== "aborted") showToast("تعذر التعرف على الصوت، حاول مرة أخرى.", true);
+            };
+            rec.onend = () => {
+              ACTIVE_AI_SPEECH = null;
+              micBtn.classList.remove("recording");
+              inp.focus();
+            };
+            rec.start();
+          } catch (err) {
+            stopAiVoiceRecognition();
+            showToast("تعذر تشغيل الميكروفون: " + (err.message || err), true);
+          }
+        });
+      }
       $("aiFileInput").addEventListener("change", async (e) => {
         const file = e.target.files?.[0];
         e.target.value = "";
@@ -3300,6 +3428,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
 
       $("aiForm").addEventListener("submit", async (e) => {
         e.preventDefault();
+        stopAiVoiceRecognition();
         if (STATE.aiLoadingFile) {
           showToast("انتظر ثوانٍ حتى يكتمل تجهيز الملف المرفق أولًا...");
           return;
@@ -3516,9 +3645,13 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
       } catch (_) {}
     }
 
-    async function loadBestCertPhoto({ preferredUrl = "", studentUserId = "", avatarPath = "", cacheBust = 0 } = {}) {
+    async function loadBestCertPhoto({ preferredUrl = "", photoPath = "", studentUserId = "", avatarPath = "", cacheBust = 0 } = {}) {
       const candidates = [];
       if (preferredUrl) candidates.push(preferredUrl);
+      if (photoPath) {
+        const pUrl = resolveAvatarUrl(photoPath);
+        if (pUrl) candidates.push(pUrl);
+      }
       if (studentUserId) {
         const storageUrl = resolveCertPhotoUrl(studentUserId, cacheBust || STATE.certPhotoCacheBust || 0);
         if (storageUrl) candidates.push(storageUrl);
@@ -3674,7 +3807,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
       }
     }
 
-    async function renderCertificateToCanvas(canvas, { studentNameEn, school, issuedAt, studentUserId = "", studentAvatarPath = "", studentPhotoUrl = "", cacheBust = 0 }) {
+    async function renderCertificateToCanvas(canvas, { studentNameEn, school, issuedAt, studentUserId = "", studentAvatarPath = "", studentPhotoUrl = "", studentPhotoPath = "", serialCode = "", cacheBust = 0 }) {
       if (!canvas) return;
       const W = 1536, H = 1024;
       canvas.width = W;
@@ -3702,7 +3835,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
       // Load template, student photo, and school logo concurrently
       const [tplImgPrimary, photoImg, logoImg] = await Promise.all([
         loadCertImageSafe(CERT_TEMPLATE_SRC),
-        loadBestCertPhoto({ preferredUrl: studentPhotoUrl, studentUserId, avatarPath: studentAvatarPath, cacheBust }),
+        loadBestCertPhoto({ preferredUrl: studentPhotoUrl, photoPath: studentPhotoPath, studentUserId, avatarPath: studentAvatarPath, cacheBust }),
         (async () => {
           if (!school?.logo_path) return null;
           const logoUrl = await resolveSchoolLogoUrl(school.logo_path);
@@ -3867,6 +4000,17 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
         }
       }
       ctx.restore();
+
+      // 7) Subtle Verifiable Serial Code at bottom center if available
+      if (serialCode) {
+        ctx.save();
+        ctx.fillStyle = "rgba(11, 34, 71, 0.72)";
+        ctx.font = '600 15px "IBM Plex Mono", monospace';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`ID: ${serialCode}`, 954, 1004);
+        ctx.restore();
+      }
     }
 
     function downloadCertificatePng(canvas, nameBase = "APPLIX-Certificate") {
@@ -3902,7 +4046,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
       }
     }
 
-    function openCertificatePreviewModal({ studentNameEn, school, issuedAt, studentUserId = "", studentAvatarPath = "", studentPhotoUrl = "", subtitle = "" }) {
+    function openCertificatePreviewModal({ studentNameEn, school, issuedAt, studentUserId = "", studentAvatarPath = "", studentPhotoUrl = "", studentPhotoPath = "", serialCode = "", subtitle = "" }) {
       const modal = $("certPreviewModal");
       if (!modal) return;
       const closeM = () => { modal.hidden = true; modal.innerHTML = ""; document.removeEventListener("keydown", onKey); };
@@ -3927,7 +4071,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
       modal.onclick = (ev) => { if (ev.target === modal) closeM(); };
       $("certModClose").addEventListener("click", closeM);
       const cv = $("certModCanvas");
-      renderCertificateToCanvas(cv, { studentNameEn, school, issuedAt, studentUserId, studentAvatarPath, studentPhotoUrl });
+      renderCertificateToCanvas(cv, { studentNameEn, school, issuedAt, studentUserId, studentAvatarPath, studentPhotoUrl, studentPhotoPath, serialCode });
       $("certModPng").addEventListener("click", () => downloadCertificatePng(cv, studentNameEn));
       $("certModPdf").addEventListener("click", () => downloadCertificatePdf(cv, studentNameEn));
     }
@@ -3971,16 +4115,21 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
 
       // 1) لوحة الشرف والنقاط
       if (STATE.communitySubTab === "leaderboard") {
-        const [lbRes, txRes, thRes] = await Promise.all([
+        const [lbRes, txRes, thRes, sumRes] = await Promise.all([
           sb.from("school_leaderboards_view").select("*").eq("school_id", schoolId).order("school_rank", { ascending: true }).limit(50),
           isStudent ? sb.from("points_transactions").select("points_delta, source_ref, created_at").eq("student_user_id", uid).order("created_at", { ascending: false }).limit(20) : Promise.resolve({ data: [] }),
           sb.rpc("get_school_certificate_settings", { p_school_id: schoolId }).then((r) => r).catch(() => ({ data: 50 })),
+          isStudent ? sb.rpc("get_school_certificates_v2_summary", { p_school_id: schoolId }).then((r) => r).catch(() => ({ data: null })) : Promise.resolve({ data: null }),
         ]);
         const board = lbRes.data || [], myTx = txRes.data || [];
         const certTh = Number(thRes?.data) || 50;
         const me = isStudent ? board.find((r) => r.student_user_id === uid) : null;
-        const myPts = Number(me?.total_points ?? 0);
-        const pctToCert = Math.min(100, Math.round((myPts / Math.max(1, certTh)) * 100));
+        const sumRow = isStudent && Array.isArray(sumRes?.data) ? sumRes.data.find((x) => x.student_user_id === uid) : null;
+        const myPts = Number(sumRow?.total_points ?? me?.total_points ?? 0);
+        const myAvail = Number(sumRow?.available_points ?? myPts);
+        const myCertsCnt = Number(sumRow?.certs_count ?? 0);
+        const canClaimNow = myAvail >= certTh;
+        const pctToCert = Math.min(100, Math.round((myAvail / Math.max(1, certTh)) * 100));
         const srcLbl = (ref) => {
           if (!ref) return "نشاط تعليمي";
           if (ref.startsWith("exam:")) return "اختبار رسمي (حتى 10 نقاط)";
@@ -3992,22 +4141,27 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
         $("mainView").innerHTML = `${headerHtml}
           ${isStudent ? `
           <div class="stats-grid" style="margin-bottom:14px;">
-            <div class="stat-card"><div><div class="stat-val" style="color:var(--accent-teal);">${myPts}</div><div class="stat-lbl">مجموع نقاطي</div></div></div>
+            <div class="stat-card"><div><div class="stat-val" style="color:var(--accent-teal);">${myPts}</div><div class="stat-lbl">إجمالي نقاط التميز</div></div></div>
             <div class="stat-card"><div><div class="stat-val">#${me?.school_rank ?? "—"}</div><div class="stat-lbl">ترتيبي بالمدرسة</div></div></div>
+            <div class="stat-card"><div><div class="stat-val" style="color:#fbbf24;">${myCertsCnt}</div><div class="stat-lbl">الشهادات المقفولة</div></div></div>
+            <div class="stat-card"><div><div class="stat-val">${myAvail}/${certTh}</div><div class="stat-lbl">رصيد الشهادة القادمة</div></div></div>
           </div>
-          <section class="card ${myPts >= certTh ? "card-gold" : ""} stack" style="margin-bottom:14px;">
+          <section class="card ${canClaimNow ? "card-gold" : ""} stack" style="margin-bottom:14px;">
             <div class="row-between">
-              <strong>${myPts >= certTh ? "مبروك! وصلت للحد المطلوب لشهادة التقدير!" : "تقدمك نحو شهادة التقدير التلقائية"}</strong>
-              <span class="chip ${myPts >= certTh ? "chip-ok" : "chip-teal"} mono">${myPts} / ${certTh} نقطة</span>
+              <strong>${canClaimNow ? `مبروك! جاهز لإصدار شهادة التقدير رقم #${myCertsCnt + 1}!` : `تقدمك نحو شهادة التقدير رقم #${myCertsCnt + 1}`}</strong>
+              <span class="chip ${canClaimNow ? "chip-ok" : "chip-teal"} mono">${myAvail} / ${certTh} نقطة</span>
             </div>
             <div class="progress-track"><div class="progress-fill" style="width:${pctToCert}%;"></div></div>
-            <div class="row-between">
-              <span class="text-xs muted">${myPts >= certTh ? "اكتب اسمك بالإنجليزية الآن لاستلام شهادتك وتحميلها فورًا." : `يتبقى لك ${Math.max(0, certTh - myPts)} نقطة (امتحان رسمي / واجب / مشروع: حتى 10 نقاط لكل منها).`}</span>
-              <button type="button" class="btn ${myPts >= certTh ? "btn-gold" : "btn-outline"} btn-sm" id="lbGoCertBtn">${ICO.award} ${myPts >= certTh ? "استلام الشهادة الآن" : "شهادة التقدير"}</button>
+            <div class="row-between" style="flex-wrap:wrap;gap:8px;">
+              <span class="text-xs muted">${canClaimNow ? `عند الإصدار تُخصم ${certTh} نقطة من رصيد التقدم وتُحفظ شهادتك للأبد في ملف الإنجاز بقيمة ${certTh} نقطة.` : `يتبقى لك ${Math.max(0, certTh - myAvail)} نقطة لإصدار شهادة جديدة (شهاداتك الحالية محفوظة في رصيدك الكلي).`}</span>
+              <div class="row" style="gap:6px;">
+                <button type="button" class="btn ${canClaimNow ? "btn-gold" : "btn-outline"} btn-sm" id="lbGoCertBtn">${ICO.award} ${canClaimNow ? "إصدار الشهادة الآن" : "شهاداتي"}</button>
+                <button type="button" class="btn btn-teal btn-sm" id="lbGoPortBtn">${ICO.doc} ملف الإنجاز</button>
+              </div>
             </div>
           </section>` : ""}
           <section class="card stack" style="margin-bottom:16px;">
-            <div class="row-between"><strong>أوائل المدرسة</strong><span class="chip chip-teal">رسمي · واجب · مشروع (حتى 10 نقاط)</span></div>
+            <div class="row-between"><strong>أوائل المدرسة</strong><span class="chip chip-teal">إجمالي النقاط (يشمل قيمة الشهادات)</span></div>
             ${board.length === 0 ? `<div class="text-xs muted">لم تُحتسَب نقاط بعد. تُحتسب النقاط من الاختبارات الرسمية وتقييمات المدرسين للواجبات وتقييم الإدارة للمشروعات.</div>` : `
             <div class="stack" style="gap:8px;">
               ${board.map((r) => `
@@ -4017,10 +4171,12 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
                     <div>
                       <strong>${esc(r.full_name_ar || "طالب")}</strong>
                       ${r.student_user_id === uid ? ` <span class="chip chip-teal">أنت</span>` : ""}
-                      ${Number(r.total_points || 0) >= certTh ? ` <span class="chip chip-warn" style="font-size:.7rem;">مستحق للشهادة ★</span>` : ""}
                     </div>
                   </div>
-                  <span class="chip chip-ok mono">${r.total_points} نقطة</span>
+                  <div class="row" style="gap:6px;">
+                    <span class="chip chip-ok mono">${r.total_points} نقطة</span>
+                    ${!isStudent ? `<button type="button" class="btn btn-outline btn-sm" data-lb-port="${esc(r.student_user_id)}">${ICO.doc} الإنجاز</button>` : ""}
+                  </div>
                 </div>`).join("")}
             </div>`}
           </section>
@@ -4033,61 +4189,135 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
           </section>` : ""}`;
         bindTabs();
         if ($("lbGoCertBtn")) $("lbGoCertBtn").addEventListener("click", () => { STATE.communitySubTab = "certificates"; renderCommunityHub(schoolId, school, opts); });
+        if ($("lbGoPortBtn")) $("lbGoPortBtn").addEventListener("click", () => { STATE.portfolioTarget = null; STATE.route = "portfolio"; render(); });
+        document.querySelectorAll("[data-lb-port]").forEach((b) => b.addEventListener("click", () => {
+          STATE.portfolioTarget = { schoolId, school, studentUserId: b.getAttribute("data-lb-port"), returnRoute: STATE.route };
+          STATE.route = "portfolio";
+          render();
+        }));
         return;
       }
 
-      // 1B) شهادات التقدير التلقائية (للطالب والمدير والمساعد الإداري)
+      // 1B) شهادات التقدير المقفولة بخصم النقاط (تُصدر مرة واحدة + تحفظ قيمتها في الإجمالي وملف الإنجاز)
       if (STATE.communitySubTab === "certificates" && canViewCerts) {
-        const [thRes, ovRes, stuDirMap] = await Promise.all([
+        const [thRes, v2SumRes, v2ListRes, stuDirMap] = await Promise.all([
           sb.rpc("get_school_certificate_settings", { p_school_id: schoolId }).then((r) => r).catch(() => ({ data: 50 })),
-          sb.rpc("get_school_certificates_overview", { p_school_id: schoolId }).then((r) => r).catch(() => ({ data: [], error: true })),
+          sb.rpc("get_school_certificates_v2_summary", { p_school_id: schoolId }).then((r) => r).catch((e) => ({ data: null, error: e })),
+          sb.rpc("get_student_certificates_list", { p_school_id: schoolId, p_student_user_id: isStudent ? uid : null }).then((r) => r).catch((e) => ({ data: null, error: e })),
           isStudent ? Promise.resolve(new Map()) : loadSchoolStudentsMap(schoolId),
         ]);
         const threshold = Number(thRes?.data) || 50;
-        const rows = Array.isArray(ovRes?.data) ? ovRes.data : [];
+        const v2Ready = !v2SumRes?.error && Array.isArray(v2SumRes?.data);
+        let rows = v2Ready ? v2SumRes.data : [];
+        let certsList = (!v2ListRes?.error && Array.isArray(v2ListRes?.data)) ? v2ListRes.data : [];
+
+        // Graceful fallback if Phase 2 SQL hasn't been executed yet
+        if (!v2Ready) {
+          const oldRes = await sb.rpc("get_school_certificates_overview", { p_school_id: schoolId }).then((r) => r).catch(() => ({ data: [] }));
+          const oldRows = Array.isArray(oldRes?.data) ? oldRes.data : [];
+          rows = oldRows.map((r) => ({
+            student_user_id: r.student_user_id,
+            platform_code: r.platform_code,
+            full_name_ar: r.full_name_ar,
+            full_name_en: r.full_name_en,
+            avatar_path: "",
+            total_points: Number(r.total_points || 0),
+            redeemed_points: r.cert_id ? threshold : 0,
+            available_points: r.cert_id ? Math.max(0, Number(r.total_points || 0) - threshold) : Number(r.total_points || 0),
+            threshold_points: threshold,
+            can_claim_now: !r.cert_id && Number(r.total_points || 0) >= threshold,
+            certs_count: r.cert_id ? 1 : 0,
+            latest_cert_id: r.cert_id,
+            latest_serial_code: r.cert_id ? `AX-${String(r.cert_id).slice(0, 6).toUpperCase()}` : "",
+            latest_cert_name_en: r.cert_name_en || "",
+            latest_photo_path: "",
+            latest_issued_at: r.issued_at,
+          }));
+          certsList = oldRows.filter((r) => r.cert_id && (!isStudent || r.student_user_id === uid)).map((r) => ({
+            cert_id: r.cert_id,
+            student_user_id: r.student_user_id,
+            platform_code: r.platform_code || "—",
+            full_name_ar: r.full_name_ar || "طالب",
+            student_name_en: r.cert_name_en || r.full_name_en || "Student",
+            cert_number: 1,
+            serial_code: `AX-${String(r.cert_id).slice(0, 6).toUpperCase()}`,
+            points_cost: threshold,
+            photo_path: "",
+            is_locked: true,
+            issued_at: r.issued_at,
+          }));
+        }
 
         if (isStudent) {
-          const mine = rows.find((r) => r.student_user_id === uid) || { total_points: 0, threshold_points: threshold, is_eligible: false, cert_id: null, cert_name_en: "", issued_at: null };
-          const myPts = Number(mine.total_points || 0);
-          const eligible = Boolean(mine.is_eligible) || myPts >= threshold;
-          const pct = Math.min(100, Math.round((myPts / Math.max(1, threshold)) * 100));
-          const prefillName = mine.cert_name_en || STATE.profileRecord?.full_name_en || "";
+          const mine = rows.find((r) => r.student_user_id === uid) || {
+            total_points: 0, redeemed_points: 0, available_points: 0,
+            threshold_points: threshold, can_claim_now: false, certs_count: 0,
+          };
+          const totalPts = Number(mine.total_points || 0);
+          const redeemedPts = Number(mine.redeemed_points || 0);
+          const availPts = Number(mine.available_points || 0);
+          const certsCount = Number(mine.certs_count || certsList.length || 0);
+          const canClaim = Boolean(mine.can_claim_now) || availPts >= threshold;
+          const pct = Math.min(100, Math.round((availPts / Math.max(1, threshold)) * 100));
+          const nextNum = certsCount + 1;
+          const prefillName = STATE.profileRecord?.full_name_en || "";
           const myAvatarPath = STATE.profileRecord?.avatar_path || "";
-          const initialThumbUrl = STATE.pendingCertPhotoDataUrl || getLocalCertPhoto(uid) || resolveAvatarUrl(myAvatarPath) || "";
+          const initialThumbUrl = STATE.pendingCertPhotoDataUrl || resolveAvatarUrl(myAvatarPath) || "";
 
-          const remCertPts = Math.max(0, threshold - myPts);
-          const certAxMood = eligible ? "proud" : "study";
-          const certAxText = eligible
-            ? (mine.cert_name_en ? "شهادتك جاهزة بصورتك واسمك يا متفوق! حمّلها كصورة أو PDF وشارك نجاحك!" : "مبروك يا بطل! استحققت شهادة التقدير — اكتب اسمك بالإنجليزية وارفع صورتك واستلمها فورًا!")
-            : `فاضلك ${remCertPts} نقطة بس وتستلم شهادة التقدير! حل اختبارات أكتر وهتوصل بسرعة!`;
+          const remCertPts = Math.max(0, threshold - availPts);
+          const certAxMood = canClaim ? "proud" : certsCount > 0 ? "cheer" : "study";
+          const certAxText = canClaim
+            ? `مبروك يا بطل! رصيدك المتاح وصل ${availPts}/${threshold} نقطة — اصدر الشهادة رقم #${nextNum} الآن (تُصدر وتُقفل مرة واحدة فقط!).`
+            : certsCount > 0
+              ? `معاك ${certsCount} شهادة محفوظة في ملف الإنجاز بقيمة ${redeemedPts} نقطة! فاضلك ${remCertPts} نقطة جديدة للشهادة رقم #${nextNum}!`
+              : `فاضلك ${remCertPts} نقطة بس وتستلم أول شهادة تقدير مقفولة باسمك وصورتك!`;
+
           $("mainView").innerHTML = `${headerHtml}
             ${renderApploBarHtml({ id: "certApplo", mood: certAxMood, text: certAxText, compact: true, showTools: true })}
-            <section class="card ${eligible ? "card-gold" : ""} stack" style="margin-bottom:16px;">
+            ${!v2Ready ? `<div class="notice notice-warn" style="margin-bottom:12px;">ملاحظة للإدارة: شغّل ملف <strong>supabase-phase2-ready.sql</strong> في Supabase لتفعيل نظام الشهادة المقفولة بخصم النقاط بالكامل.</div>` : ""}
+
+            <section class="card ${canClaim ? "card-gold" : ""} stack" style="margin-bottom:16px;">
               <div class="row-between">
                 <div>
-                  <span class="chip ${eligible ? "chip-ok" : "chip-teal"}">${eligible ? "مستحق لشهادة التقدير ✓" : "في الطريق إلى الشهادة"}</span>
-                  <h2 style="margin:6px 0 2px;font-size:1.25rem;font-weight:900;">شهادة التقدير التلقائية — APPLIX</h2>
+                  <span class="chip ${canClaim ? "chip-ok" : "chip-teal"}">${canClaim ? `جاهز لإصدار الشهادة #${nextNum} ✓` : `التقدم نحو الشهادة #${nextNum}`}</span>
+                  <h2 style="margin:6px 0 2px;font-size:1.22rem;font-weight:900;">نظام شهادات التقدير المقفولة — APPLIX</h2>
                 </div>
-                <span class="chip chip-warn mono">${myPts} / ${threshold} نقطة</span>
+                <button type="button" class="btn btn-teal btn-sm" id="stuGoPortfolioFromCert">${ICO.doc} ملف الإنجاز PDF</button>
               </div>
+
+              <div class="cert-points-grid">
+                <div class="cert-pt-card">
+                  <strong style="color:${canClaim ? "#fbbf24" : "var(--accent-teal)"};" class="mono">${availPts} / ${threshold}</strong>
+                  <span>رصيد الشهادة القادمة (#${nextNum})</span>
+                </div>
+                <div class="cert-pt-card">
+                  <strong style="color:var(--status-ok);" class="mono">${certsCount} شهادة</strong>
+                  <span>محفوظة بقيمة ${redeemedPts} نقطة في ملفك</span>
+                </div>
+                <div class="cert-pt-card">
+                  <strong class="mono">${totalPts} نقطة</strong>
+                  <span>إجمالي نقاط التميز الكلي</span>
+                </div>
+              </div>
+
               <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
-              ${!eligible ? `
+
+              ${!canClaim ? `
                 <div class="notice">
-                  تحتاج إلى جمع <strong>${threshold} نقطة</strong> للحصول على شهادة التقدير التلقائية باسمك وصورتك. يتبقى لك <strong>${Math.max(0, threshold - myPts)} نقطة</strong>.<br/>
-                  <span class="text-xs muted">طرق جمع النقاط: الاختبارات الرسمية (حتى 10 نقاط) · تقييم المدرس للواجبات (حتى 10 نقاط) · تقييم الإدارة للمشروعات (حتى 10 نقاط).</span>
+                  تحتاج إلى جمع <strong>${remCertPts} نقطة إضافية</strong> لإصدار الشهادة رقم <strong>#${nextNum}</strong>.<br/>
+                  <span class="text-xs muted">عند إصدار كل شهادة، تُخصم ${threshold} نقطة من رصيد الشهادة القادمة وتبدأ من الصفر للشهادة التالية — بينما تبقى الشهادة محفوظة للأبد في ملف الإنجاز وتُحسب قيمتها في مجموع نقاطك ولوحة الشرف.</span>
                 </div>` : `
                 <div class="celeb-banner" style="text-align:center;">
-                  <div class="celeb-banner-title">مبروك! استحققت شهادة التقدير من ${esc(school?.name_ar || "المدرسة")}</div>
-                  <div class="text-xs">اكتب اسمك بالإنجليزية وارفع صورتك الشخصية لتظهر داخل الإطار الذهبي على الشهادة تلقائيًا.</div>
+                  <div class="celeb-banner-title">مبروك! استحققت شهادة التقدير رقم #${nextNum}</div>
+                  <div class="text-xs">تُصدر الشهادة <strong>مرة واحدة فقط وتُقفل نهائيًا</strong> (لا يمكن تعديل الاسم أو الصورة بعد الإصدار)، وتُخصم ${threshold} نقطة من رصيد الشهادة القادمة مع بقائها محفوظة داخل شهادتك.</div>
                 </div>
                 <form id="claimCertF" class="stack">
                   <div class="field" style="margin:0;">
-                    <label class="field-label" for="certNameEnIn">الاسم بالإنجليزية على الشهادة (Full Name in English) *</label>
+                    <label class="field-label" for="certNameEnIn">الاسم بالإنجليزية على الشهادة (تأكد من الهجاء — لا يمكن التعديل بعد الإصدار) *</label>
                     <input id="certNameEnIn" class="input en-font" type="text" dir="ltr" required minlength="2" maxlength="90" value="${esc(prefillName)}" placeholder="e.g. Youssef Mohamed Ahmed" />
-                    <small class="text-xs muted">يُكتب بالحروف الإنجليزية فقط ليظهر بشكل أنيق ورسمي على شهادة التقدير.</small>
                   </div>
                   <div class="field" style="margin:0;">
-                    <label class="field-label">صورتك على الشهادة (توضع تلقائيًا داخل الإطار الذهبي)</label>
+                    <label class="field-label">صورتك على الشهادة (تُثبّت نهائيًا داخل الإطار الذهبي)</label>
                     <div class="cert-photo-picker">
                       <div class="cert-photo-thumb-wrap">
                         <img id="certPhotoThumb" src="${esc(initialThumbUrl)}" alt="صورة الشهادة" ${initialThumbUrl ? "" : "hidden"} />
@@ -4095,66 +4325,61 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
                       </div>
                       <div style="flex:1;min-width:190px;display:flex;flex-direction:column;gap:6px;">
                         <div class="row" style="flex-wrap:wrap;gap:8px;">
-                          <label class="btn btn-teal btn-sm" for="certPhotoIn" style="cursor:pointer;">${ICO.camera} اختيار / تغيير صورة الشهادة<input type="file" id="certPhotoIn" accept="image/*" hidden /></label>
+                          <label class="btn btn-teal btn-sm" for="certPhotoIn" style="cursor:pointer;">${ICO.camera} اختيار صورة الشهادة<input type="file" id="certPhotoIn" accept="image/*" hidden /></label>
+                          <button type="button" class="btn btn-outline btn-sm" id="prevDraftCertBtn">${ICO.eye} معاينة قبل القفل</button>
                         </div>
-                        <small class="text-xs muted" id="certPhotoHint">اختر صورة واضحة لوجهك — تُضبط وتُقص تلقائيًا داخل الإطار الذهبي (ولو لم ترفع صورة، تُستخدم صورتك الشخصية إن وُجدت).</small>
+                        <small class="text-xs muted" id="certPhotoHint">تأكد من معاينة الشهادة قبل الضغط على «إصدار وقفل الشهادة» لأنها لن تقبل التعديل بعدها.</small>
                       </div>
                     </div>
                   </div>
                   <div id="claimCertMsg" hidden></div>
-                  <button type="submit" class="btn btn-gold btn-block" id="claimCertBtn">${ICO.award} ${mine.cert_id ? "تحديث الاسم والصورة وإعادة توليد الشهادة" : "إصدار شهادة التقدير الآن"}</button>
+                  <button type="submit" class="btn btn-gold btn-block" id="claimCertBtn">${ICO.lock} إصدار وقفل الشهادة رقم #${nextNum} نهائيًا (خصم ${threshold} نقطة)</button>
                 </form>`}
             </section>
 
-            ${eligible && mine.cert_name_en ? `
-            <section class="card stack" id="stuCertDisplayCard" style="border-color:rgba(245,158,11,.5);">
+            <section class="card stack">
               <div class="row-between">
-                <strong>شهادتك جاهزة للتحميل والطباعة</strong>
-                <span class="text-xs muted">تاريخ الإصدار: ${esc(formatCertDateEn(mine.issued_at))}</span>
+                <strong>${ICO.award} شهاداتي المقفولة المحفوظة (${certsList.length})</strong>
+                <span class="chip chip-ok">غير قابلة للتعديل · موثّقة برقم تسلسلي</span>
               </div>
-              <div class="cert-canvas-wrap"><canvas id="stuCertCanvas" class="cert-canvas"></canvas></div>
-              <div class="row" style="justify-content:center;flex-wrap:wrap;gap:10px;">
-                <button type="button" class="btn btn-teal" id="stuCertPngBtn">${ICO.download} تحميل كصورة (PNG)</button>
-                <button type="button" class="btn btn-gold" id="stuCertPdfBtn">${ICO.download} تحميل للطباعة (PDF)</button>
-              </div>
-            </section>` : ""}`;
+              ${certsList.length === 0 ? `<div class="text-xs muted">لم تصدر أي شهادة بعد — اجمع ${threshold} نقطة وستظهر شهادتك الأولى هنا وفي ملف الإنجاز.</div>` : `
+              <div class="grid-2">
+                ${certsList.map((ct, i) => `
+                  <article class="locked-cert-card">
+                    <div class="row-between">
+                      <span class="cert-serial-chip">${ICO.lock} ${esc(ct.serial_code || `CERT-#${ct.cert_number || i + 1}`)}</span>
+                      <span class="chip chip-ok mono">+${ct.points_cost || threshold} نقطة محفوظة</span>
+                    </div>
+                    <div>
+                      <div class="text-xs muted">شهادة التقدير رقم #${ct.cert_number || (certsList.length - i)}</div>
+                      <strong class="en-font" style="font-size:1.06rem;display:block;margin-top:2px;">${esc(ct.student_name_en)}</strong>
+                      <div class="text-xs muted" style="margin-top:3px;">تاريخ الإصدار: ${esc(formatCertDateEn(ct.issued_at))}</div>
+                    </div>
+                    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:auto;">
+                      <button type="button" class="btn btn-gold btn-sm" style="flex:1;" data-open-mycert="${i}">${ICO.download} عرض / تحميل (PNG & PDF)</button>
+                    </div>
+                  </article>`).join("")}
+              </div>`}
+            </section>`;
 
           bindTabs();
           bindApploBar("certApplo");
+          if ($("stuGoPortfolioFromCert")) $("stuGoPortfolioFromCert").addEventListener("click", () => { STATE.portfolioTarget = null; STATE.route = "portfolio"; render(); });
 
-          // Load dedicated saved cert-photo into thumbnail if available
-          if (eligible && $("certPhotoThumb") && !STATE.pendingCertPhotoDataUrl) {
-            const savedUrl = resolveCertPhotoUrl(uid, STATE.certPhotoCacheBust || Date.now());
-            loadCertImageSafe(savedUrl).then((im) => {
-              if (im && im.naturalWidth > 0 && $("certPhotoThumb")) {
-                $("certPhotoThumb").src = savedUrl;
-                $("certPhotoThumb").hidden = false;
-                if ($("certPhotoThumbFb")) $("certPhotoThumbFb").style.display = "none";
-              }
+          document.querySelectorAll("[data-open-mycert]").forEach((b) => b.addEventListener("click", () => {
+            const ct = certsList[Number(b.getAttribute("data-open-mycert"))];
+            if (!ct) return;
+            openCertificatePreviewModal({
+              studentNameEn: ct.student_name_en,
+              school,
+              issuedAt: ct.issued_at,
+              studentUserId: uid,
+              studentAvatarPath: myAvatarPath,
+              studentPhotoPath: ct.photo_path || "",
+              serialCode: ct.serial_code || "",
+              subtitle: `شهادة رقم #${ct.cert_number || 1} · مقفولة وموثّقة (${ct.serial_code || ""}) · +${ct.points_cost || threshold} نقطة`,
             });
-          }
-
-          const redrawStuCert = () => {
-            if (eligible && mine.cert_name_en && $("stuCertCanvas")) {
-              const cv = $("stuCertCanvas");
-              renderCertificateToCanvas(cv, {
-                studentNameEn: ($("certNameEnIn")?.value.trim() || mine.cert_name_en),
-                school,
-                issuedAt: mine.issued_at,
-                studentUserId: uid,
-                studentAvatarPath: myAvatarPath,
-                studentPhotoUrl: STATE.pendingCertPhotoDataUrl || "",
-                cacheBust: STATE.certPhotoCacheBust || 0,
-              });
-            }
-          };
-
-          if (eligible && mine.cert_name_en && $("stuCertCanvas")) {
-            const cv = $("stuCertCanvas");
-            redrawStuCert();
-            $("stuCertPngBtn").addEventListener("click", () => { downloadCertificatePng(cv, mine.cert_name_en); playApploSfx("love"); showAxDockBubble("love", pickApploLine("cert_downloaded"), 5500); });
-            $("stuCertPdfBtn").addEventListener("click", () => { downloadCertificatePdf(cv, mine.cert_name_en); playApploSfx("love"); showAxDockBubble("love", pickApploLine("cert_downloaded"), 5500); });
-          }
+          }));
 
           if ($("certPhotoIn")) {
             $("certPhotoIn").addEventListener("change", async (e) => {
@@ -4166,12 +4391,27 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
                 STATE.pendingCertPhotoDataUrl = dataUrl;
                 if ($("certPhotoThumb")) { $("certPhotoThumb").src = dataUrl; $("certPhotoThumb").hidden = false; }
                 if ($("certPhotoThumbFb")) $("certPhotoThumbFb").style.display = "none";
-                if ($("certPhotoHint")) $("certPhotoHint").textContent = "تم اختيار الصورة بنجاح — اضغط زر «إصدار / تحديث الشهادة» بالأسفل لحفظها على الشهادة.";
-                redrawStuCert();
-                showToast("تم تجهيز صورتك داخل الإطار الذهبي — اضغط حفظ لتأكيد الشهادة.");
+                if ($("certPhotoHint")) $("certPhotoHint").textContent = "تم تجهيز الصورة — اضغط «معاينة قبل القفل» للتأكد من شكلها النهائي قبل الإصدار.";
+                showToast("تم اختيار الصورة بنجاح — يمكنك معاينتها قبل الإصدار النهائي.");
               } catch (err) {
                 showToast("تعذر معالجة الصورة: " + (err.message || err), true);
               }
+            });
+          }
+
+          if ($("prevDraftCertBtn")) {
+            $("prevDraftCertBtn").addEventListener("click", () => {
+              const nm = $("certNameEnIn")?.value.trim() || prefillName || "Student Name";
+              openCertificatePreviewModal({
+                studentNameEn: nm,
+                school,
+                issuedAt: new Date().toISOString(),
+                studentUserId: uid,
+                studentAvatarPath: myAvatarPath,
+                studentPhotoUrl: STATE.pendingCertPhotoDataUrl || "",
+                serialCode: "PREVIEW",
+                subtitle: "معاينة مبدئية قبل القفل — راجع الاسم والصورة جيدًا قبل الإصدار",
+              });
             });
           }
 
@@ -4186,48 +4426,62 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
                 msg.hidden = false;
                 return;
               }
-              btn.disabled = true; btn.textContent = "جارٍ حفظ الصورة وإصدار الشهادة..."; msg.hidden = true;
+              if (!confirm(`تأكيد نهائي قبل القفل:\nسيتم إصدار الشهادة رقم #${nextNum} باسم «${rawName}» وقفلها نهائيًا بدون إمكانية تعديل، وسيُخصم ${threshold} نقطة من رصيد الشهادة القادمة (وتبقى محفوظة في رصيدك الكلي وملف الإنجاز).\nهل أنت متأكد من صحة الاسم والصورة؟`)) {
+                return;
+              }
+              btn.disabled = true; btn.textContent = "جارٍ تثبيت الصورة وقفل الشهادة..."; msg.hidden = true;
               try {
+                let frozenPhotoPath = myAvatarPath || null;
                 if (STATE.pendingCertPhotoFile) {
-                  const certPath = `${uid}/cert-photo.jpg`;
-                  const { error: upErr } = await sb.storage.from(AVATAR_BUCKET).upload(certPath, STATE.pendingCertPhotoFile, { upsert: true, contentType: "image/jpeg", cacheControl: "60" });
-                  if (upErr) {
-                    setLocalCertPhoto(uid, STATE.pendingCertPhotoDataUrl);
+                  const uniquePath = `${uid}/cert-${Date.now()}.jpg`;
+                  const { error: upErr } = await sb.storage.from(AVATAR_BUCKET).upload(uniquePath, STATE.pendingCertPhotoFile, { upsert: true, contentType: "image/jpeg", cacheControl: "31536000" });
+                  if (!upErr) {
+                    frozenPhotoPath = uniquePath;
+                    // Also mirror to legacy cert-photo.jpg for compatibility
+                    sb.storage.from(AVATAR_BUCKET).upload(`${uid}/cert-photo.jpg`, STATE.pendingCertPhotoFile, { upsert: true, contentType: "image/jpeg" }).catch(() => {});
                   } else {
                     setLocalCertPhoto(uid, STATE.pendingCertPhotoDataUrl);
-                    STATE.certPhotoCacheBust = Date.now();
                   }
                   STATE.pendingCertPhotoFile = null;
                   STATE.pendingCertPhotoDataUrl = "";
                 }
-                const { error } = await sb.rpc("claim_student_certificate", { p_school_id: schoolId, p_student_name_en: rawName });
+
+                const rpcCall = v2Ready
+                  ? sb.rpc("issue_locked_student_certificate", { p_school_id: schoolId, p_student_name_en: rawName, p_photo_path: frozenPhotoPath })
+                  : sb.rpc("claim_student_certificate", { p_school_id: schoolId, p_student_name_en: rawName });
+                const { error } = await rpcCall;
                 if (error) throw error;
-                if (STATE.profileRecord) STATE.profileRecord.full_name_en = rawName;
+                if (STATE.profileRecord && !STATE.profileRecord.full_name_en) STATE.profileRecord.full_name_en = rawName;
                 STATE.studentStatsCache.loadedAt = 0;
-                fireExamCelebration(125);
+                fireExamCelebration(135);
                 playApploSfx("finish");
                 awardAxXp(30, "proud", pickApploLine("cert_claimed"));
-                showToast("مبروك! تم إصدار شهادة التقدير باسمك وصورتك بنجاح.");
+                showToast(`مبروك! تم إصدار وقفل الشهادة رقم #${nextNum} بنجاح وحفظها في ملف الإنجاز.`);
                 renderCommunityHub(schoolId, school, opts);
               } catch (err) {
                 msg.className = "notice notice-danger";
                 msg.textContent = err.message || "تعذر إصدار الشهادة.";
                 msg.hidden = false;
-                btn.disabled = false; btn.innerHTML = `${ICO.award} إصدار شهادة التقدير الآن`;
+                btn.disabled = false; btn.innerHTML = `${ICO.lock} إصدار وقفل الشهادة رقم #${nextNum} نهائيًا (خصم ${threshold} نقطة)`;
               }
             });
           }
           return;
         }
 
-        const issuedCnt = rows.filter((r) => r.cert_id).length;
+        // ================= عرض المدير والمساعد الإداري للشهادات =================
+        const readyCount = rows.filter((r) => r.can_claim_now).length;
+        const totalIssuedCount = certsList.length;
+        const studentsWithCerts = rows.filter((r) => Number(r.certs_count || 0) > 0).length;
+
         $("mainView").innerHTML = `${headerHtml}
+          ${!v2Ready ? `<div class="notice notice-warn" style="margin-bottom:12px;">شغّل ملف <strong>supabase-phase2-ready.sql</strong> في Supabase لتفعيل الشهادات المقفولة وسجل الشهادات التسلسلي.</div>` : ""}
           <section class="card card-gold stack" style="margin-bottom:16px;">
             <div class="row-between">
               <div>
-                <span class="chip chip-warn">إعدادات شهادة التقدير التلقائية</span>
-                <h2 style="margin:6px 0 2px;font-size:1.2rem;font-weight:900;">تحديد عدد النقاط المطلوب للشهادة</h2>
-                <div class="text-xs muted">بمجرد وصول أي طالب لهذا الرصيد من النقاط، تُفتح له شهادة التقدير تلقائيًا بشعار واسم المدرسة وصورته الشخصية داخل الإطار الذهبي.</div>
+                <span class="chip chip-warn">إعدادات شهادة التقدير المقفولة</span>
+                <h2 style="margin:6px 0 2px;font-size:1.2rem;font-weight:900;">تحديد عدد النقاط المطلوب لكل شهادة</h2>
+                <div class="text-xs muted">تُصدر الشهادة للطالب مرة واحدة وتُقفل برقم تسلسلي، وتُخصم نقاطها من عدّاد الشهادة التالية بينما تبقى قيمتها محفوظة في رصيده الكلي وملف الإنجاز.</div>
               </div>
               <button type="button" class="btn btn-outline btn-sm" id="admPrevCertBtn">${ICO.eye} معاينة نموذج المدرسة</button>
             </div>
@@ -4238,32 +4492,44 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
               </div>
               <button type="submit" class="btn btn-gold" id="certThBtn">${ICO.save} حفظ الحد (${threshold} نقطة)</button>
             </form>
-            <div id="certThMsg" hidden></div>` : `<div class="notice">الحد الحالي المعتمد من مدير المدرسة لاستحقاق الشهادة: <strong class="mono">${threshold} نقطة</strong></div>`}
-            <div class="text-xs muted">اسم المدرسة المستخدم على الشهادة: <strong class="en-font" style="color:var(--accent-teal);">${esc(school?.name_en || school?.name_ar || "—")}</strong></div>
+            <div id="certThMsg" hidden></div>` : `<div class="notice">الحد الحالي المعتمد لكل شهادة: <strong class="mono">${threshold} نقطة</strong></div>`}
+            <div class="text-xs muted">اسم المدرسة على الشهادة: <strong class="en-font" style="color:var(--accent-teal);">${esc(school?.name_en || school?.name_ar || "—")}</strong></div>
           </section>
 
           <div class="stats-grid" style="margin-bottom:14px;">
-            <div class="stat-card"><div><div class="stat-val" style="color:#fbbf24;">${threshold}</div><div class="stat-lbl">النقاط المطلوبة</div></div></div>
-            <div class="stat-card"><div><div class="stat-val" style="color:var(--accent-teal);">${rows.length}</div><div class="stat-lbl">الطلاب المستحقون</div></div></div>
-            <div class="stat-card"><div><div class="stat-val" style="color:var(--status-ok);">${issuedCnt}</div><div class="stat-lbl">شهادات صادرة</div></div></div>
-            <div class="stat-card"><div><div class="stat-val">${Math.max(0, rows.length - issuedCnt)}</div><div class="stat-lbl">بانتظار اسم الطالب</div></div></div>
+            <div class="stat-card"><div><div class="stat-val" style="color:#fbbf24;">${threshold}</div><div class="stat-lbl">نقاط كل شهادة</div></div></div>
+            <div class="stat-card"><div><div class="stat-val" style="color:var(--status-ok);">${totalIssuedCount}</div><div class="stat-lbl">شهادات مقفولة صادرة</div></div></div>
+            <div class="stat-card"><div><div class="stat-val" style="color:var(--accent-teal);">${studentsWithCerts}</div><div class="stat-lbl">طلاب حصلوا على شهادات</div></div></div>
+            <div class="stat-card"><div><div class="stat-val">${readyCount}</div><div class="stat-lbl">جاهزون لإصدار شهادة</div></div></div>
           </div>
 
+          <section class="card stack" style="margin-bottom:16px;">
+            <strong>سجل الشهادات الصادرة والمقفولة بالمدرسة (${totalIssuedCount})</strong>
+            ${totalIssuedCount === 0 ? `<div class="text-xs muted">لم يصدر أي طالب شهادة تقدير بعد.</div>` : `
+            <div class="table-wrap"><table><thead><tr><th>الرقم التسلسلي</th><th>الطالب</th><th>الاسم على الشهادة (EN)</th><th>القيمة</th><th>تاريخ الإصدار</th><th>معاينة</th></tr></thead><tbody>
+              ${certsList.map((ct, i) => `<tr>
+                <td><span class="cert-serial-chip">${esc(ct.serial_code || `#${ct.cert_number || 1}`)}</span></td>
+                <td><strong>${esc(ct.full_name_ar || "طالب")}</strong> <span class="text-xs muted mono">${esc(ct.platform_code || "")}</span></td>
+                <td class="en-font">${esc(ct.student_name_en)}</td>
+                <td><span class="chip chip-ok mono">+${ct.points_cost || threshold}</span></td>
+                <td class="text-xs muted">${esc(formatCertDateEn(ct.issued_at))}</td>
+                <td><button type="button" class="btn btn-teal btn-sm" data-adm-cert-item="${i}">${ICO.award} عرض / PDF</button></td>
+              </tr>`).join("")}
+            </tbody></table></div>`}
+          </section>
+
           <section class="card stack">
-            <strong>كشف الطلاب المستحقين لشهادة التقدير (${rows.length})</strong>
-            ${rows.length === 0 ? `<div class="text-xs muted">لم يصل أي طالب إلى ${threshold} نقطة بعد.</div>` : `
-            <div class="table-wrap"><table><thead><tr><th>ID</th><th>الطالب</th><th>الاسم على الشهادة (EN)</th><th>النقاط</th><th>الحالة</th><th>الشهادة</th></tr></thead><tbody>
-              ${rows.map((r, i) => {
-                const displayEn = r.cert_name_en || r.full_name_en || "";
-                return `<tr>
-                  <td class="mono"><span class="code-chip">${esc(r.platform_code || "—")}</span></td>
-                  <td><strong>${esc(r.full_name_ar || "طالب")}</strong></td>
-                  <td class="en-font">${displayEn ? esc(displayEn) : `<span class="muted">لم يُدخل الاسم بعد</span>`}</td>
-                  <td><span class="chip chip-ok mono">${r.total_points} نقطة</span></td>
-                  <td><span class="chip ${r.cert_id ? "chip-ok" : "chip-warn"}">${r.cert_id ? "صدرت ✓" : "مستحق (بانتظار الاسم)"}</span></td>
-                  <td>${displayEn ? `<button type="button" class="btn btn-teal btn-sm" data-adm-cert="${i}">${ICO.award} معاينة / تحميل</button>` : `<span class="text-xs muted">—</span>`}</td>
-                </tr>`;
-              }).join("")}
+            <strong>رصيد الطلاب للشهادات (${rows.length})</strong>
+            ${rows.length === 0 ? `<div class="text-xs muted">لا يوجد طلاب في المدرسة بعد.</div>` : `
+            <div class="table-wrap"><table><thead><tr><th>ID</th><th>الطالب</th><th>إجمالي النقاط</th><th>المتاح للشهادة القادمة</th><th>الشهادات</th><th>ملف الإنجاز</th></tr></thead><tbody>
+              ${rows.slice(0, 80).map((r) => `<tr>
+                <td class="mono"><span class="code-chip">${esc(r.platform_code || "—")}</span></td>
+                <td><strong>${esc(r.full_name_ar || "طالب")}</strong></td>
+                <td><span class="chip chip-teal mono">${r.total_points} نقطة</span></td>
+                <td><span class="chip ${r.can_claim_now ? "chip-warn" : ""} mono">${r.available_points} / ${threshold}</span></td>
+                <td><span class="chip ${Number(r.certs_count || 0) > 0 ? "chip-ok" : ""} mono">${r.certs_count || 0} شهادة</span></td>
+                <td><button type="button" class="btn btn-outline btn-sm" data-adm-port="${esc(r.student_user_id)}">${ICO.doc} ملف الإنجاز</button></td>
+              </tr>`).join("")}
             </tbody></table></div>`}
           </section>`;
 
@@ -4273,21 +4539,29 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
             studentNameEn: "Youssef Mohamed Ahmed",
             school,
             issuedAt: new Date().toISOString(),
+            serialCode: "AX-2027-SAMPLE",
             subtitle: "معاينة تجريبية لشكل شهادة مدرستك بالشعار ومكان صورة الطالب",
           }));
         }
-        document.querySelectorAll("[data-adm-cert]").forEach((b) => b.addEventListener("click", () => {
-          const r = rows[Number(b.getAttribute("data-adm-cert"))];
-          if (!r) return;
-          const stInfo = stuDirMap.get(r.student_user_id) || {};
+        document.querySelectorAll("[data-adm-cert-item]").forEach((b) => b.addEventListener("click", () => {
+          const ct = certsList[Number(b.getAttribute("data-adm-cert-item"))];
+          if (!ct) return;
+          const stInfo = stuDirMap.get(ct.student_user_id) || {};
           openCertificatePreviewModal({
-            studentNameEn: r.cert_name_en || r.full_name_en || r.full_name_ar,
+            studentNameEn: ct.student_name_en,
             school,
-            issuedAt: r.issued_at || new Date().toISOString(),
-            studentUserId: r.student_user_id || "",
+            issuedAt: ct.issued_at || new Date().toISOString(),
+            studentUserId: ct.student_user_id || "",
             studentAvatarPath: stInfo.avatar_path || "",
-            subtitle: `${r.full_name_ar || ""} · ${r.platform_code || ""} · ${r.total_points} نقطة`,
+            studentPhotoPath: ct.photo_path || "",
+            serialCode: ct.serial_code || "",
+            subtitle: `${ct.full_name_ar || ""} · ${ct.platform_code || ""} · ${ct.serial_code || ""}`,
           });
+        }));
+        document.querySelectorAll("[data-adm-port]").forEach((b) => b.addEventListener("click", () => {
+          STATE.portfolioTarget = { schoolId, school, studentUserId: b.getAttribute("data-adm-port"), returnRoute: STATE.route };
+          STATE.route = "portfolio";
+          render();
         }));
         if (isAdmin && $("certThForm")) {
           $("certThForm").addEventListener("submit", async (e) => {
@@ -4639,14 +4913,51 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
       throw new Error("الصيغ المدعومة لتحويل الامتحان: PDF، صور الامتحان (JPG/PNG)، أو Word (.docx).");
     }
 
+    async function uploadQuestionImage(schoolId, scopeKey, file) {
+      const { blob, mime, ext } = await compressImageToBlob(file, 1280, true);
+      const objPath = `${schoolId}/exam-images/${scopeKey}/${Date.now()}_${Math.random().toString(36).slice(2, 6)}.${ext}`;
+      const { error } = await sb.storage.from("applix-files").upload(objPath, blob, { upsert: true, contentType: mime, cacheControl: "31536000" });
+      if (error) throw error;
+      return objPath;
+    }
+
+    function openQuestionImageLightbox(srcUrl, caption = "صورة السؤال") {
+      const modal = $("filePreviewModal");
+      if (!modal || !srcUrl) return;
+      modal.hidden = false;
+      modal.innerHTML = `
+        <div class="preview-topbar">
+          <div class="row" style="min-width:0;gap:8px;">
+            <button type="button" class="ai-icon-act" id="qImgLbClose" title="إغلاق">×</button>
+            <div class="preview-title">${esc(caption)}</div>
+          </div>
+        </div>
+        <div class="preview-stage" style="justify-content:center;">
+          <img src="${esc(srcUrl)}" class="preview-media" alt="${esc(caption)}" />
+        </div>`;
+      const closeLb = () => { modal.hidden = true; modal.innerHTML = ""; };
+      $("qImgLbClose").addEventListener("click", closeLb);
+      modal.onclick = (ev) => { if (ev.target === modal) closeLb(); };
+    }
+
+    const DIFF_LABELS = { easy: "سهل", medium: "متوسط", hard: "متقدم" };
+
     async function renderExamQuestionBuilder(schoolId, school, examId, opts) {
       $("mainView").innerHTML = skeletonHtml(3, false);
-      const [exRes, qRes] = await Promise.all([
+      const [exRes, qRes, bankRes, cur] = await Promise.all([
         sb.from("exams").select("*").eq("id", examId).single(),
         sb.from("exam_questions").select("*, exam_options(*)").eq("exam_id", examId).eq("is_active", true).order("sort_order").order("id"),
+        sb.from("question_bank").select("*").eq("school_id", schoolId).order("created_at", { ascending: false }).limit(300).then((r) => r).catch(() => ({ data: null, error: true })),
+        loadCurriculum(schoolId),
       ]);
       const exam = exRes.data; if (!exam) { STATE.activeExamBuilderId = null; return render(); }
       const questions = qRes.data || [], totalMarks = questions.reduce((s, q) => s + Number(q.marks || 0), 0), isOfficial = exam.exam_type === "official";
+      const bankReady = !bankRes?.error && Array.isArray(bankRes?.data);
+      const allBank = bankReady ? bankRes.data : [];
+      const subBank = exam.subject_id ? allBank.filter((b) => b.subject_id === exam.subject_id) : allBank;
+      const existingTexts = new Set(questions.map((q) => String(q.question_text || "").trim().toLowerCase()));
+      const subName = cur.subjects.find((s) => s.id === exam.subject_id)?.name_ar || "المادة";
+      let pendingManualImgFile = null;
 
       $("mainView").innerHTML = `
         <div class="row-between" style="margin-bottom:14px;">
@@ -4655,10 +4966,10 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
         </div>
         <section class="card stack" style="margin-bottom:16px;border-color:var(--accent-teal-border);">
           <div class="row-between">
-            <div><span class="chip ${isOfficial ? "chip-warn" : "chip-blue"}">${isOfficial ? "اختبار رسمي (اختياري / صح وخطأ)" : "اختبار تدريبي"}</span><h1 style="margin:6px 0 2px;font-size:1.3rem;">${esc(exam.title)}</h1><div class="text-xs muted">${exam.duration_minutes} د · ${exam.max_attempts} محاولة · ${questions.length} سؤال · ${totalMarks} درجة</div></div>
+            <div><span class="chip ${isOfficial ? "chip-warn" : "chip-blue"}">${isOfficial ? "اختبار رسمي محمي (مراقبة خروج الشاشة)" : "اختبار تدريبي"}</span><h1 style="margin:6px 0 2px;font-size:1.3rem;">${esc(exam.title)}</h1><div class="text-xs muted">${esc(subName)} · ${exam.duration_minutes} د · ${exam.max_attempts} محاولة · ${questions.length} سؤال · ${totalMarks} درجة</div></div>
             <div class="row" style="gap:6px;flex-wrap:wrap;">
               ${exam.status !== "published" ? `<button type="button" class="btn btn-teal btn-sm" id="pubExBtn">${isOfficial ? "اعتماد ونشر" : "نشر"}</button>` : `<button type="button" class="btn btn-danger btn-sm" id="canExBtn">إلغاء النشر</button>`}
-              <button type="button" class="btn btn-outline btn-sm" id="vResB">النتائج</button>
+              <button type="button" class="btn btn-outline btn-sm" id="vResB">${ICO.activity} النتائج والتحليل</button>
             </div>
           </div>
           <div id="exPubMsg" hidden></div>
@@ -4684,6 +4995,37 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
 
         <div id="aiMcqPreviewBox" class="card stack" style="margin-bottom:16px;border-color:var(--accent-teal);" hidden></div>
 
+        <details class="card stack" style="margin-bottom:16px;border-color:rgba(124,92,255,.42);" id="bankPullPanel">
+          <summary style="font-weight:900;cursor:pointer;color:#c4b5fd;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span style="display:inline-flex;align-items:center;gap:8px;">${ICO.layers} السحب من بنك أسئلة «${esc(subName)}» (${subBank.length} سؤال متاح)</span>
+            <span class="chip chip-teal mono">بنك المدرسة: ${allBank.length}</span>
+          </summary>
+          <div class="stack" style="margin-top:12px;">
+            ${!bankReady ? `<div class="notice notice-warn">شغّل ملف <strong>phase3-1-images-bank.sql</strong> في Supabase لتفعيل بنك الأسئلة والصور داخل الأسئلة.</div>` : `
+            <div class="row-between" style="flex-wrap:wrap;gap:8px;">
+              <div class="row" style="gap:6px;flex-wrap:wrap;flex:1;">
+                <input id="bpSearch" class="input" type="search" style="max-width:220px;min-height:36px;" placeholder="بحث في بنك الأسئلة..." />
+                <select id="bpScope" class="input" style="max-width:170px;min-height:36px;">
+                  <option value="sub">أسئلة نفس المادة (${subBank.length})</option>
+                  <option value="all">كل مواد المدرسة (${allBank.length})</option>
+                </select>
+                <select id="bpDiff" class="input" style="max-width:120px;min-height:36px;">
+                  <option value="all">كل المستويات</option>
+                  <option value="easy">سهل</option>
+                  <option value="medium">متوسط</option>
+                  <option value="hard">متقدم</option>
+                </select>
+              </div>
+              <div class="row" style="gap:6px;flex-wrap:wrap;">
+                <input id="bpRandCnt" class="input mono" type="number" min="1" max="30" value="5" style="width:66px;min-height:36px;text-align:center;" />
+                <button type="button" class="btn btn-teal btn-sm" id="bpRandPullBtn">${ICO.bolt} سحب عشوائي</button>
+                <button type="button" class="btn btn-primary btn-sm" id="bpPullSelBtn">${ICO.check} إضافة المختار</button>
+              </div>
+            </div>
+            <div id="bpListWrap" class="stack" style="max-height:340px;overflow-y:auto;"></div>`}
+          </div>
+        </details>
+
         <details class="card stack" style="margin-bottom:16px;border-color:var(--accent-teal-border);" id="aiMcqPanel">
           <summary style="font-weight:900;cursor:pointer;color:var(--accent-teal);display:flex;align-items:center;gap:8px;">${ICO.spark} أو توليد أسئلة جديدة من موضوع درس (APPLIX AI)</summary>
           <form id="aiMcqForm" class="stack" style="margin-top:12px;">
@@ -4699,12 +5041,18 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
         </details>
 
         <details class="card stack" style="margin-bottom:16px;">
-          <summary style="font-weight:800;cursor:pointer;">إضافة سؤال يدويًا (اختياري أو صح وخطأ)</summary>
+          <summary style="font-weight:800;cursor:pointer;">إضافة سؤال يدويًا (اختياري أو صح وخطأ + إرفاق صورة)</summary>
           <form id="addQF" class="stack" style="margin-top:12px;">
             <div class="grid-3">
               <select id="qTypeSel" class="input"><option value="mcq">اختيار من متعدد (MCQ)</option><option value="tf">صح وخطأ (True/False)</option></select>
               <input id="qText" class="input" required placeholder="نص السؤال *" />
               <input id="qMarks" class="input mono" type="number" min="0.5" step="0.5" value="1" required />
+            </div>
+            <div class="qimg-picker-row">
+              <img id="qManImgPrev" class="exam-q-img-thumb" hidden alt="معاينة صورة السؤال" />
+              <label class="btn btn-outline btn-sm" for="qManImgIn" style="cursor:pointer;">${ICO.camera} إرفاق صورة للسؤال (دائرة / رسم / كود)<input type="file" id="qManImgIn" accept="image/*" hidden /></label>
+              <button type="button" class="btn btn-danger btn-sm" id="qManImgClr" hidden>إزالة الصورة</button>
+              <span class="text-xs muted" id="qManImgLbl">اختياري — تظهر للطالب بوضوح فوق الاختيارات</span>
             </div>
             <div class="grid-2" id="qOptsGrid">
               <input id="opt0" class="input" required placeholder="أ *" />
@@ -4712,18 +5060,211 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
               <input id="opt2" class="input" placeholder="ج (اختياري)" />
               <input id="opt3" class="input" placeholder="د (اختياري)" />
             </div>
-            <select id="qCor" class="input"><option value="0">الإجابة الصحيحة: أ</option><option value="1">الإجابة الصحيحة: ب</option><option value="2">الإجابة الصحيحة: ج</option><option value="3">الإجابة الصحيحة: د</option></select>
+            <div class="row-between" style="flex-wrap:wrap;gap:8px;">
+              <select id="qCor" class="input" style="flex:1;min-width:190px;"><option value="0">الإجابة الصحيحة: أ</option><option value="1">الإجابة الصحيحة: ب</option><option value="2">الإجابة الصحيحة: ج</option><option value="3">الإجابة الصحيحة: د</option></select>
+              ${bankReady ? `<label class="checkbox-row"><input type="checkbox" id="qSaveBankChk" checked /> حفظ نسخة في بنك الأسئلة</label>` : ""}
+            </div>
             <div id="qMsg" hidden></div>
             <button type="submit" class="btn btn-primary" id="addQB">حفظ السؤال</button>
           </form>
         </details>
 
         <section class="card stack">
-          <strong>الأسئلة المعتمدة في الاختبار (${questions.length})</strong>
-          ${questions.map((q, i) => `<div class="notice stack" style="background:var(--bg-elevated);border-color:var(--border-subtle);"><div class="row-between"><strong>س${i + 1}: ${esc(q.question_text)} <span class="chip chip-teal">${q.marks} د</span></strong><button type="button" class="btn btn-danger btn-sm" data-dq="${esc(q.id)}">حذف</button></div><div class="grid-2" style="gap:6px;">${(q.exam_options || []).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0)).map((o) => `<div class="chip ${o.is_correct ? "chip-ok" : ""}" style="justify-content:flex-start;border-radius:9px;">${o.is_correct ? "✓ " : "• "}${esc(o.option_text)}</div>`).join("")}</div></div>`).join("") || `<div class="text-xs muted">لا توجد أسئلة بعد — ارفع ملف امتحان PDF بالأعلى أو أضف أسئلة يدويًا.</div>`}
+          <div class="row-between">
+            <strong>الأسئلة المعتمدة في الاختبار (${questions.length})</strong>
+            ${questions.length && bankReady ? `<button type="button" class="btn btn-outline btn-sm" id="saveAllToBankBtn">${ICO.layers} حفظ كل الأسئلة في البنك</button>` : ""}
+          </div>
+          <input type="file" id="qInlineImgIn" accept="image/*" hidden />
+          ${questions.map((q, i) => {
+            const sortedOpts = (q.exam_options || []).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+            return `<div class="notice stack" style="background:var(--bg-elevated);border-color:var(--border-subtle);">
+              <div class="row-between">
+                <strong style="flex:1;min-width:180px;">س${i + 1}: ${esc(q.question_text)} <span class="chip chip-teal">${q.marks} د</span></strong>
+                <div class="row" style="gap:5px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-outline btn-sm" data-qimg="${esc(q.id)}" title="إرفاق أو تغيير صورة السؤال">${ICO.camera} ${q.image_path ? "تغيير الصورة" : "إضافة صورة"}</button>
+                  ${bankReady ? `<button type="button" class="btn btn-outline btn-sm" data-q2bank="${i}" title="حفظ نسخة في بنك الأسئلة">${ICO.layers} للبنك</button>` : ""}
+                  <button type="button" class="btn btn-danger btn-sm" data-dq="${esc(q.id)}">حذف</button>
+                </div>
+              </div>
+              ${q.image_path ? `<div class="exam-q-img-wrap" data-qimg-zoom="1"><img loading="lazy" decoding="async" data-cover-path="${esc(q.image_path)}" hidden alt="صورة السؤال" /><span class="text-xs muted">اضغط لتكبير الصورة</span></div>` : ""}
+              <div class="grid-2" style="gap:6px;">${sortedOpts.map((o) => `<div class="chip ${o.is_correct ? "chip-ok" : ""}" style="justify-content:flex-start;border-radius:9px;">${o.is_correct ? "✓ " : "• "}${esc(o.option_text)}</div>`).join("")}</div>
+            </div>`;
+          }).join("") || `<div class="text-xs muted">لا توجد أسئلة بعد — ارفع ملف امتحان PDF، أو اسحب من بنك الأسئلة، أو أضف أسئلة يدويًا.</div>`}
         </section>`;
 
+      hydrateSignedImages();
+      document.querySelectorAll("[data-qimg-zoom]").forEach((box) => box.addEventListener("click", () => {
+        const im = box.querySelector("img");
+        if (im?.src) openQuestionImageLightbox(im.src, "صورة السؤال");
+      }));
+
       $("backExL").addEventListener("click", () => { STATE.activeExamBuilderId = null; STATE.aiGeneratedMcqs = []; render(); });
+
+      // Manual Question Image Picker
+      if ($("qManImgIn")) {
+        $("qManImgIn").addEventListener("change", async (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          try {
+            pendingManualImgFile = f;
+            const { dataUrl } = await compressImageToBlob(f, 800, true);
+            $("qManImgPrev").src = dataUrl; $("qManImgPrev").hidden = false;
+            $("qManImgClr").hidden = false;
+            $("qManImgLbl").textContent = `${f.name} — جاهز للحفظ مع السؤال`;
+          } catch (err) { showToast("تعذر قراءة الصورة: " + err.message, true); }
+        });
+        $("qManImgClr").addEventListener("click", () => {
+          pendingManualImgFile = null;
+          $("qManImgIn").value = "";
+          $("qManImgPrev").hidden = true;
+          $("qManImgClr").hidden = true;
+          $("qManImgLbl").textContent = "اختياري — تظهر للطالب بوضوح فوق الاختيارات";
+        });
+      }
+
+      // Inline attach/update image for existing question
+      let inlineTargetQId = null;
+      document.querySelectorAll("[data-qimg]").forEach((b) => b.addEventListener("click", () => {
+        inlineTargetQId = b.getAttribute("data-qimg");
+        $("qInlineImgIn").value = "";
+        $("qInlineImgIn").click();
+      }));
+      if ($("qInlineImgIn")) {
+        $("qInlineImgIn").addEventListener("change", async (e) => {
+          const f = e.target.files?.[0];
+          if (!f || !inlineTargetQId) return;
+          showToast("جارٍ رفع صورة السؤال...");
+          try {
+            const imgPath = await uploadQuestionImage(schoolId, examId, f);
+            const { error } = await sb.from("exam_questions").update({ image_path: imgPath }).eq("id", inlineTargetQId);
+            if (error) {
+              if (/column|image_path/i.test(String(error.message || ""))) throw new Error("شغّل ملف phase3-1-images-bank.sql أولًا في Supabase لتفعيل الصور داخل الأسئلة.");
+              throw error;
+            }
+            showToast("تم حفظ صورة السؤال بنجاح.");
+            renderExamQuestionBuilder(schoolId, school, examId, opts);
+          } catch (err) { showToast(err.message || "تعذر رفع الصورة.", true); }
+        });
+      }
+
+      // Save question(s) into Subject Question Bank
+      const saveQuestionsToBank = async (qItems) => {
+        const rows = qItems.map((q) => {
+          const sOpts = (q.exam_options || []).sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+          const optsArr = sOpts.map((o) => o.option_text);
+          const corIdx = Math.max(0, sOpts.findIndex((o) => o.is_correct));
+          return {
+            school_id: schoolId,
+            subject_id: exam.subject_id || null,
+            grade_id: exam.grade_id || null,
+            question_text: q.question_text,
+            question_type: optsArr.length <= 2 ? "tf" : "mcq",
+            options: optsArr,
+            correct_index: corIdx,
+            marks: Number(q.marks) || 1,
+            difficulty: "medium",
+            image_path: q.image_path || null,
+            created_by: STATE.session.user.id,
+          };
+        }).filter((r) => r.question_text && r.options.length >= 2);
+        if (!rows.length) return showToast("لا توجد أسئلة صالحة للحفظ.", true);
+        const { error } = await sb.from("question_bank").insert(rows);
+        if (error) throw error;
+        showToast(`تم حفظ ${rows.length} سؤال في بنك الأسئلة بنجاح.`);
+        renderExamQuestionBuilder(schoolId, school, examId, opts);
+      };
+
+      document.querySelectorAll("[data-q2bank]").forEach((b) => b.addEventListener("click", async () => {
+        const q = questions[Number(b.getAttribute("data-q2bank"))];
+        if (!q) return;
+        b.disabled = true;
+        try { await saveQuestionsToBank([q]); } catch (err) { showToast(err.message || "تعذر الحفظ في البنك.", true); b.disabled = false; }
+      }));
+      if ($("saveAllToBankBtn")) {
+        $("saveAllToBankBtn").addEventListener("click", async () => {
+          const btn = $("saveAllToBankBtn"); btn.disabled = true; btn.textContent = "جارٍ الحفظ...";
+          try { await saveQuestionsToBank(questions); } catch (err) { showToast(err.message || "تعذر الحفظ في البنك.", true); btn.disabled = false; btn.innerHTML = `${ICO.layers} حفظ كل الأسئلة في البنك`; }
+        });
+      }
+
+      // Bank Pull Panel logic
+      if (bankReady && $("bpListWrap")) {
+        const getBankFiltered = () => {
+          const q = ($("bpSearch")?.value || "").trim().toLowerCase();
+          const sc = $("bpScope")?.value || "sub";
+          const df = $("bpDiff")?.value || "all";
+          const base = sc === "sub" ? subBank : allBank;
+          return base.filter((b) =>
+            (df === "all" || (b.difficulty || "medium") === df) &&
+            (!q || String(b.question_text || "").toLowerCase().includes(q))
+          );
+        };
+        const renderBankList = () => {
+          const list = getBankFiltered();
+          if (!list.length) {
+            $("bpListWrap").innerHTML = `<div class="text-xs muted" style="text-align:center;padding:14px;">لا توجد أسئلة في البنك مطابقة للفلتر. يمكنك إضافة أسئلة من تبويب «بنك الأسئلة» أو حفظ أسئلة أي اختبار هنا.</div>`;
+            return;
+          }
+          $("bpListWrap").innerHTML = list.slice(0, 60).map((b) => {
+            const already = existingTexts.has(String(b.question_text || "").trim().toLowerCase());
+            const bOpts = Array.isArray(b.options) ? b.options : [];
+            return `<label class="bank-q-card" style="cursor:pointer;${already ? "opacity:.6;" : ""}">
+              <div class="row-between">
+                <div class="row" style="gap:8px;min-width:0;">
+                  <input type="checkbox" class="bp-chk" value="${esc(b.id)}" ${already ? "disabled" : ""} style="width:18px;height:18px;accent-color:var(--accent-teal);flex-shrink:0;" />
+                  <strong style="font-size:.88rem;">${esc(b.question_text)}</strong>
+                </div>
+                <div class="row" style="gap:5px;flex-shrink:0;">
+                  ${b.image_path ? `<span class="chip chip-teal">صورة</span>` : ""}
+                  <span class="chip chip-blue">${esc(DIFF_LABELS[b.difficulty] || "متوسط")}</span>
+                  <span class="chip">${b.marks || 1} د</span>
+                  ${already ? `<span class="chip chip-ok">مضاف ✓</span>` : ""}
+                </div>
+              </div>
+              <div class="text-xs muted">${bOpts.map((o, oi) => oi === b.correct_index ? `✓ ${esc(o)}` : esc(o)).join(" · ")}</div>
+            </label>`;
+          }).join("");
+        };
+        renderBankList();
+        $("bpSearch").addEventListener("input", debounce(renderBankList, 160));
+        $("bpScope").addEventListener("change", renderBankList);
+        $("bpDiff").addEventListener("change", renderBankList);
+
+        const importBankItemsToExam = async (items) => {
+          if (!items.length) return showToast("اختر سؤالًا واحدًا على الأقل من البنك.", true);
+          let orderBase = questions.length;
+          for (const b of items) {
+            const cleanOpts = (Array.isArray(b.options) ? b.options : []).map((t) => String(t || "").trim()).filter(Boolean);
+            if (!b.question_text || cleanOpts.length < 2) continue;
+            orderBase += 1;
+            const qPayload = { exam_id: examId, question_text: b.question_text, marks: Number(b.marks) || 1, sort_order: orderBase, is_active: true };
+            if (b.image_path) qPayload.image_path = b.image_path;
+            const { data: qc, error: qE } = await sb.from("exam_questions").insert(qPayload).select("id").single();
+            if (qE) throw qE;
+            const safeCor = Math.min(cleanOpts.length - 1, Math.max(0, Number(b.correct_index) || 0));
+            const { error: oE } = await sb.from("exam_options").insert(cleanOpts.map((t, oi) => ({ question_id: qc.id, option_text: t, is_correct: oi === safeCor, sort_order: oi + 1 })));
+            if (oE) throw oE;
+          }
+          showToast(`تم سحب وإضافة ${items.length} سؤال من بنك الأسئلة إلى الاختبار بنجاح.`);
+          renderExamQuestionBuilder(schoolId, school, examId, opts);
+        };
+
+        $("bpPullSelBtn").addEventListener("click", async () => {
+          const ids = new Set(Array.from(document.querySelectorAll(".bp-chk:checked")).map((x) => x.value));
+          const picked = allBank.filter((b) => ids.has(b.id));
+          $("bpPullSelBtn").disabled = true;
+          try { await importBankItemsToExam(picked); } catch (err) { showToast(err.message || "تعذر السحب.", true); $("bpPullSelBtn").disabled = false; }
+        });
+
+        $("bpRandPullBtn").addEventListener("click", async () => {
+          const need = Math.max(1, Math.min(30, parseInt($("bpRandCnt").value, 10) || 5));
+          const pool = getBankFiltered().filter((b) => !existingTexts.has(String(b.question_text || "").trim().toLowerCase()));
+          if (!pool.length) return showToast("لا توجد أسئلة جديدة غير مضافة في البنك لهذا الفلتر.", true);
+          const picked = shuffleArray(pool).slice(0, need);
+          $("bpRandPullBtn").disabled = true;
+          try { await importBankItemsToExam(picked); } catch (err) { showToast(err.message || "تعذر السحب العشوائي.", true); $("bpRandPullBtn").disabled = false; }
+        });
+      }
 
       // Toggle Manual MCQ vs True/False
       $("qTypeSel").addEventListener("change", () => {
@@ -4887,18 +5428,40 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
 
       $("vResB").addEventListener("click", () => { STATE.activeExamBuilderId = null; STATE.activeExamResultsId = examId; render(); });
       $("addQF").addEventListener("submit", async (e) => {
-        e.preventDefault(); const btn = $("addQB"), msg = $("qMsg"); btn.disabled = true; msg.hidden = true;
+        e.preventDefault(); const btn = $("addQB"), msg = $("qMsg"); btn.disabled = true; btn.textContent = "جارٍ الحفظ..."; msg.hidden = true;
         try {
           const isTf = $("qTypeSel").value === "tf";
           const texts = isTf ? [$("opt0").value.trim(), $("opt1").value.trim()] : [0, 1, 2, 3].map((i) => $(`opt${i}`).value.trim());
           const cIdx = Number($("qCor").value);
           if (!texts[cIdx]) throw new Error("الاختيار الصحيح فارغ.");
-          const { data: qc, error: qE } = await sb.from("exam_questions").insert({ exam_id: examId, question_text: $("qText").value.trim(), marks: Number($("qMarks").value) || 1, sort_order: questions.length + 1, is_active: true }).select("id").single();
-          if (qE) throw qE;
-          const { error: oE } = await sb.from("exam_options").insert(texts.map((t, i) => ({ question_id: qc.id, option_text: t, is_correct: i === cIdx, sort_order: i + 1 })).filter((r) => r.option_text));
+          let imgPath = null;
+          if (pendingManualImgFile) {
+            btn.textContent = "جارٍ رفع صورة السؤال...";
+            imgPath = await uploadQuestionImage(schoolId, examId, pendingManualImgFile);
+          }
+          const qPayload = { exam_id: examId, question_text: $("qText").value.trim(), marks: Number($("qMarks").value) || 1, sort_order: questions.length + 1, is_active: true };
+          if (imgPath) qPayload.image_path = imgPath;
+          let qIns = await sb.from("exam_questions").insert(qPayload).select("id").single();
+          if (qIns.error && imgPath && /column|image_path/i.test(String(qIns.error.message || ""))) {
+            delete qPayload.image_path;
+            qIns = await sb.from("exam_questions").insert(qPayload).select("id").single();
+            showToast("تم حفظ السؤال بدون الصورة (شغّل phase3-1-images-bank.sql لتفعيل الصور).", true);
+          }
+          if (qIns.error) throw qIns.error;
+          const cleanOpts = texts.filter(Boolean);
+          const { error: oE } = await sb.from("exam_options").insert(texts.map((t, i) => ({ question_id: qIns.data.id, option_text: t, is_correct: i === cIdx, sort_order: i + 1 })).filter((r) => r.option_text));
           if (oE) throw oE;
+          if (bankReady && $("qSaveBankChk")?.checked) {
+            sb.from("question_bank").insert({
+              school_id: schoolId, subject_id: exam.subject_id || null, grade_id: exam.grade_id || null,
+              question_text: $("qText").value.trim(), question_type: isTf ? "tf" : "mcq",
+              options: cleanOpts, correct_index: Math.min(cleanOpts.length - 1, cIdx),
+              marks: Number($("qMarks").value) || 1, difficulty: "medium",
+              image_path: imgPath, created_by: STATE.session.user.id,
+            }).catch(() => {});
+          }
           renderExamQuestionBuilder(schoolId, school, examId, opts);
-        } catch (err) { msg.className = "notice notice-danger"; msg.textContent = err.message; msg.hidden = false; btn.disabled = false; }
+        } catch (err) { msg.className = "notice notice-danger"; msg.textContent = err.message; msg.hidden = false; btn.disabled = false; btn.textContent = "حفظ السؤال"; }
       });
       document.querySelectorAll("[data-dq]").forEach((b) => b.addEventListener("click", async () => { if (!confirm("متأكد إنك عايز تحذف؟ مش هتقدر ترجّعه.")) return; await must(sb.from("exam_questions").update({ is_active: false }).eq("id", b.getAttribute("data-dq"))); renderExamQuestionBuilder(schoolId, school, examId, opts); }));
       if ($("pubExBtn")) $("pubExBtn").addEventListener("click", async () => {
@@ -5146,10 +5709,11 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
 
     async function renderExamResultsViewer(schoolId, school, examId) {
       $("mainView").innerHTML = skeletonHtml(3, false);
-      const [exR, cur, rows] = await Promise.all([
+      const [exR, cur, rows, analR] = await Promise.all([
         sb.from("exams").select("*").eq("id", examId).maybeSingle(),
         loadCurriculum(schoolId),
         loadSchoolExamResultsData(schoolId, examId),
+        sb.rpc("get_exam_question_analytics", { p_school_id: schoolId, p_exam_id: examId }).then((r) => r).catch(() => ({ data: null, error: true })),
       ]);
       const exam = exR.data || {};
       const subName = cur.subjects.find((s) => s.id === exam.subject_id)?.name_ar || "";
@@ -5158,7 +5722,9 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
       const passCnt = rows.filter((r) => Number(r.percentage) >= 50).length;
       const passRate = totalCnt ? Math.round((passCnt / totalCnt) * 100) : 0;
       const avgPct = totalCnt ? (rows.reduce((s, r) => s + Number(r.percentage || 0), 0) / totalCnt).toFixed(1) : "0";
-      const topScore = totalCnt ? rows.reduce((best, r) => (Number(r.percentage) > Number(best.percentage) ? r : best), rows[0]) : null;
+      const flaggedCnt = rows.filter((r) => Number(r.tab_switch_count || 0) > 0).length;
+      const analytics = (!analR?.error && Array.isArray(analR?.data)) ? analR.data : [];
+      const hardestQs = analytics.filter((q) => Number(q.total_answers || 0) > 0 && Number(q.wrong_answers || 0) > 0).slice(0, 5);
 
       const getFiltered = () => {
         const q = STATE.examResultsSearch.trim().toLowerCase();
@@ -5166,6 +5732,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
         return rows.filter((r) => {
           if (flt === "pass" && Number(r.percentage) < 50) return false;
           if (flt === "fail" && Number(r.percentage) >= 50) return false;
+          if (flt === "flagged" && Number(r.tab_switch_count || 0) <= 0) return false;
           if (!q) return true;
           return `${r.platform_code || ""} ${r.full_name_ar || ""} ${r.full_name_en || ""}`.toLowerCase().includes(q);
         });
@@ -5173,11 +5740,12 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
 
       const renderRowsHtml = () => {
         const list = getFiltered();
-        if (!list.length) return `<tr><td colspan="6" class="muted" style="text-align:center;padding:20px;">لا توجد نتائج مطابقة للبحث.</td></tr>`;
+        if (!list.length) return `<tr><td colspan="7" class="muted" style="text-align:center;padding:20px;">لا توجد نتائج مطابقة للبحث.</td></tr>`;
         return list.map((r) => {
           const avUrl = resolveAvatarUrl(r.avatar_path || "");
           const initCh = (r.full_name_en || r.full_name_ar || "ط").trim().charAt(0).toUpperCase();
           const isAct = (r.membership_status || "active") === "active";
+          const swCnt = Number(r.tab_switch_count || 0);
           return `<tr>
             <td class="mono"><span class="code-chip">${esc(r.platform_code || "—")}</span></td>
             <td>
@@ -5192,6 +5760,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
             <td><span class="chip ${isAct ? "chip-ok" : "chip-danger"}">${isAct ? "نشط" : "موقوف"}</span></td>
             <td class="mono"><strong>${r.raw_score} / ${r.max_score}</strong></td>
             <td><span class="chip ${Number(r.percentage) >= 50 ? "chip-ok" : "chip-danger"} mono">${r.percentage}%</span></td>
+            <td>${swCnt === 0 ? `<span class="proctor-pill">✓ منتظم</span>` : `<span class="proctor-pill ${swCnt >= 3 ? "danger" : "warn"}">⚠ خروج (${swCnt})</span>`}</td>
             <td class="text-xs muted">${r.graded_at ? new Date(r.graded_at).toLocaleString("ar-EG") : "—"}</td>
           </tr>`;
         }).join("");
@@ -5207,7 +5776,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
         </div>
         <div style="margin-bottom:12px;">
           <span class="chip ${exam.exam_type === "official" ? "chip-warn" : "chip-blue"}">${exam.exam_type === "official" ? "اختبار رسمي" : "اختبار تدريبي"}</span>
-          <h1 style="margin:6px 0 2px;font-size:1.3rem;">نتائج: ${esc(exam.title || "")}</h1>
+          <h1 style="margin:6px 0 2px;font-size:1.3rem;">نتائج وتحليل: ${esc(exam.title || "")}</h1>
           ${subName || gradeName ? `<div class="text-xs muted">${esc(subName)}${gradeName ? " · " + esc(gradeName) : ""}</div>` : ""}
         </div>
 
@@ -5215,8 +5784,33 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
           <div class="stat-card"><div><div class="stat-val" style="color:var(--accent-teal);">${totalCnt}</div><div class="stat-lbl">عدد المختبرين</div></div></div>
           <div class="stat-card"><div><div class="stat-val" style="color:var(--status-ok);">${passRate}%</div><div class="stat-lbl">نسبة النجاح (${passCnt})</div></div></div>
           <div class="stat-card"><div><div class="stat-val">${avgPct}%</div><div class="stat-lbl">متوسط النسبة</div></div></div>
-          <div class="stat-card"><div><div class="stat-val" style="color:#fbbf24;">${topScore ? `${topScore.raw_score}/${topScore.max_score}` : "—"}</div><div class="stat-lbl">أعلى درجة</div></div></div>
+          <div class="stat-card"><div><div class="stat-val" style="color:${flaggedCnt ? "var(--status-warn)" : "var(--status-ok)"};">${flaggedCnt}</div><div class="stat-lbl">تنبيهات خروج شاشة</div></div></div>
         </div>
+
+        ${hardestQs.length ? `
+        <section class="card stack" style="margin-bottom:16px;border-color:rgba(245,158,11,.45);">
+          <div class="row-between">
+            <div>
+              <span class="chip chip-warn">${ICO.activity} تحليل أصعب الأسئلة (أكثر الأسئلة خطأً)</span>
+              <div class="text-xs muted" style="margin-top:4px;">الأسئلة التي أخطأ فيها أكبر عدد من الطلاب لإعادة شرحها في الحصة.</div>
+            </div>
+            <button type="button" class="btn btn-teal btn-sm" id="aiExplainHardestBtn">${ICO.spark} جهّز شرحًا لها بـ AI</button>
+          </div>
+          <div class="stack" style="gap:9px;">
+            ${hardestQs.map((hq, idx) => `
+              <div class="analytics-q-row">
+                <div class="row-between">
+                  <strong style="font-size:.9rem;">${idx + 1}. ${esc(hq.question_text)}</strong>
+                  <span class="chip chip-danger mono">نسبة الخطأ: ${hq.wrong_rate}% (${hq.wrong_answers}/${hq.total_answers})</span>
+                </div>
+                <div class="analytics-bar-track"><div class="analytics-bar-fill" style="width:${Math.min(100, Number(hq.wrong_rate || 0))}%;"></div></div>
+                <div class="row" style="gap:8px;flex-wrap:wrap;font-size:.78rem;">
+                  ${hq.correct_option_text ? `<span class="chip chip-ok">✓ الإجابة الصحيحة: ${esc(hq.correct_option_text)}</span>` : ""}
+                  ${hq.top_wrong_option ? `<span class="chip chip-warn">أكثر إجابة خاطئة اختاروها: ${esc(hq.top_wrong_option)} (${hq.top_wrong_count} طالب)</span>` : ""}
+                </div>
+              </div>`).join("")}
+          </div>
+        </section>` : ""}
 
         <section class="card stack">
           <div class="grid-2">
@@ -5225,12 +5819,23 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
               <option value="all" ${STATE.examResultsFilter === "all" ? "selected" : ""}>كل الطلاب (${totalCnt})</option>
               <option value="pass" ${STATE.examResultsFilter === "pass" ? "selected" : ""}>ناجح ≥ 50% (${passCnt})</option>
               <option value="fail" ${STATE.examResultsFilter === "fail" ? "selected" : ""}>أقل من 50% (${totalCnt - passCnt})</option>
+              <option value="flagged" ${STATE.examResultsFilter === "flagged" ? "selected" : ""}>لديهم تنبيه خروج شاشة (${flaggedCnt})</option>
             </select>
           </div>
-          ${totalCnt ? `<div class="table-wrap"><table><thead><tr><th>ID الطالب</th><th>بيانات الطالب</th><th>الحالة</th><th>الدرجة</th><th>النسبة</th><th>تاريخ التصحيح</th></tr></thead><tbody id="exResTbody">${renderRowsHtml()}</tbody></table></div>` : `<div class="text-xs muted">لا توجد نتائج مسجّلة لهذا الاختبار بعد.</div>`}
+          ${totalCnt ? `<div class="table-wrap"><table><thead><tr><th>ID الطالب</th><th>بيانات الطالب</th><th>الحالة</th><th>الدرجة</th><th>النسبة</th><th>حماية الاختبار</th><th>تاريخ التصحيح</th></tr></thead><tbody id="exResTbody">${renderRowsHtml()}</tbody></table></div>` : `<div class="text-xs muted">لا توجد نتائج مسجّلة لهذا الاختبار بعد.</div>`}
         </section>`;
 
       $("bkR").addEventListener("click", () => { STATE.activeExamResultsId = null; render(); });
+      if ($("aiExplainHardestBtn")) {
+        $("aiExplainHardestBtn").addEventListener("click", () => {
+          const summary = hardestQs.slice(0, 3).map((q, i) => `${i + 1}) ${q.question_text} (نسبة الخطأ ${q.wrong_rate}% — الإجابة الصحيحة: ${q.correct_option_text})`).join("\n");
+          STATE.aiSubject = subName || exam.title || "عام";
+          STATE.aiMode = "simplify";
+          STATE.aiDraftPrompt = `دي أصعب الأسئلة اللي غلط فيها طلابي في اختبار «${exam.title}»، جهّز لي شرح مبسّط وأمثلة سريعة أشرحها لهم في الحصة:\n${summary}`;
+          STATE.route = "ai_assistant";
+          render();
+        });
+      }
       if ($("exResQ")) $("exResQ").addEventListener("input", debounce((e) => { STATE.examResultsSearch = e.target.value; $("exResTbody").innerHTML = renderRowsHtml(); }, 180));
       if ($("exResFlt")) $("exResFlt").addEventListener("change", (e) => { STATE.examResultsFilter = e.target.value; $("exResTbody").innerHTML = renderRowsHtml(); });
       if ($("expExamXls")) $("expExamXls").addEventListener("click", async () => {
@@ -5244,13 +5849,14 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
             "الاسم بالإنجليزي": r.full_name_en || "",
             "الدرجة": `${r.raw_score} / ${r.max_score}`,
             "النسبة المئوية": `${r.percentage}%`,
+            "مرات الخروج من شاشة الامتحان": Number(r.tab_switch_count || 0),
             "تاريخ التصحيح": r.graded_at ? new Date(r.graded_at).toLocaleString("ar-EG") : "",
           })));
-          ws["!cols"] = [{ wch: 6 }, { wch: 16 }, { wch: 28 }, { wch: 22 }, { wch: 14 }, { wch: 14 }, { wch: 22 }];
+          ws["!cols"] = [{ wch: 6 }, { wch: 16 }, { wch: 28 }, { wch: 22 }, { wch: 14 }, { wch: 14 }, { wch: 22 }, { wch: 22 }];
           const wb = XLSX.utils.book_new();
           XLSX.utils.book_append_sheet(wb, ws, "ExamResults");
           XLSX.writeFile(wb, `APPLIX-Exam-Results-${Date.now()}.xlsx`);
-          showToast("تم تصدير كشف الدرجات إلى Excel بنجاح.");
+          showToast("تم تصدير كشف الدرجات وتنبيهات الحماية إلى Excel بنجاح.");
         } catch (err) { showToast(err.message || "تعذر التصدير.", true); }
       });
     }
@@ -5265,12 +5871,15 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
       const isTeacherMode = mode === "practice";
       $("mainView").innerHTML = skeletonHtml(3, false);
 
-      const [cur, exRes, taRes, allResults] = await Promise.all([
+      const [cur, exRes, taRes, allResults, bankRes] = await Promise.all([
         loadCurriculum(schoolId),
         sb.from("exams").select("*").eq("school_id", schoolId).order("created_at", { ascending: false }),
         teacherMembership ? sb.from("teacher_assignments").select("id, grade_id, subject_id, specialization_id").eq("teacher_membership_id", teacherMembership.id) : Promise.resolve({ data: [] }),
         loadSchoolExamResultsData(schoolId, null),
+        isResultsOnly ? Promise.resolve({ data: [] }) : sb.from("question_bank").select("*").eq("school_id", schoolId).order("created_at", { ascending: false }).limit(300).then((r) => r).catch(() => ({ data: null, error: true })),
       ]);
+      const bankReady = !bankRes?.error && Array.isArray(bankRes?.data);
+      const bankList = bankReady ? bankRes.data : [];
 
       const allSchoolExams = exRes.data || [];
       const myTA = taRes.data || [];
@@ -5370,12 +5979,59 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
           <span class="chip chip-teal">${visibleExams.length} اختبار · ${scopedResults.length} درجة</span>
         </div>
 
-        <div class="row" style="margin-bottom:14px;">
-          <button type="button" class="btn btn-sm ${curSubTab === "list" ? "btn-primary" : "btn-outline"}" style="flex:1;" data-exsub="list">${isResultsOnly ? `الاختبارات (${visibleExams.length})` : `إدارة الاختبارات (${visibleExams.length})`}</button>
-          <button type="button" class="btn btn-sm ${curSubTab === "all_grades" ? "btn-primary" : "btn-outline"}" style="flex:1;" data-exsub="all_grades">${ICO.clipboard} كشف الدرجات الشامل (${scopedResults.length})</button>
+        <div class="row" style="margin-bottom:14px;flex-wrap:wrap;gap:6px;">
+          <button type="button" class="btn btn-sm ${curSubTab === "list" ? "btn-primary" : "btn-outline"}" style="flex:1;min-width:130px;" data-exsub="list">${isResultsOnly ? `الاختبارات (${visibleExams.length})` : `إدارة الاختبارات (${visibleExams.length})`}</button>
+          <button type="button" class="btn btn-sm ${curSubTab === "all_grades" ? "btn-primary" : "btn-outline"}" style="flex:1;min-width:130px;" data-exsub="all_grades">${ICO.clipboard} كشف الدرجات (${scopedResults.length})</button>
+          ${!isResultsOnly ? `<button type="button" class="btn btn-sm ${curSubTab === "question_bank" ? "btn-primary" : "btn-outline"}" style="flex:1;min-width:130px;" data-exsub="question_bank">${ICO.layers} بنك الأسئلة (${bankList.length})</button>` : ""}
         </div>
 
-        ${curSubTab === "all_grades" ? `
+        ${curSubTab === "question_bank" && !isResultsOnly ? `
+          ${!bankReady ? `<div class="notice notice-warn">شغّل ملف <strong>phase3-1-images-bank.sql</strong> في Supabase SQL Editor لتفعيل بنك الأسئلة.</div>` : `
+          <section class="card stack" style="margin-bottom:16px;border-color:var(--accent-teal-border);">
+            <strong>${ICO.layers} إضافة سؤال جديد إلى بنك الأسئلة (مع صورة اختيارية)</strong>
+            <form id="bankAddF" class="stack">
+              <div class="grid-3">
+                <select id="bkSub" class="input" required>${cur.subjects.map((s) => `<option value="${esc(s.id)}">${esc(s.name_ar)}</option>`).join("") || `<option value="">عام</option>`}</select>
+                <select id="bkType" class="input"><option value="mcq">اختيار من متعدد (MCQ)</option><option value="tf">صح وخطأ (True/False)</option></select>
+                <select id="bkDiff" class="input"><option value="easy">سهل</option><option value="medium" selected>متوسط</option><option value="hard">متقدم</option></select>
+              </div>
+              <div class="grid-2">
+                <input id="bkTxt" class="input" required placeholder="نص السؤال *" />
+                <input id="bkMarks" class="input mono" type="number" min="0.5" step="0.5" value="1" required placeholder="الدرجة" />
+              </div>
+              <div class="qimg-picker-row">
+                <img id="bkImgPrev" class="exam-q-img-thumb" hidden alt="صورة السؤال" />
+                <label class="btn btn-outline btn-sm" for="bkImgIn" style="cursor:pointer;">${ICO.camera} إرفاق صورة للسؤال<input type="file" id="bkImgIn" accept="image/*" hidden /></label>
+                <button type="button" class="btn btn-danger btn-sm" id="bkImgClr" hidden>إزالة</button>
+                <span class="text-xs muted" id="bkImgLbl">اختياري — مثالي للدوائر الكهربائية والرسومات والأكواد</span>
+              </div>
+              <div class="grid-2">
+                <input id="bkOpt0" class="input" required placeholder="أ *" />
+                <input id="bkOpt1" class="input" required placeholder="ب *" />
+                <input id="bkOpt2" class="input" placeholder="ج (اختياري)" />
+                <input id="bkOpt3" class="input" placeholder="د (اختياري)" />
+              </div>
+              <select id="bkCor" class="input"><option value="0">الإجابة الصحيحة: أ</option><option value="1">الإجابة الصحيحة: ب</option><option value="2">الإجابة الصحيحة: ج</option><option value="3">الإجابة الصحيحة: د</option></select>
+              <button type="submit" class="btn btn-teal" id="bkAddBtn">${ICO.save} حفظ السؤال في البنك</button>
+            </form>
+          </section>
+          <section class="card stack">
+            <div class="grid-3">
+              <input id="bkSearchIn" class="input" type="search" value="${esc(STATE.bankSearch)}" placeholder="ابحث في بنك الأسئلة..." />
+              <select id="bkSubFlt" class="input">
+                <option value="all">كل المواد (${bankList.length})</option>
+                ${cur.subjects.map((s) => `<option value="${esc(s.id)}" ${STATE.bankSubjectFilter === s.id ? "selected" : ""}>${esc(s.name_ar)}</option>`).join("")}
+              </select>
+              <select id="bkDiffFlt" class="input">
+                <option value="all" ${STATE.bankDiffFilter === "all" ? "selected" : ""}>كل المستويات</option>
+                <option value="easy" ${STATE.bankDiffFilter === "easy" ? "selected" : ""}>سهل</option>
+                <option value="medium" ${STATE.bankDiffFilter === "medium" ? "selected" : ""}>متوسط</option>
+                <option value="hard" ${STATE.bankDiffFilter === "hard" ? "selected" : ""}>متقدم</option>
+              </select>
+            </div>
+            <div id="bkCardsWrap" class="stack"></div>
+          </section>`}
+        ` : curSubTab === "all_grades" ? `
           <div id="allGradesStats">${allG.statsHtml}</div>
           <section class="card stack">
             <div class="grid-3">
@@ -5426,6 +6082,111 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
 
       if ($("backSuperBtn")) $("backSuperBtn").addEventListener("click", () => { STATE.superManagedSchool = null; STATE.route = "super_admin"; STATE.section = "schools"; render(); });
       document.querySelectorAll("[data-exsub]").forEach((b) => b.addEventListener("click", () => { STATE.examsSubTab = b.getAttribute("data-exsub"); renderStaffExamsManager(schoolId, school, opts); }));
+
+      if (curSubTab === "question_bank" && bankReady && $("bkCardsWrap")) {
+        let pendingBkImg = null;
+        const drawBankCards = () => {
+          const q = STATE.bankSearch.trim().toLowerCase();
+          const sf = STATE.bankSubjectFilter || "all";
+          const df = STATE.bankDiffFilter || "all";
+          const flt = bankList.filter((b) =>
+            (sf === "all" || b.subject_id === sf) &&
+            (df === "all" || (b.difficulty || "medium") === df) &&
+            (!q || String(b.question_text || "").toLowerCase().includes(q))
+          );
+          if (!flt.length) {
+            $("bkCardsWrap").innerHTML = `<div class="text-xs muted" style="text-align:center;padding:16px;">لا توجد أسئلة مطابقة في البنك بعد.</div>`;
+            return;
+          }
+          $("bkCardsWrap").innerHTML = flt.slice(0, 60).map((b) => {
+            const sNm = cur.subjects.find((s) => s.id === b.subject_id)?.name_ar || "عام";
+            const bOpts = Array.isArray(b.options) ? b.options : [];
+            const canDel = isOfficial || b.created_by === STATE.session.user.id;
+            return `<div class="bank-q-card">
+              <div class="row-between">
+                <div class="row" style="gap:6px;flex-wrap:wrap;">
+                  <span class="chip chip-teal">${esc(sNm)}</span>
+                  <span class="chip chip-blue">${esc(DIFF_LABELS[b.difficulty] || "متوسط")}</span>
+                  <span class="chip mono">${b.marks || 1} د</span>
+                </div>
+                ${canDel ? `<button type="button" class="btn btn-danger btn-sm" data-del-bk="${esc(b.id)}">حذف</button>` : ""}
+              </div>
+              <strong style="font-size:.94rem;">${esc(b.question_text)}</strong>
+              ${b.image_path ? `<div class="exam-q-img-wrap" data-qimg-zoom="1"><img loading="lazy" decoding="async" data-cover-path="${esc(b.image_path)}" hidden alt="صورة السؤال" /></div>` : ""}
+              <div class="grid-2" style="gap:6px;">${bOpts.map((o, oi) => `<div class="chip ${oi === b.correct_index ? "chip-ok" : ""}" style="justify-content:flex-start;border-radius:9px;">${oi === b.correct_index ? "✓ " : "• "}${esc(o)}</div>`).join("")}</div>
+            </div>`;
+          }).join("");
+          hydrateSignedImages();
+          $("bkCardsWrap").querySelectorAll("[data-qimg-zoom]").forEach((box) => box.addEventListener("click", () => {
+            const im = box.querySelector("img");
+            if (im?.src) openQuestionImageLightbox(im.src, "صورة السؤال");
+          }));
+          $("bkCardsWrap").querySelectorAll("[data-del-bk]").forEach((btn) => btn.addEventListener("click", async () => {
+            if (!confirm("حذف السؤال من بنك الأسئلة؟")) return;
+            await must(sb.from("question_bank").delete().eq("id", btn.getAttribute("data-del-bk")));
+            showToast("تم حذف السؤال من البنك.");
+            renderStaffExamsManager(schoolId, school, opts);
+          }));
+        };
+        drawBankCards();
+        $("bkSearchIn").addEventListener("input", debounce((e) => { STATE.bankSearch = e.target.value; drawBankCards(); }, 160));
+        $("bkSubFlt").addEventListener("change", (e) => { STATE.bankSubjectFilter = e.target.value; drawBankCards(); });
+        $("bkDiffFlt").addEventListener("change", (e) => { STATE.bankDiffFilter = e.target.value; drawBankCards(); });
+
+        $("bkType").addEventListener("change", () => {
+          const isTf = $("bkType").value === "tf";
+          if (isTf) {
+            $("bkOpt0").value = "صح"; $("bkOpt1").value = "خطأ"; $("bkOpt2").value = ""; $("bkOpt3").value = "";
+            $("bkOpt2").hidden = true; $("bkOpt3").hidden = true;
+            $("bkCor").innerHTML = `<option value="0">الإجابة الصحيحة: صح</option><option value="1">الإجابة الصحيحة: خطأ</option>`;
+          } else {
+            $("bkOpt0").value = ""; $("bkOpt1").value = ""; $("bkOpt2").hidden = false; $("bkOpt3").hidden = false;
+            $("bkCor").innerHTML = `<option value="0">الإجابة الصحيحة: أ</option><option value="1">الإجابة الصحيحة: ب</option><option value="2">الإجابة الصحيحة: ج</option><option value="3">الإجابة الصحيحة: د</option>`;
+          }
+        });
+        $("bkImgIn").addEventListener("change", async (e) => {
+          const f = e.target.files?.[0]; if (!f) return;
+          try {
+            pendingBkImg = f;
+            const { dataUrl } = await compressImageToBlob(f, 800, true);
+            $("bkImgPrev").src = dataUrl; $("bkImgPrev").hidden = false; $("bkImgClr").hidden = false;
+            $("bkImgLbl").textContent = `${f.name} — جاهز للحفظ`;
+          } catch (err) { showToast("تعذر قراءة الصورة.", true); }
+        });
+        $("bkImgClr").addEventListener("click", () => { pendingBkImg = null; $("bkImgIn").value = ""; $("bkImgPrev").hidden = true; $("bkImgClr").hidden = true; $("bkImgLbl").textContent = "اختياري"; });
+        $("bankAddF").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const btn = $("bkAddBtn"); btn.disabled = true; btn.textContent = "جارٍ الحفظ...";
+          try {
+            const isTf = $("bkType").value === "tf";
+            const rawOpts = isTf ? [$("bkOpt0").value.trim(), $("bkOpt1").value.trim()] : [0, 1, 2, 3].map((i) => $(`bkOpt${i}`).value.trim());
+            const corIdx = Number($("bkCor").value);
+            if (!rawOpts[corIdx]) throw new Error("الاختيار الصحيح فارغ.");
+            const cleanOpts = rawOpts.filter(Boolean);
+            let imgPath = null;
+            if (pendingBkImg) imgPath = await uploadQuestionImage(schoolId, "bank", pendingBkImg);
+            const subObj = cur.subjects.find((s) => s.id === $("bkSub").value);
+            await must(sb.from("question_bank").insert({
+              school_id: schoolId,
+              subject_id: subObj?.id || null,
+              grade_id: subObj?.grade_id || null,
+              question_text: $("bkTxt").value.trim(),
+              question_type: isTf ? "tf" : "mcq",
+              options: cleanOpts,
+              correct_index: Math.min(cleanOpts.length - 1, corIdx),
+              marks: Number($("bkMarks").value) || 1,
+              difficulty: $("bkDiff").value || "medium",
+              image_path: imgPath,
+              created_by: STATE.session.user.id,
+            }));
+            showToast("تمت إضافة السؤال إلى بنك الأسئلة بنجاح.");
+            renderStaffExamsManager(schoolId, school, opts);
+          } catch (err) {
+            showToast(err.message || "تعذر حفظ السؤال.", true);
+            btn.disabled = false; btn.innerHTML = `${ICO.save} حفظ السؤال في البنك`;
+          }
+        });
+      }
       document.querySelectorAll("[data-oex]").forEach((b) => b.addEventListener("click", () => { STATE.activeExamBuilderId = b.getAttribute("data-oex"); render(); }));
       document.querySelectorAll("[data-rex]").forEach((b) => b.addEventListener("click", () => { STATE.activeExamResultsId = b.getAttribute("data-rex"); render(); }));
       document.querySelectorAll("[data-dex]").forEach((b) => b.addEventListener("click", async () => { if (!confirm("حذف الاختبار؟")) return; await must(sb.from("exams").delete().eq("id", b.getAttribute("data-dex"))); renderStaffExamsManager(schoolId, school, opts); }));
@@ -5481,7 +6242,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
       const uid = STATE.session.user.id;
       try {
         const [qRes, attRes] = await Promise.all([
-          sb.from("exam_questions").select("id, question_text, marks, sort_order").eq("exam_id", exam.id).eq("is_active", true),
+          sb.from("exam_questions").select("id, question_text, marks, sort_order, image_path").eq("exam_id", exam.id).eq("is_active", true).then((r) => r.error ? sb.from("exam_questions").select("id, question_text, marks, sort_order").eq("exam_id", exam.id).eq("is_active", true) : r),
           sb.from("exam_attempts").select("*").eq("exam_id", exam.id).eq("student_user_id", uid).order("attempt_number", { ascending: false }),
         ]);
         const questions = qRes.data || []; if (!questions.length) throw new Error("لا توجد أسئلة في هذا الاختبار.");
@@ -5517,6 +6278,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
       if (!st.apploMsg) st.apploMsg = pickApploLine("start_exam");
       if (!st.milestones) st.milestones = {};
       if (!st.urgentFlags) st.urgentFlags = {};
+      if (typeof st.tabSwitchCount !== "number") st.tabSwitchCount = Number(attempt.tab_switch_count || 0);
       clearExamTimer();
 
       const total = questions.length;
@@ -5620,7 +6382,10 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
         $("mainView").innerHTML = `
           <div class="exam-timer-bar">
             <div style="min-width:0;">
-              <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw;">${esc(exam.title)}</strong>
+              <div class="row" style="gap:6px;flex-wrap:wrap;">
+                <strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:48vw;">${esc(exam.title)}</strong>
+                ${exam.exam_type === "official" || st.tabSwitchCount > 0 ? `<span class="proctor-pill ${st.tabSwitchCount >= 3 ? "danger" : st.tabSwitchCount > 0 ? "warn" : ""}" id="exProctorPill">${ICO.shield} ${st.tabSwitchCount > 0 ? `خروج: ${st.tabSwitchCount}` : "حماية مفعّلة"}</span>` : ""}
+              </div>
               <div class="text-xs muted" id="exSavedH">أجبت ${cnt()} من ${total} · حفظ تلقائي</div>
             </div>
             <div class="exam-timer-val mono" id="exCnt">--:--</div>
@@ -5640,6 +6405,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
               <span class="chip chip-teal">${q.marks} درجة</span>
             </div>
             <div style="font-size:1.08rem;font-weight:800;line-height:1.7;">${esc(q.question_text)}</div>
+            ${q.image_path ? `<div class="exam-q-img-wrap" id="activeQImgWrap"><img loading="lazy" decoding="async" data-cover-path="${esc(q.image_path)}" hidden alt="صورة السؤال" /><span class="text-xs muted">اضغط على الصورة للتكبير</span></div>` : ""}
             <div class="stack" style="gap:10px;margin-top:4px;">
               ${(optionsByQ[q.id] || []).map((o) => `
                 <label class="mcq-option ${answers[q.id] === o.id ? "selected" : ""}" data-qw="${esc(q.id)}">
@@ -5659,6 +6425,13 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
               : `<button type="button" class="btn btn-primary" id="stepNextBtn">التالي ←</button>`}
           </div>`;
 
+        hydrateSignedImages();
+        if ($("activeQImgWrap")) {
+          $("activeQImgWrap").addEventListener("click", () => {
+            const im = $("activeQImgWrap").querySelector("img");
+            if (im?.src) openQuestionImageLightbox(im.src, `صورة السؤال ${idx + 1}`);
+          });
+        }
         bindApploBar("examCoachApplo", () => {
           const line = pickApploLine("tap_cheer");
           st.apploMood = "cheer"; st.apploMsg = line;
@@ -5755,6 +6528,39 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
         clearExamTimer();
         ACTIVE_EXAM_TIMER = setInterval(tick, 1000);
       };
+      // Official Exam Anti-Cheat / Tab-Switch Proctor Monitor
+      let lastSwitchAt = 0;
+      const recordTabSwitch = (reason) => {
+        if (busy || STATE.activeStudentAttempt !== st) return;
+        const now = Date.now();
+        if (now - lastSwitchAt < 2500) return;
+        lastSwitchAt = now;
+        st.tabSwitchCount = (Number(st.tabSwitchCount) || 0) + 1;
+        const pill = $("exProctorPill");
+        if (pill) {
+          pill.className = `proctor-pill ${st.tabSwitchCount >= 3 ? "danger" : "warn"}`;
+          pill.innerHTML = `${ICO.shield} خروج: ${st.tabSwitchCount}`;
+        }
+        st.apploMood = "urgent";
+        st.apploMsg = `تنبيه حماية الاختبار: تم تسجيل خروجك من شاشة الامتحان (${st.tabSwitchCount} مرة) ويظهر ذلك للمدرس في التقرير!`;
+        updateApploBar("examCoachApplo", "urgent", st.apploMsg);
+        playApploSfx("urgent");
+        showToast(`تنبيه حماية الاختبار: تم رصد خروج من شاشة الامتحان (${st.tabSwitchCount}).`, true);
+        sb.rpc("log_exam_tab_switch", { p_attempt_id: attempt.id, p_reason: reason }).then((r) => {
+          if (!r.error && typeof r.data === "number" && r.data > st.tabSwitchCount) {
+            st.tabSwitchCount = r.data;
+          }
+        }).catch(() => {});
+      };
+      const onVis = () => { if (document.hidden) recordTabSwitch("tab_hidden"); };
+      const onBlur = () => { if (document.activeElement?.tagName !== "IFRAME") recordTabSwitch("window_blur"); };
+      document.addEventListener("visibilitychange", onVis);
+      window.addEventListener("blur", onBlur);
+      ACTIVE_PROCTOR_CLEANUP = () => {
+        document.removeEventListener("visibilitychange", onVis);
+        window.removeEventListener("blur", onBlur);
+      };
+
       tick();
       ACTIVE_EXAM_TIMER = setInterval(tick, 1000);
     }
@@ -6727,34 +7533,65 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
     async function renderStudentsManager(schoolId, school, opts) {
       const { isSuperManaging = false, canCreate = true } = opts;
       const c = CACHE.students;
-      if (c.schoolId !== schoolId || Date.now() - c.loadedAt > CACHE_TTL_MS) {
+      if (c.schoolId !== schoolId || Date.now() - c.loadedAt > CACHE_TTL_MS || !c.axMap) {
         $("mainView").innerHTML = skeletonHtml(3, false);
         let stuList = null;
         try {
           const res = await callManageAccounts({ action: "list_school_accounts", school_id: schoolId, roles: ["student"] });
           if (Array.isArray(res?.accounts)) stuList = res.accounts;
         } catch (_) {}
-        if (!stuList) {
-          const { data } = await sb.from("school_memberships").select("id, user_id, membership_status, users(platform_code, profiles(full_name_ar, full_name_en, avatar_path))").eq("school_id", schoolId).eq("role", "student").order("joined_at", { ascending: false }).limit(500);
-          stuList = data || [];
-        }
-        Object.assign(c, { schoolId, list: stuList, loadedAt: Date.now() });
+        const [memFb, lbR, axR, certSumR] = await Promise.all([
+          stuList ? Promise.resolve({ data: null }) : sb.from("school_memberships").select("id, user_id, membership_status, users(platform_code, profiles(full_name_ar, full_name_en, avatar_path))").eq("school_id", schoolId).eq("role", "student").order("joined_at", { ascending: false }).limit(500),
+          sb.from("school_leaderboards_view").select("student_user_id, total_points, school_rank").eq("school_id", schoolId).then((r) => r).catch(() => ({ data: [] })),
+          sb.rpc("get_school_ax_overview", { p_school_id: schoolId }).then((r) => r).catch(() => ({ data: [] })),
+          sb.rpc("get_school_certificates_v2_summary", { p_school_id: schoolId }).then((r) => r).catch(() => ({ data: [] })),
+        ]);
+        if (!stuList) stuList = memFb.data || [];
+        const lbMap = new Map((lbR?.data || []).map((x) => [x.student_user_id, { points: Number(x.total_points || 0), rank: x.school_rank }]));
+        const axMap = new Map((Array.isArray(axR?.data) ? axR.data : []).map((x) => [x.user_id, { streak: Number(x.streak_days || 0), best: Number(x.best_streak || 0), todayXp: Number(x.today_xp || 0), totalXp: Number(x.total_xp || 0) }]));
+        const certMap = new Map((Array.isArray(certSumR?.data) ? certSumR.data : []).map((x) => [x.student_user_id, { certs: Number(x.certs_count || 0), avail: Number(x.available_points || 0), total: Number(x.total_points || 0) }]));
+        Object.assign(c, { schoolId, list: stuList, lbMap, axMap, certMap, loadedAt: Date.now() });
       }
+
+      const lbMap = c.lbMap || new Map();
+      const axMap = c.axMap || new Map();
+      const certMap = c.certMap || new Map();
+
+      let totalSchoolCerts = 0, activeAxCnt = 0, topStreak = 0;
+      c.list.forEach((st) => {
+        const cm = certMap.get(st.user_id);
+        const ax = axMap.get(st.user_id);
+        if (cm?.certs) totalSchoolCerts += cm.certs;
+        if (ax && (ax.totalXp > 0 || ax.streak > 0)) activeAxCnt += 1;
+        if (ax && ax.streak > topStreak) topStreak = ax.streak;
+      });
 
       let stuLim = 40;
       const getFilteredStu = () => {
         const q = STATE.adminStuSearch.trim().toLowerCase();
-        return c.list.filter((st) => {
+        const filtered = c.list.filter((st) => {
           const cd = st.platform_code || st.users?.platform_code || "";
           const nmAr = st.full_name_ar || st.users?.profiles?.full_name_ar || "";
           const nmEn = st.full_name_en || st.users?.profiles?.full_name_en || "";
           return !q || `${cd} ${nmAr} ${nmEn}`.toLowerCase().includes(q);
         });
+        const sortBy = STATE.adminStuSort || "recent";
+        if (sortBy === "points") {
+          return [...filtered].sort((a, b) => (lbMap.get(b.user_id)?.points || 0) - (lbMap.get(a.user_id)?.points || 0));
+        }
+        if (sortBy === "ax_xp") {
+          return [...filtered].sort((a, b) => (axMap.get(b.user_id)?.totalXp || 0) - (axMap.get(a.user_id)?.totalXp || 0));
+        }
+        if (sortBy === "streak") {
+          return [...filtered].sort((a, b) => (axMap.get(b.user_id)?.streak || 0) - (axMap.get(a.user_id)?.streak || 0));
+        }
+        return filtered;
       };
 
+      const colCount = 6;
       const drawStudentRows = () => {
         const flt = getFilteredStu();
-        if (!flt.length) return `<tr><td colspan="${canCreate ? 4 : 3}" class="muted" style="text-align:center;padding:18px;">لا يوجد طلاب مطابقون.</td></tr>`;
+        if (!flt.length) return `<tr><td colspan="${colCount}" class="muted" style="text-align:center;padding:18px;">لا يوجد طلاب مطابقون.</td></tr>`;
         const slice = flt.slice(0, stuLim);
         const rowsHtml = slice.map((st) => {
           const isAct = (st.membership_status || "active") === "active";
@@ -6764,6 +7601,9 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
           const avPath = st.avatar_path || st.users?.profiles?.avatar_path || "";
           const avUrl = resolveAvatarUrl(avPath);
           const initCh = (nmEn || nm || "S").trim().charAt(0).toUpperCase();
+          const pts = lbMap.get(st.user_id)?.points ?? certMap.get(st.user_id)?.total ?? 0;
+          const certs = certMap.get(st.user_id)?.certs || 0;
+          const ax = axMap.get(st.user_id) || { streak: 0, best: 0, todayXp: 0, totalXp: 0 };
           return `<tr>
             <td class="mono"><span class="code-chip">${esc(cd)}</span></td>
             <td>
@@ -6775,16 +7615,30 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
                 </div>
               </div>
             </td>
+            <td>
+              <div class="ax-admin-stack">
+                <span class="chip chip-teal mono">${pts} نقطة</span>
+                ${certs > 0 ? `<span class="chip chip-warn mono">${ICO.award} ${certs}</span>` : ""}
+              </div>
+            </td>
+            <td>
+              <div class="ax-admin-stack">
+                <span class="applo-streak-pill" title="السلسلة الحالية (أفضل: ${ax.best})">${ICO.flame} ${ax.streak} يوم</span>
+                <span class="ax-xp-pill mono" title="اليوم: ${ax.todayXp} XP">${ICO.bolt} ${ax.totalXp} XP</span>
+              </div>
+            </td>
             <td><span class="chip ${isAct ? "chip-ok" : "chip-danger"}">${isAct ? "نشط" : "موقوف"}</span></td>
-            ${canCreate ? `<td><div class="row" style="gap:5px;">
+            <td><div class="row" style="gap:5px;">
+              <button type="button" class="btn btn-teal btn-sm" data-stu-port="${esc(st.user_id)}" title="فتح ملف الإنجاز الرقمي PDF">${ICO.doc} الإنجاز</button>
+              ${canCreate ? `
               <button type="button" class="btn btn-outline btn-sm" data-stu-act="reset_account_password" data-uid="${esc(st.user_id)}" data-nm="${esc(nm)}" data-cd="${esc(cd)}" title="تغيير كلمة المرور">${ICO.key}</button>
               <button type="button" class="btn btn-outline btn-sm" data-stu-act="toggle_account_status" data-next="${isAct ? "suspended" : "active"}" data-uid="${esc(st.user_id)}" data-nm="${esc(nm)}" data-cd="${esc(cd)}">${isAct ? "إيقاف" : "تفعيل"}</button>
-              <button type="button" class="btn btn-danger btn-sm" data-stu-act="delete_account" data-uid="${esc(st.user_id)}" data-nm="${esc(nm)}" data-cd="${esc(cd)}" title="حذف نهائي">${ICO.trash}</button>
-            </div></td>` : ""}
+              <button type="button" class="btn btn-danger btn-sm" data-stu-act="delete_account" data-uid="${esc(st.user_id)}" data-nm="${esc(nm)}" data-cd="${esc(cd)}" title="حذف نهائي">${ICO.trash}</button>` : ""}
+            </div></td>
           </tr>`;
         }).join("");
         const moreRow = flt.length > stuLim
-          ? `<tr><td colspan="${canCreate ? 4 : 3}" style="text-align:center;padding:12px;"><button type="button" class="btn btn-outline btn-sm" id="stuMoreBtn">عرض المزيد (${flt.length - stuLim} طالب متبقي)</button></td></tr>`
+          ? `<tr><td colspan="${colCount}" style="text-align:center;padding:12px;"><button type="button" class="btn btn-outline btn-sm" id="stuMoreBtn">عرض المزيد (${flt.length - stuLim} طالب متبقي)</button></td></tr>`
           : "";
         return rowsHtml + moreRow;
       };
@@ -6792,18 +7646,34 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
       $("mainView").innerHTML = `
         ${isSuperManaging ? `<div style="margin-bottom:10px;"><button type="button" class="btn btn-outline btn-sm" id="backSuperBtn">← السوبر أدمن</button></div>` : ""}
         <div class="section-head">
-          <h1 style="margin:0;font-size:1.3rem;">الطلاب (${c.list.length})</h1>
+          <h1 style="margin:0;font-size:1.3rem;">الطلاب ومتابعة AX والإنجاز (${c.list.length})</h1>
           ${canCreate ? `<button type="button" class="btn btn-teal btn-sm" id="openBulkFromStu">${ICO.users} توليد حسابات جماعي</button>` : ""}
         </div>
+
+        <div class="stats-grid" style="margin-bottom:14px;">
+          <div class="stat-card"><div><div class="stat-val" style="color:var(--accent-teal);">${c.list.length}</div><div class="stat-lbl">إجمالي الطلاب</div></div></div>
+          <div class="stat-card"><div><div class="stat-val" style="color:#fbbf24;">${totalSchoolCerts}</div><div class="stat-lbl">شهادات مقفولة</div></div></div>
+          <div class="stat-card"><div><div class="stat-val" style="color:var(--status-ok);">${activeAxCnt}</div><div class="stat-lbl">نشطون على AX</div></div></div>
+          <div class="stat-card"><div><div class="stat-val">${topStreak} يوم</div><div class="stat-lbl">أعلى سلسلة AX 🔥</div></div></div>
+        </div>
+
         ${canCreate ? `<section class="card stack" style="margin-bottom:14px;"><strong>إضافة طالب</strong><form id="cStuF" class="grid-3"><input id="sName" class="input" required placeholder="اسم الطالب" /><input id="sCode" class="input mono" required placeholder="STU-001" />${passwordFieldHtml("sPass", "كلمة المرور (6+)", true, 6)}<div style="grid-column:1 / -1;" class="stack"><div id="sMsg" hidden></div><button type="submit" class="btn btn-primary" id="sBtn">إنشاء حساب الطالب</button></div></form></section>` : ""}
         <section class="card stack">
-          <div class="row-between">
+          <div class="row-between" style="flex-wrap:wrap;gap:8px;">
             <strong>قائمة طلاب المدرسة (${c.list.length})</strong>
-            <input id="stuSearchIn" class="input" type="search" style="max-width:260px;min-height:38px;" value="${esc(STATE.adminStuSearch)}" placeholder="بحث بالاسم أو ID..." />
+            <div class="row" style="flex-wrap:wrap;gap:8px;">
+              <select id="stuSortSel" class="input" style="max-width:190px;min-height:38px;font-size:.82rem;">
+                <option value="recent" ${STATE.adminStuSort === "recent" ? "selected" : ""}>الترتيب: الافتراضي</option>
+                <option value="points" ${STATE.adminStuSort === "points" ? "selected" : ""}>الأعلى نقاط تميز</option>
+                <option value="ax_xp" ${STATE.adminStuSort === "ax_xp" ? "selected" : ""}>الأعلى نقاط AX (XP)</option>
+                <option value="streak" ${STATE.adminStuSort === "streak" ? "selected" : ""}>الأطول سلسلة أيام 🔥</option>
+              </select>
+              <input id="stuSearchIn" class="input" type="search" style="max-width:220px;min-height:38px;" value="${esc(STATE.adminStuSearch)}" placeholder="بحث بالاسم أو ID..." />
+            </div>
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>ID</th><th>الاسم</th><th>الحالة</th>${canCreate ? `<th>التحكم</th>` : ""}</tr></thead>
+              <thead><tr><th>ID</th><th>الاسم</th><th>التميز والشهادات</th><th>نشاط AX (السحابة)</th><th>الحالة</th><th>الإنجاز والتحكم</th></tr></thead>
               <tbody id="stuTbody">${drawStudentRows()}</tbody>
             </table>
           </div>
@@ -6811,6 +7681,11 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
 
       const bindStuActions = () => {
         if ($("stuMoreBtn")) $("stuMoreBtn").addEventListener("click", () => { stuLim += 40; $("stuTbody").innerHTML = drawStudentRows(); bindStuActions(); });
+        document.querySelectorAll("[data-stu-port]").forEach((b) => b.addEventListener("click", () => {
+          STATE.portfolioTarget = { schoolId, school, studentUserId: b.getAttribute("data-stu-port"), returnRoute: STATE.route };
+          STATE.route = "portfolio";
+          render();
+        }));
         document.querySelectorAll("[data-stu-act]").forEach((b) => b.addEventListener("click", () => handleSchoolAccountAction({
           action: b.getAttribute("data-stu-act"),
           schoolId,
@@ -6824,6 +7699,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
       bindPasswordToggles();
       bindStuActions();
       $("stuSearchIn").addEventListener("input", debounce((e) => { STATE.adminStuSearch = e.target.value; stuLim = 40; $("stuTbody").innerHTML = drawStudentRows(); bindStuActions(); }, 180));
+      $("stuSortSel").addEventListener("change", (e) => { STATE.adminStuSort = e.target.value; stuLim = 40; $("stuTbody").innerHTML = drawStudentRows(); bindStuActions(); });
       if ($("openBulkFromStu")) $("openBulkFromStu").addEventListener("click", () => { STATE.bulkSchoolId = schoolId; STATE.route = "bulk_accounts"; render(); });
       if ($("backSuperBtn")) $("backSuperBtn").addEventListener("click", () => { STATE.superManagedSchool = null; STATE.route = "super_admin"; STATE.section = "schools"; render(); });
       if (canCreate && $("cStuF")) $("cStuF").addEventListener("submit", async (e) => { e.preventDefault(); $("sBtn").disabled = true; try { const r = await callManageAccounts({ action: "create_student", school_id: schoolId, full_name_ar: $("sName").value.trim(), platform_code: $("sCode").value.trim(), password: $("sPass").value }); $("sMsg").className = "notice notice-ok"; $("sMsg").textContent = `تم التسجيل: ${r.platform_code}`; $("sMsg").hidden = false; invalidateSchoolCaches(); setTimeout(() => renderStudentsManager(schoolId, school, opts), 700); } catch (err) { $("sMsg").className = "notice notice-danger"; $("sMsg").textContent = err.message; $("sMsg").hidden = false; $("sBtn").disabled = false; } });
@@ -7278,16 +8154,27 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
         Promise.all([
           sb.from("school_leaderboards_view").select("total_points, school_rank").eq("school_id", sid).eq("student_user_id", uid).maybeSingle(),
           sb.rpc("get_school_certificate_settings", { p_school_id: sid }).then((r) => r).catch(() => ({ data: 50 })),
-        ]).then(([{ data: lbMe }, thR]) => {
-          const pts = Number(lbMe?.total_points ?? 0);
-          const th = Number(thR?.data) || 50;
-          STATE.studentStatsCache = { userId: uid, points: pts, rank: lbMe?.school_rank ? `#${lbMe.school_rank}` : "#—", certThreshold: th, loadedAt: Date.now() };
+          sb.rpc("get_school_certificates_v2_summary", { p_school_id: sid }).then((r) => r).catch(() => ({ data: null })),
+        ]).then(([{ data: lbMe }, thR, sumR]) => {
+          const sumRow = Array.isArray(sumR?.data) ? sumR.data.find((x) => x.student_user_id === uid) : null;
+          const pts = Number(sumRow?.total_points ?? lbMe?.total_points ?? 0);
+          const th = Number(sumRow?.threshold_points ?? thR?.data) || 50;
+          const avail = Number(sumRow?.available_points ?? pts);
+          const certsCount = Number(sumRow?.certs_count ?? 0);
+          STATE.studentStatsCache = {
+            userId: uid, points: pts, availablePoints: avail, certsCount,
+            rank: lbMe?.school_rank ? `#${lbMe.school_rank}` : "#—", certThreshold: th, loadedAt: Date.now(),
+          };
           if ($("stuPtsVal")) $("stuPtsVal").textContent = pts.toLocaleString("en-US");
           if ($("stuRankVal")) $("stuRankVal").textContent = STATE.studentStatsCache.rank;
+          if ($("stuCertsPill")) {
+            $("stuCertsPill").textContent = `${certsCount} شهادة`;
+            $("stuCertsPill").hidden = certsCount <= 0;
+          }
           const cb = $("stuCertUnlockBanner");
           if (cb) {
-            cb.hidden = pts < th;
-            if ($("stuCertUnlockPts")) $("stuCertUnlockPts").textContent = `${pts} / ${th} نقطة`;
+            cb.hidden = avail < th;
+            if ($("stuCertUnlockPts")) $("stuCertUnlockPts").textContent = `${avail} / ${th} نقطة`;
           }
         }).catch(() => {});
       }
@@ -7312,16 +8199,18 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
                 <div class="row" style="gap:6px;margin-top:4px;flex-wrap:wrap;">
                   <span class="chip chip-teal" style="padding:2px 8px;">طالب</span>
                   <span class="code-chip">${esc(STATE.userRecord?.platform_code || "")}</span>
+                  <span class="chip chip-warn mono" id="stuCertsPill" style="padding:2px 8px;" ${Number(STATE.studentStatsCache.certsCount || 0) > 0 ? "" : "hidden"}>${Number(STATE.studentStatsCache.certsCount || 0)} شهادة</span>
                 </div>
               </div>
             </div>
             <div class="student-metrics">
               <div class="metric-pill"><strong id="stuPtsVal">${Number(STATE.studentStatsCache.points || 0).toLocaleString("en-US")}</strong><span>نقطة تميز</span></div>
               <div class="metric-pill"><strong id="stuRankVal">${esc(STATE.studentStatsCache.rank)}</strong><span>الترتيب</span></div>
+              <button type="button" class="btn btn-teal btn-sm" id="sOpenPortBtn">${ICO.doc} ملف الإنجاز</button>
               <button type="button" class="btn btn-outline btn-sm" id="sEditProfBtn">${ICO.edit} حسابي</button>
             </div>
           </div>
-          <div id="stuCertUnlockBanner" class="cert-unlock-banner" ${(Number(STATE.studentStatsCache.points || 0) >= Number(STATE.studentStatsCache.certThreshold || 999999)) ? "" : "hidden"}>
+          <div id="stuCertUnlockBanner" class="cert-unlock-banner" ${(Number(STATE.studentStatsCache.availablePoints ?? STATE.studentStatsCache.points ?? 0) >= Number(STATE.studentStatsCache.certThreshold || 999999)) ? "" : "hidden"}>
             <div>
               <strong style="color:#fbbf24;">مبروك! استحققت شهادة التقدير التلقائية</strong>
               <div class="text-xs muted">وصل رصيدك إلى <span id="stuCertUnlockPts" class="mono">${Number(STATE.studentStatsCache.points || 0)} / ${Number(STATE.studentStatsCache.certThreshold || 50)} نقطة</span> — اكتب اسمك بالإنجليزية وارفع صورتك لاستلامها فورًا.</div>
@@ -7335,7 +8224,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
             const chk = touchAxDailyCheckin();
             const stInfo = chk.streak;
             const firstName = (nameAr || "").split(" ")[0] || "بطل";
-            const certReady = Number(STATE.studentStatsCache.points || 0) >= Number(STATE.studentStatsCache.certThreshold || 999999);
+            const certReady = Number(STATE.studentStatsCache.availablePoints ?? STATE.studentStatsCache.points ?? 0) >= Number(STATE.studentStatsCache.certThreshold || 999999);
             let hMood = "start";
             let hText = `أهلًا يا ${firstName}! ${pickApploLine("home_welcome")}`;
             if (stInfo.brokenFrom >= 2) {
@@ -7401,6 +8290,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
       $("sQuickCur").addEventListener("click", () => { STATE.studentTab = "curriculum"; render(); });
       $("sGoLib").addEventListener("click", () => { STATE.studentTab = "library"; render(); });
       $("sGoTT").addEventListener("click", () => { STATE.studentTab = "timetable"; render(); });
+      if ($("sOpenPortBtn")) $("sOpenPortBtn").addEventListener("click", () => { STATE.portfolioTarget = null; STATE.route = "portfolio"; render(); });
       if ($("sEditProfBtn")) $("sEditProfBtn").addEventListener("click", () => { STATE.route = "profile"; render(); });
       if ($("sClaimCertQuickBtn")) $("sClaimCertQuickBtn").addEventListener("click", () => { STATE.studentTab = "community"; STATE.communitySubTab = "certificates"; render(); });
 
@@ -7460,10 +8350,297 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
       });
     }
 
+    // =========================================================================
+    // 7B. ملف الإنجاز الرقمي للطالب (Student Digital Portfolio + PDF Export)
+    // =========================================================================
+    async function exportStudentPortfolioPdf(data, schoolLogoUrl, avatarUrl) {
+      const stu = data.student || {}, sch = data.school || {}, st = data.stats || {}, ax = data.ax || {};
+      const certs = Array.isArray(data.certificates) ? data.certificates : [];
+      const badges = Array.isArray(data.badges) ? data.badges : [];
+      const projects = Array.isArray(data.projects) ? data.projects : [];
+      const exams = Array.isArray(data.exams) ? data.exams : [];
+      const todayAr = new Date().toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" });
+
+      showToast("جارٍ تجهيز ملف الإنجاز الرقمي (PDF)...");
+      try {
+        await loadLib("html2pdf");
+        const html = `<div dir="rtl" style="font-family:'Cairo',sans-serif;background:#ffffff;color:#0f172a;padding:22px;line-height:1.65;">
+          <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #0d9488;padding-bottom:14px;margin-bottom:16px;gap:14px;">
+            <div style="display:flex;align-items:center;gap:12px;">
+              ${avatarUrl ? `<img src="${esc(avatarUrl)}" crossorigin="anonymous" style="width:68px;height:68px;border-radius:16px;object-fit:cover;border:2px solid #0d9488;" />` : ""}
+              <div>
+                <div style="font-size:11px;color:#0d9488;font-weight:800;">ملف الإنجاز الرقمي المعتمد — منصة APPLIX</div>
+                <h1 style="margin:2px 0;font-size:21px;color:#061121;">${esc(stu.full_name_ar || "طالب")}</h1>
+                ${stu.full_name_en ? `<div style="font-size:13px;color:#0f766e;font-weight:700;direction:ltr;display:inline-block;">${esc(stu.full_name_en)}</div>` : ""}
+                <div style="font-size:12px;color:#475569;margin-top:2px;">ID: <strong style="font-family:monospace;">${esc(stu.platform_code || "—")}</strong> · ${esc(sch.name_ar || "")}</div>
+              </div>
+            </div>
+            <div style="text-align:left;">
+              ${schoolLogoUrl ? `<img src="${esc(schoolLogoUrl)}" crossorigin="anonymous" style="width:58px;height:58px;object-fit:contain;border-radius:12px;" />` : ""}
+              <div style="font-size:11px;color:#64748b;margin-top:4px;">${esc(todayAr)}</div>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px;">
+            <div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:10px;padding:10px;text-align:center;">
+              <div style="font-size:20px;font-weight:900;color:#0f766e;">${st.total_points ?? 0}</div>
+              <div style="font-size:11px;color:#334155;font-weight:700;">إجمالي نقاط التميز</div>
+            </div>
+            <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px;text-align:center;">
+              <div style="font-size:20px;font-weight:900;color:#b45309;">${st.certs_count ?? 0}</div>
+              <div style="font-size:11px;color:#334155;font-weight:700;">شهادات التقدير المقفولة</div>
+            </div>
+            <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px;text-align:center;">
+              <div style="font-size:20px;font-weight:900;color:#1d4ed8;">${st.school_rank ? `#${st.school_rank}` : "—"}</div>
+              <div style="font-size:11px;color:#334155;font-weight:700;">الترتيب بالمدرسة</div>
+            </div>
+            <div style="background:#faf5ff;border:1px solid #e9d5ff;border-radius:10px;padding:10px;text-align:center;">
+              <div style="font-size:20px;font-weight:900;color:#6d28d9;">${ax.total_xp ?? 0} XP</div>
+              <div style="font-size:11px;color:#334155;font-weight:700;">نشاط AX (سلسلة ${ax.streak_days ?? 0} يوم)</div>
+            </div>
+          </div>
+
+          <div style="margin-bottom:16px;page-break-inside:avoid;">
+            <h2 style="font-size:15px;color:#061121;border-bottom:1.5px solid #e2e8f0;padding-bottom:5px;margin:0 0 8px;">1. شهادات التقدير الموثّقة (${certs.length})</h2>
+            ${certs.length ? `<table style="width:100%;border-collapse:collapse;font-size:12px;">
+              <thead><tr style="background:#f8fafc;"><th style="border:1px solid #cbd5e1;padding:6px;text-align:right;">الرقم التسلسلي</th><th style="border:1px solid #cbd5e1;padding:6px;text-align:right;">الاسم على الشهادة</th><th style="border:1px solid #cbd5e1;padding:6px;text-align:right;">القيمة</th><th style="border:1px solid #cbd5e1;padding:6px;text-align:right;">تاريخ الإصدار</th></tr></thead>
+              <tbody>${certs.map((c) => `<tr><td style="border:1px solid #cbd5e1;padding:6px;font-family:monospace;font-weight:700;color:#b45309;">${esc(c.serial_code || `#${c.cert_number || 1}`)}</td><td style="border:1px solid #cbd5e1;padding:6px;font-weight:700;">${esc(c.student_name_en)}</td><td style="border:1px solid #cbd5e1;padding:6px;">+${c.points_cost || 50} نقطة</td><td style="border:1px solid #cbd5e1;padding:6px;">${esc(formatCertDateEn(c.issued_at))}</td></tr>`).join("")}</tbody>
+            </table>` : `<div style="font-size:12px;color:#64748b;">لا توجد شهادات تقدير صادرة بعد.</div>`}
+          </div>
+
+          <div style="margin-bottom:16px;page-break-inside:avoid;">
+            <h2 style="font-size:15px;color:#061121;border-bottom:1.5px solid #e2e8f0;padding-bottom:5px;margin:0 0 8px;">2. شارات التميز المكتسبة (${badges.length})</h2>
+            ${badges.length ? `<div style="display:flex;flex-wrap:wrap;gap:8px;">${badges.map((b) => `<div style="border:1px solid #99f6e4;background:#f0fdfa;border-radius:8px;padding:6px 10px;font-size:12px;"><strong>${esc(b.title_ar)}</strong>${b.note ? ` — <span style="color:#475569;">${esc(b.note)}</span>` : ""}</div>`).join("")}</div>` : `<div style="font-size:12px;color:#64748b;">لا توجد شارات ممنوحة بعد.</div>`}
+          </div>
+
+          <div style="margin-bottom:16px;page-break-inside:avoid;">
+            <h2 style="font-size:15px;color:#061121;border-bottom:1.5px solid #e2e8f0;padding-bottom:5px;margin:0 0 8px;">3. المشروعات التطبيقية (${projects.length})</h2>
+            ${projects.length ? projects.map((p) => `<div style="border:1px solid #e2e8f0;border-right:4px solid #0d9488;border-radius:8px;padding:8px 10px;margin-bottom:7px;font-size:12px;">
+              <div style="display:flex;justify-content:space-between;"><strong>${esc(p.title)}</strong><span style="color:#0f766e;font-weight:700;">${p.awarded_points !== null && p.awarded_points !== undefined ? `${p.awarded_points} / 10 نقاط` : "قيد التقييم"}</span></div>
+              ${p.description ? `<div style="color:#475569;margin-top:3px;">${esc(p.description)}</div>` : ""}
+            </div>`).join("") : `<div style="font-size:12px;color:#64748b;">لا توجد مشروعات منشورة بعد.</div>`}
+          </div>
+
+          <div style="page-break-inside:avoid;">
+            <h2 style="font-size:15px;color:#061121;border-bottom:1.5px solid #e2e8f0;padding-bottom:5px;margin:0 0 8px;">4. الأداء في الاختبارات (${st.exams_count ?? 0} اختبار · متوسط ${st.avg_exam_pct ?? 0}% · أعلى درجة ${st.best_exam_pct ?? 0}%)</h2>
+            ${exams.length ? `<table style="width:100%;border-collapse:collapse;font-size:12px;">
+              <thead><tr style="background:#f8fafc;"><th style="border:1px solid #cbd5e1;padding:6px;text-align:right;">الاختبار</th><th style="border:1px solid #cbd5e1;padding:6px;text-align:right;">النوع</th><th style="border:1px solid #cbd5e1;padding:6px;text-align:right;">الدرجة</th><th style="border:1px solid #cbd5e1;padding:6px;text-align:right;">النسبة</th></tr></thead>
+              <tbody>${exams.slice(0, 12).map((ex) => `<tr><td style="border:1px solid #cbd5e1;padding:6px;font-weight:700;">${esc(ex.exam_title)}</td><td style="border:1px solid #cbd5e1;padding:6px;">${ex.exam_type === "official" ? "رسمي" : "تدريبي"}</td><td style="border:1px solid #cbd5e1;padding:6px;font-family:monospace;">${ex.raw_score}/${ex.max_score}</td><td style="border:1px solid #cbd5e1;padding:6px;font-weight:700;color:${Number(ex.percentage) >= 50 ? "#0f766e" : "#b91c1c"};">${ex.percentage}%</td></tr>`).join("")}</tbody>
+            </table>` : `<div style="font-size:12px;color:#64748b;">لا توجد نتائج اختبارات معلنة بعد.</div>`}
+          </div>
+        </div>`;
+
+        const safeName = String(stu.platform_code || stu.full_name_en || "Student").replace(/[^a-zA-Z0-9_-]+/g, "_");
+        await html2pdf().set({
+          margin: 8,
+          filename: `APPLIX-Portfolio-${safeName}.pdf`,
+          image: { type: "jpeg", quality: 0.96 },
+          html2canvas: { scale: 2, useCORS: true, scrollY: 0 },
+          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+        }).from(html, "string").save();
+        showToast("تم تصدير ملف الإنجاز الرقمي PDF بنجاح.");
+      } catch (err) {
+        showToast("تعذر تصدير ملف الإنجاز: " + (err.message || err), true);
+      }
+    }
+
+    async function renderStudentPortfolioView() {
+      if (!STATE.session || !STATE.userRecord) { STATE.route = "login"; return render(); }
+      const target = STATE.portfolioTarget;
+      const activeSchool = target?.school || getActiveSchool();
+      const schoolId = target?.schoolId || activeSchool?.id;
+      const targetUserId = target?.studentUserId || STATE.session.user.id;
+      const isViewingSelf = targetUserId === STATE.session.user.id;
+      if (!schoolId) { STATE.route = routeByRole(); return render(); }
+
+      $("mainView").innerHTML = skeletonHtml(4, true);
+
+      let data = null, needsSql = false;
+      try {
+        const res = await sb.rpc("get_student_portfolio", {
+          p_school_id: schoolId,
+          p_student_user_id: isViewingSelf ? null : targetUserId,
+        });
+        if (res.error) throw res.error;
+        data = res.data;
+      } catch (err) {
+        needsSql = true;
+        // Fallback so page still renders gracefully before running Phase 2 SQL
+        const localAx = isViewingSelf ? loadAxStreak() : { days: 0, best: 0, todayXp: 0, totalXp: 0 };
+        data = {
+          student: {
+            user_id: targetUserId,
+            platform_code: isViewingSelf ? (STATE.userRecord?.platform_code || "—") : "—",
+            full_name_ar: isViewingSelf ? (STATE.profileRecord?.full_name_ar || "طالب") : "طالب",
+            full_name_en: isViewingSelf ? (STATE.profileRecord?.full_name_en || "") : "",
+            avatar_path: isViewingSelf ? (STATE.profileRecord?.avatar_path || "") : "",
+          },
+          school: activeSchool || { id: schoolId, name_ar: "المدرسة", name_en: "Applied Technology School", logo_path: "", logo_shape: "circle" },
+          stats: { total_points: STATE.studentStatsCache?.points || 0, redeemed_points: 0, available_points: STATE.studentStatsCache?.points || 0, cert_threshold: 50, school_rank: null, certs_count: 0, badges_count: 0, projects_count: 0, exams_count: 0, avg_exam_pct: 0, best_exam_pct: 0 },
+          ax: { streak_days: localAx.days || 0, best_streak: localAx.best || 0, today_xp: localAx.todayXp || 0, total_xp: localAx.totalXp || 0 },
+          certificates: [], badges: [], projects: [], exams: [],
+        };
+      }
+
+      const stu = data.student || {}, sch = data.school || activeSchool || {}, st = data.stats || {}, ax = data.ax || {};
+      const certs = Array.isArray(data.certificates) ? data.certificates : [];
+      const badges = Array.isArray(data.badges) ? data.badges : [];
+      const projects = Array.isArray(data.projects) ? data.projects : [];
+      const exams = Array.isArray(data.exams) ? data.exams : [];
+
+      const [schoolLogoUrl] = await Promise.all([resolveSchoolLogoUrl(sch.logo_path || "")]);
+      const avatarUrl = resolveAvatarUrl(stu.avatar_path || "");
+      const initCh = (stu.full_name_en || stu.full_name_ar || "A").trim().charAt(0).toUpperCase();
+
+      $("mainView").innerHTML = `
+        <div class="row-between" style="margin-bottom:14px;flex-wrap:wrap;gap:8px;">
+          <button type="button" class="btn btn-outline btn-sm" id="portBackBtn">← العودة</button>
+          <div class="row" style="gap:8px;">
+            ${isViewingSelf ? `<button type="button" class="btn btn-outline btn-sm" id="portGoCertsBtn">${ICO.award} شهاداتي</button>` : ""}
+            <button type="button" class="btn btn-gold btn-sm" id="portExportPdfBtn">${ICO.download} تصدير ملف الإنجاز PDF</button>
+          </div>
+        </div>
+
+        ${needsSql ? `<div class="notice notice-warn" style="margin-bottom:14px;">لتفعيل عرض كامل بيانات ملف الإنجاز من السحابة، شغّل ملف <strong>supabase-phase2-ready.sql</strong> مرة واحدة في Supabase SQL Editor.</div>` : ""}
+
+        <section class="portfolio-hero reveal-up">
+          <div class="portfolio-id-row">
+            <div class="row" style="gap:14px;min-width:0;">
+              ${avatarUrl ? `<img src="${esc(avatarUrl)}" class="portfolio-avatar" alt="صورة الطالب" />` : `<div class="portfolio-avatar fallback">${esc(initCh)}</div>`}
+              <div style="min-width:0;">
+                <span class="chip chip-teal" style="margin-bottom:4px;">ملف الإنجاز الرقمي — APPLIX</span>
+                <h1 style="margin:2px 0;font-size:1.38rem;font-weight:900;">${esc(stu.full_name_ar || "طالب")}</h1>
+                ${stu.full_name_en ? `<div class="en-font" style="color:var(--accent-teal);font-weight:700;font-size:.9rem;" dir="ltr">${esc(stu.full_name_en)}</div>` : ""}
+                <div class="row" style="gap:6px;margin-top:5px;flex-wrap:wrap;">
+                  <span class="code-chip">${esc(stu.platform_code || "—")}</span>
+                  <span class="chip chip-blue">${esc(sch.name_ar || "")}</span>
+                </div>
+              </div>
+            </div>
+            ${schoolLogoUrl ? `<img src="${esc(schoolLogoUrl)}" style="width:62px;height:62px;object-fit:${sch.logo_shape === "square" ? "contain" : "cover"};border-radius:${sch.logo_shape === "square" ? "14px" : "50%"};border:2px solid var(--accent-teal-border);background:var(--bg-input);padding:4px;" alt="شعار المدرسة" />` : ""}
+          </div>
+
+          <div class="portfolio-kpi-grid">
+            <div class="portfolio-kpi">
+              <strong style="color:var(--accent-teal);" class="mono">${Number(st.total_points || 0).toLocaleString("en-US")}</strong>
+              <span>إجمالي نقاط التميز</span>
+            </div>
+            <div class="portfolio-kpi">
+              <strong style="color:#fbbf24;" class="mono">${st.certs_count ?? 0} شهادة</strong>
+              <span>مقفولة بقيمة ${st.redeemed_points ?? 0} نقطة</span>
+            </div>
+            <div class="portfolio-kpi">
+              <strong style="color:var(--status-ok);" class="mono">${st.school_rank ? `#${st.school_rank}` : "—"}</strong>
+              <span>الترتيب بالمدرسة</span>
+            </div>
+            <div class="portfolio-kpi">
+              <strong style="color:#c4b5fd;" class="mono">${ax.total_xp ?? 0} XP</strong>
+              <span>سلسلة AX: ${ax.streak_days ?? 0} يوم 🔥 (أفضل: ${ax.best_streak ?? 0})</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card stack" style="margin-bottom:16px;">
+          <div class="row-between">
+            <strong>${ICO.award} شهادات التقدير المقفولة والموثّقة (${certs.length})</strong>
+            <span class="chip chip-teal mono">رصيد الشهادة القادمة: ${st.available_points ?? 0} / ${st.cert_threshold ?? 50}</span>
+          </div>
+          ${certs.length === 0 ? `<div class="text-xs muted">لا توجد شهادات تقدير صادرة في ملف الإنجاز بعد.</div>` : `
+          <div class="grid-2">
+            ${certs.map((ct, i) => `
+              <article class="locked-cert-card">
+                <div class="row-between">
+                  <span class="cert-serial-chip">${ICO.lock} ${esc(ct.serial_code || `#${ct.cert_number || i + 1}`)}</span>
+                  <span class="chip chip-ok mono">+${ct.points_cost || 50} نقطة</span>
+                </div>
+                <div>
+                  <strong class="en-font" style="font-size:1.05rem;">${esc(ct.student_name_en)}</strong>
+                  <div class="text-xs muted">تاريخ الإصدار: ${esc(formatCertDateEn(ct.issued_at))}</div>
+                </div>
+                <button type="button" class="btn btn-gold btn-sm" data-port-cert="${i}">${ICO.download} عرض وتحميل الشهادة</button>
+              </article>`).join("")}
+          </div>`}
+        </section>
+
+        <div class="grid-2" style="margin-bottom:16px;">
+          <section class="card stack">
+            <strong>${ICO.star} شارات التميز (${badges.length})</strong>
+            ${badges.length === 0 ? `<div class="text-xs muted">لا توجد شارات ممنوحة بعد.</div>` : `
+            <div class="row" style="flex-wrap:wrap;gap:8px;">
+              ${badges.map((b) => `<div class="badge-pill"><span class="feature-ico" style="width:34px;height:34px;">${renderBadgeIcon(b.icon_key)}</span><div><div>${esc(b.title_ar)}</div>${b.note ? `<div class="text-xs muted">${esc(b.note)}</div>` : ""}</div></div>`).join("")}
+            </div>`}
+          </section>
+
+          <section class="card stack">
+            <strong>${ICO.layers} المشروعات التطبيقية (${projects.length})</strong>
+            ${projects.length === 0 ? `<div class="text-xs muted">لا توجد مشروعات منشورة في المعرض بعد.</div>` : `
+            <div class="stack" style="gap:8px;">
+              ${projects.map((p) => `<div class="slot-card">
+                <div style="min-width:0;">
+                  <strong>${esc(p.title)}</strong>
+                  ${p.description ? `<div class="text-xs muted">${esc(p.description.slice(0, 110))}</div>` : ""}
+                </div>
+                <span class="chip ${p.awarded_points !== null && p.awarded_points !== undefined ? "chip-ok" : "chip-warn"} mono">${p.awarded_points !== null && p.awarded_points !== undefined ? `${p.awarded_points}/10` : "قيد التقييم"}</span>
+              </div>`).join("")}
+            </div>`}
+          </section>
+        </div>
+
+        <section class="card stack">
+          <div class="row-between">
+            <strong>${ICO.clipboard} ملخص الأداء في الاختبارات (${st.exams_count ?? 0})</strong>
+            <div class="row" style="gap:6px;">
+              <span class="chip chip-teal mono">المتوسط: ${st.avg_exam_pct ?? 0}%</span>
+              <span class="chip chip-ok mono">أعلى درجة: ${st.best_exam_pct ?? 0}%</span>
+            </div>
+          </div>
+          ${exams.length === 0 ? `<div class="text-xs muted">لا توجد نتائج اختبارات معلنة بعد.</div>` : `
+          <div class="table-wrap"><table><thead><tr><th>الاختبار</th><th>النوع</th><th>الدرجة</th><th>النسبة</th><th>التاريخ</th></tr></thead><tbody>
+            ${exams.slice(0, 15).map((ex) => `<tr>
+              <td><strong>${esc(ex.exam_title)}</strong></td>
+              <td><span class="chip ${ex.exam_type === "official" ? "chip-warn" : "chip-blue"}">${ex.exam_type === "official" ? "رسمي" : "تدريبي"}</span></td>
+              <td class="mono"><strong>${ex.raw_score} / ${ex.max_score}</strong></td>
+              <td><span class="chip ${Number(ex.percentage) >= 50 ? "chip-ok" : "chip-danger"} mono">${ex.percentage}%</span></td>
+              <td class="text-xs muted">${ex.graded_at ? new Date(ex.graded_at).toLocaleDateString("ar-EG") : "—"}</td>
+            </tr>`).join("")}
+          </tbody></table></div>`}
+        </section>`;
+
+      $("portBackBtn").addEventListener("click", () => {
+        const ret = target?.returnRoute || routeByRole();
+        STATE.portfolioTarget = null;
+        STATE.route = ret;
+        render();
+      });
+      if ($("portGoCertsBtn")) $("portGoCertsBtn").addEventListener("click", () => {
+        STATE.portfolioTarget = null;
+        STATE.route = "student_portal";
+        STATE.studentTab = "community";
+        STATE.communitySubTab = "certificates";
+        render();
+      });
+      $("portExportPdfBtn").addEventListener("click", () => exportStudentPortfolioPdf(data, schoolLogoUrl, avatarUrl));
+      document.querySelectorAll("[data-port-cert]").forEach((b) => b.addEventListener("click", () => {
+        const ct = certs[Number(b.getAttribute("data-port-cert"))];
+        if (!ct) return;
+        openCertificatePreviewModal({
+          studentNameEn: ct.student_name_en,
+          school: sch,
+          issuedAt: ct.issued_at,
+          studentUserId: stu.user_id,
+          studentAvatarPath: stu.avatar_path || "",
+          studentPhotoPath: ct.photo_path || "",
+          serialCode: ct.serial_code || "",
+          subtitle: `شهادة رقم #${ct.cert_number || 1} · ${ct.serial_code || ""} · +${ct.points_cost || 50} نقطة`,
+        });
+      }));
+    }
+
     function openDrawer() { $("drawer").classList.add("open"); $("drawerBackdrop").hidden = false; }
     function closeDrawer() { $("drawer").classList.remove("open"); $("drawerBackdrop").hidden = true; }
     function render() {
       if (!STATE.activeStudentAttempt) clearExamTimer();
+      if (STATE.route !== "ai_assistant") stopAiVoiceRecognition();
       const isAiFs = STATE.route === "ai_assistant";
       document.body.classList.toggle("ai-fullscreen-mode", isAiFs);
       $("mainView").classList.toggle("ai-full", isAiFs);
@@ -7472,6 +8649,7 @@ const _APPLIX_CFG = window.APPLIX_CONFIG || {};
       if (STATE.route === "landing") return renderLanding();
       if (STATE.route === "login") return renderLogin();
       if (STATE.route === "profile") return renderUnifiedProfile();
+      if (STATE.route === "portfolio") return renderStudentPortfolioView();
       if (STATE.route === "bulk_accounts") return renderBulkAccountsView();
       if (STATE.route === "ai_assistant") return renderAiAssistantView();
       if (STATE.route === "super_admin") return renderSuperAdmin();

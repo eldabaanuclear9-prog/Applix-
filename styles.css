@@ -1880,3 +1880,170 @@
     }
     .platform-pillar strong { font-size:.86rem; color:var(--accent-teal); }
     .platform-pillar span { font-size:.78rem; color:var(--text-secondary); line-height:1.55; }
+
+/* =========================================================================
+       PHASE 2: Locked Certificates + Student Digital Portfolio + Admin AX Stats
+       ========================================================================= */
+    .cert-points-grid {
+      display:grid; grid-template-columns:1fr; gap:10px;
+    }
+    @media (min-width:640px) {
+      .cert-points-grid { grid-template-columns:repeat(3, 1fr); }
+    }
+    .cert-pt-card {
+      padding:13px 14px; border-radius:16px;
+      background:var(--bg-input); border:1px solid var(--border-subtle);
+      display:flex; flex-direction:column; gap:4px;
+    }
+    .cert-pt-card strong { font-size:1.35rem; font-weight:900; line-height:1.15; }
+    .cert-pt-card span { font-size:.76rem; color:var(--text-secondary); font-weight:700; }
+
+    .locked-cert-card {
+      padding:14px 16px; border-radius:18px;
+      background:linear-gradient(145deg, rgba(245,158,11,.10), var(--bg-elevated));
+      border:1.5px solid rgba(245,158,11,.42);
+      display:flex; flex-direction:column; gap:10px;
+      transition:transform .16s ease, border-color .16s ease;
+    }
+    .locked-cert-card:hover { transform:translateY(-2px); border-color:#fbbf24; }
+    .cert-serial-chip {
+      font-family:var(--font-mono); direction:ltr; display:inline-flex; align-items:center; gap:5px;
+      padding:3px 9px; border-radius:8px;
+      background:rgba(245,158,11,.16); border:1px solid rgba(245,158,11,.45);
+      color:#fbbf24; font-size:.76rem; font-weight:800;
+    }
+    [data-theme="light"] .cert-serial-chip { color:#b45309; background:rgba(245,158,11,.14); }
+
+    /* Student Digital Portfolio */
+    .portfolio-hero {
+      position:relative; overflow:hidden;
+      padding:22px 18px; border-radius:24px;
+      background:
+        radial-gradient(ellipse 80% 55% at 85% 0%, rgba(25,226,202,.18), transparent 62%),
+        radial-gradient(ellipse 65% 45% at 10% 100%, rgba(245,158,11,.16), transparent 65%),
+        var(--bg-surface);
+      border:1.5px solid var(--accent-teal-border);
+      box-shadow:var(--card-shadow), var(--glass-highlight);
+      display:flex; flex-direction:column; gap:16px;
+      margin-bottom:16px;
+    }
+    .portfolio-id-row {
+      display:flex; align-items:center; justify-content:space-between;
+      gap:14px; flex-wrap:wrap;
+    }
+    .portfolio-avatar {
+      width:78px; height:78px; border-radius:22px; object-fit:cover;
+      border:2.5px solid var(--accent-teal);
+      box-shadow:0 0 22px rgba(25,226,202,.32);
+      flex-shrink:0;
+    }
+    .portfolio-avatar.fallback {
+      display:grid; place-items:center;
+      background:linear-gradient(135deg, #18d2bd, #2563eb);
+      color:#061121; font-size:1.85rem; font-weight:900;
+    }
+    .portfolio-kpi-grid {
+      display:grid; grid-template-columns:repeat(2, 1fr); gap:10px;
+    }
+    @media (min-width:680px) {
+      .portfolio-kpi-grid { grid-template-columns:repeat(4, 1fr); }
+    }
+    .portfolio-kpi {
+      padding:12px 13px; border-radius:16px;
+      background:var(--bg-input); border:1px solid var(--border-subtle);
+      display:flex; flex-direction:column; gap:3px;
+    }
+    .portfolio-kpi strong { font-size:1.3rem; font-weight:900; }
+    .portfolio-kpi span { font-size:.75rem; color:var(--text-secondary); font-weight:700; }
+
+    .ax-admin-stack {
+      display:flex; align-items:center; gap:5px; flex-wrap:wrap;
+    }
+
+/* =========================================================================
+       PHASE 3: Question Images + Question Bank + Exam Proctor + Hardest Analytics + AI Mic
+       ========================================================================= */
+    .exam-q-img-wrap {
+      border-radius:14px; overflow:hidden;
+      border:1.5px solid var(--border-subtle);
+      background:rgba(4,12,24,.65);
+      display:flex; flex-direction:column; align-items:center; gap:6px;
+      padding:8px; cursor:zoom-in;
+    }
+    [data-theme="light"] .exam-q-img-wrap { background:#f8fbff; }
+    .exam-q-img-wrap img {
+      max-width:100%; max-height:300px; border-radius:10px;
+      object-fit:contain; display:block;
+    }
+    .exam-q-img-thumb {
+      width:78px; height:58px; border-radius:10px; object-fit:cover;
+      border:1.5px solid var(--accent-teal-border); cursor:zoom-in; flex-shrink:0;
+    }
+    .qimg-picker-row {
+      display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+      padding:9px 12px; border-radius:12px;
+      background:var(--bg-input); border:1px dashed var(--accent-teal-border);
+    }
+
+    /* Official Exam Proctor / Anti-Cheat Shield Badge */
+    .proctor-pill {
+      display:inline-flex; align-items:center; gap:5px;
+      padding:3px 9px; border-radius:999px;
+      font-size:.72rem; font-weight:800;
+      background:rgba(16,185,129,.14); border:1px solid rgba(16,185,129,.42);
+      color:var(--status-ok);
+    }
+    .proctor-pill.warn {
+      background:rgba(245,158,11,.18); border-color:rgba(245,158,11,.55);
+      color:#fbbf24;
+    }
+    .proctor-pill.danger {
+      background:rgba(239,68,68,.2); border-color:rgba(239,68,68,.6);
+      color:#fca5a5;
+      animation:urgentPulse 1.1s ease-in-out infinite;
+    }
+    [data-theme="light"] .proctor-pill.danger { color:#b91c1c; }
+
+    /* Hardest Questions Analytics Card */
+    .analytics-q-row {
+      padding:12px 14px; border-radius:14px;
+      background:var(--bg-elevated); border:1px solid var(--border-subtle);
+      display:flex; flex-direction:column; gap:7px;
+    }
+    .analytics-bar-track {
+      width:100%; height:8px; border-radius:999px;
+      background:rgba(148,184,214,.16); overflow:hidden;
+    }
+    .analytics-bar-fill {
+      height:100%; border-radius:999px;
+      background:linear-gradient(90deg, #f59e0b, #ef4444);
+      transition:width .35s ease;
+    }
+
+    /* Subject Question Bank Cards */
+    .bank-q-card {
+      padding:12px 14px; border-radius:14px;
+      background:var(--bg-elevated); border:1px solid var(--border-subtle);
+      display:flex; flex-direction:column; gap:8px;
+    }
+    .bank-q-card:hover { border-color:var(--accent-teal-border); }
+
+    /* Voice Microphone Button in APPLIX AI */
+    .ai-mic-btn {
+      width:40px; height:40px; border-radius:50%;
+      border:none; background:rgba(148,184,214,.12); color:var(--text-primary);
+      display:grid; place-items:center; cursor:pointer; flex-shrink:0;
+      transition:all .16s ease;
+    }
+    .ai-mic-btn:hover { background:var(--accent-teal-dim); color:var(--accent-teal); }
+    .ai-mic-btn.recording {
+      background:linear-gradient(135deg, #ef4444, #dc2626);
+      color:#ffffff;
+      box-shadow:0 0 0 0 rgba(239,68,68,.75);
+      animation:aiMicPulse 1.2s ease-in-out infinite;
+    }
+    @keyframes aiMicPulse {
+      0% { box-shadow:0 0 0 0 rgba(239,68,68,.7); transform:scale(1); }
+      50% { box-shadow:0 0 0 9px rgba(239,68,68,0); transform:scale(1.06); }
+      100% { box-shadow:0 0 0 0 rgba(239,68,68,0); transform:scale(1); }
+    }
