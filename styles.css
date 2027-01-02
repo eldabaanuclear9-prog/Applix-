@@ -2174,3 +2174,246 @@
     .notif-ico-box.gold { background:rgba(245,158,11,.16); border-color:rgba(245,158,11,.45); color:#fbbf24; }
     .notif-ico-box.blue { background:rgba(56,189,248,.16); border-color:rgba(56,189,248,.45); color:#7dd3fc; }
     .notif-ico-box.ok { background:rgba(16,185,129,.16); border-color:rgba(16,185,129,.45); color:#34d399; }
+
+/* =========================================================================
+       v19 SECURITY PACK: Offline Exam Sync + Grace Period + Force PW + Early Warning
+       ========================================================================= */
+    .sync-pill {
+      display:inline-flex; align-items:center; gap:5px;
+      padding:3px 9px; border-radius:999px;
+      font-size:.72rem; font-weight:800;
+      background:rgba(16,185,129,.14); border:1px solid rgba(16,185,129,.42);
+      color:var(--status-ok);
+    }
+    .sync-pill.syncing {
+      background:rgba(56,189,248,.16); border-color:rgba(56,189,248,.48);
+      color:#7dd3fc;
+    }
+    .sync-pill.pending {
+      background:rgba(245,158,11,.18); border-color:rgba(245,158,11,.55);
+      color:#fbbf24;
+    }
+    .sync-pill.offline {
+      background:rgba(239,68,68,.2); border-color:rgba(239,68,68,.6);
+      color:#fca5a5;
+      animation:urgentPulse 1.2s ease-in-out infinite;
+    }
+    [data-theme="light"] .sync-pill.offline { color:#b91c1c; }
+
+    .grace-banner {
+      padding:14px 16px; border-radius:16px;
+      background:linear-gradient(135deg, rgba(245,158,11,.2), rgba(239,68,68,.16));
+      border:1.5px solid rgba(245,158,11,.6);
+      display:flex; flex-direction:column; gap:8px;
+      margin-bottom:12px;
+    }
+
+    .force-pw-box {
+      max-width:500px; margin:24px auto;
+    }
+
+    /* Early Warning At-Risk Student Cards */
+    .risk-card {
+      padding:14px 16px; border-radius:18px;
+      background:var(--bg-surface);
+      border:1.5px solid var(--border-subtle);
+      display:flex; flex-direction:column; gap:10px;
+    }
+    .risk-card.high {
+      border-color:rgba(239,68,68,.55);
+      border-inline-start:5px solid #ef4444;
+      background:linear-gradient(135deg, rgba(239,68,68,.10), var(--bg-surface));
+    }
+    .risk-card.medium {
+      border-color:rgba(245,158,11,.5);
+      border-inline-start:5px solid #f59e0b;
+      background:linear-gradient(135deg, rgba(245,158,11,.08), var(--bg-surface));
+    }
+    .risk-reasons-row {
+      display:flex; flex-wrap:wrap; gap:6px;
+    }
+
+/* =========================================================================
+       v20 UI POLISH: Clean AI Tables + Date Inputs + Push Prompt + Admin UX
+       ========================================================================= */
+    /* Fix reversed Arabic placeholder on datetime-local inputs */
+    input[type="datetime-local"] {
+      direction: ltr;
+      text-align: right;
+    }
+
+    /* Professional APPLIX AI Topbar & Unbroken Arabic Tables */
+    .ai-topbar {
+      padding: max(10px, env(safe-area-inset-top)) 14px 10px;
+      gap: 10px;
+    }
+    .ai-title-wrap { flex: 1; min-width: 0; gap: 10px; }
+    .ai-title-meta strong {
+      font-size: 1rem;
+      letter-spacing: .01em;
+    }
+    .ai-bubble {
+      word-break: normal;
+      overflow-wrap: break-word;
+      unicode-bidi: plaintext;
+    }
+    .ai-bubble .ai-tbl-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      margin: 10px 0;
+      border-radius: 12px;
+      border: 1px solid var(--accent-teal-border);
+      background: rgba(5, 14, 28, .55);
+    }
+    [data-theme="light"] .ai-bubble .ai-tbl-wrap { background: #ffffff; }
+    .ai-bubble table {
+      width: max-content;
+      min-width: 100%;
+      border-collapse: collapse;
+      table-layout: auto;
+      font-size: .84rem;
+    }
+    .ai-bubble th, .ai-bubble td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: top;
+      text-align: start;
+      line-height: 1.65;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      min-width: 125px;
+    }
+    .ai-bubble th:first-child, .ai-bubble td:first-child {
+      min-width: 115px;
+      white-space: nowrap;
+      font-weight: 800;
+      color: var(--text-primary);
+      background: rgba(24, 210, 189, .05);
+    }
+    .ai-bubble th {
+      background: rgba(24, 210, 189, .14) !important;
+      color: var(--accent-teal) !important;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+    .ai-msg-col { max-width: 92%; }
+    @media (min-width: 720px) { .ai-msg-col { max-width: 82%; } }
+
+    /* Push Notification Permission Banner */
+    .push-prompt-card {
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(25, 226, 202, .16), rgba(37, 147, 255, .14));
+      border: 1.5px solid var(--accent-teal-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    /* Clean Collapsible Admin / Teacher Form Drawers */
+    details.admin-form-drawer {
+      background: var(--bg-surface);
+      border: 1.5px solid var(--accent-teal-border);
+      border-radius: 20px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      box-shadow: var(--card-shadow), var(--glass-highlight);
+    }
+    details.admin-form-drawer > summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-weight: 900;
+      font-size: 1rem;
+      color: var(--text-primary);
+    }
+    details.admin-form-drawer > summary::-webkit-details-marker { display: none; }
+    details.admin-form-drawer[open] > summary {
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .field-hint {
+      font-size: .74rem;
+      color: var(--text-muted);
+      margin-top: -2px;
+    }
+
+    /* Quick Curriculum Action Toolbar (Add Grade / Subject / Spec / Unit) */
+    .cur-quick-bar {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    @media (min-width: 680px) {
+      .cur-quick-bar { grid-template-columns: repeat(4, 1fr); }
+    }
+    .cur-quick-btn {
+      padding: 11px 12px;
+      border-radius: 14px;
+      border: 1.5px solid var(--accent-teal-border);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font: inherit;
+      font-size: .84rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: transform .15s, border-color .15s, background .15s;
+    }
+    .cur-quick-btn:hover {
+      border-color: var(--accent-teal);
+      background: var(--accent-teal-dim);
+      transform: translateY(-2px);
+    }
+    .cur-quick-btn .cnt-pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-teal-dim);
+      color: var(--accent-teal);
+      font-family: var(--font-mono);
+      font-size: .74rem;
+      font-weight: 900;
+    }
+
+    /* Clean Balanced 2x2 Landing Grid */
+    .landing-features-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 640px) {
+      .landing-features-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .landing-mini-card {
+      padding: 16px 18px;
+      border-radius: 18px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      box-shadow: var(--card-shadow), var(--glass-highlight);
+    }
+    .landing-mini-card h3 { margin: 0 0 3px; font-size: .96rem; font-weight: 900; }
+    .landing-mini-card p { margin: 0; font-size: .82rem; color: var(--text-secondary); line-height: 1.55; }
+
+    /* Announcement Readers Modal */
+    .ann-readers-list {
+      max-height: 44vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }

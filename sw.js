@@ -1,12 +1,12 @@
-const CACHE_NAME = "applix-pwa-v23";
+const CACHE_NAME = "applix-pwa-v25";
 const FONT_CACHE = "applix-fonts-v2";
 const SUPABASE_LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./super.html",
-  "./styles.css?v=18",
-  "./app.js?v=18",
+  "./styles.css?v=20",
+  "./app.js?v=20",
   "./mascot-sprites.webp",
   "./certificate-template.png",
   "./manifest.json",
@@ -38,6 +38,54 @@ function saveToCache(cacheName, key, res) {
   const copy = res.clone();
   caches.open(cacheName).then((c) => c.put(key, copy)).catch(() => {});
 }
+
+// استقبال إشعارات Web Push الحقيقية حتى والمنصة مغلقة
+self.addEventListener("push", (event) => {
+  let payload = { title: "إشعار جديد من APPLIX", body: "لديك تحديث جديد داخل المنصة.", route: "home" };
+  try {
+    if (event.data) {
+      const parsed = event.data.json();
+      if (parsed && typeof parsed === "object") payload = { ...payload, ...parsed };
+    }
+  } catch (_) {
+    try {
+      const txt = event.data?.text();
+      if (txt) payload.body = txt;
+    } catch (_) {}
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title || "APPLIX", {
+      body: payload.body || "",
+      icon: "./icon.svg",
+      badge: "./icon.svg",
+      dir: "rtl",
+      lang: "ar",
+      tag: payload.tag || "applix-push",
+      renotify: true,
+      data: { route: payload.route || "home" },
+    })
+  );
+});
+
+// فتح الصفحة المعنية مباشرة عند الضغط على الإشعار
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const route = event.notification?.data?.route || "home";
+  const targetUrl = `./index.html?notif_route=${encodeURIComponent(route)}`;
+
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientsList) => {
+      for (const client of clientsList) {
+        if (client.url.includes(self.location.origin) && "focus" in client) {
+          client.postMessage({ type: "APPLIX_NOTIF_NAV", route });
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+    })
+  );
+});
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;

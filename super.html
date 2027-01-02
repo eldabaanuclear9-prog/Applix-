@@ -34,12 +34,14 @@
       AVATAR_BUCKET: "avatars",
       SCHOOL_LOGO_BUCKET: "school-logos",
       MANAGE_ACCOUNTS_FN: "manage-accounts",
-      AI_FUNCTION_NAME: "applix-ai"
+      AI_FUNCTION_NAME: "applix-ai",
+      PUSH_FUNCTION_NAME: "send-web-push",
+      VAPID_PUBLIC_KEY: ""
     };
   </script>
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Cinzel:wght@700;800&family=Great+Vibes&family=IBM+Plex+Mono:wght@400;600&family=Playfair+Display:ital,wght@0,700;1,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Cinzel:wght@700;800&family=Great+Vibes&family=IBM+Plex+Mono:wght@400;600&family=Playfair+Display:ital,wght@0,700;1,700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="./styles.css?v=18" />
+  <link rel="stylesheet" href="./styles.css?v=20" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -98,8 +100,9 @@
   <div id="examConfirmModal" class="ex-confirm-backdrop" hidden role="dialog" aria-modal="true"></div>
   <div id="certPreviewModal" class="ex-confirm-backdrop" hidden role="dialog" aria-modal="true"></div>
   <div id="annPopupModal" class="ann-modal-backdrop" hidden role="dialog" aria-modal="true"></div>
+  <div id="quickActionModal" class="ann-modal-backdrop" hidden role="dialog" aria-modal="true"></div>
   <div class="toast-wrap" id="toastWrap"></div>
 
-  <script src="./app.js?v=18"></script>
+  <script src="./app.js?v=20"></script>
 </body>
 </html>
